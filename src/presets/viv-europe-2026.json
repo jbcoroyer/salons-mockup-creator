@@ -1,0 +1,23 @@
+{
+  "id": "viv-europe-2026",
+  "name": "VIV Europe 2026",
+  "city": "Utrecht",
+  "year": 2026,
+  "pavilionHeight": 350,
+  "backWall": {
+    "height": 250,
+    "thickness": 2
+  },
+  "sideWall": {
+    "height": 170,
+    "thickness": 9,
+    "frameColor": "#1a1a1a"
+  },
+  "maxPrintHeight": 240,
+  "bleedCm": 5,
+  "carpetColor": "#1e4d8c",
+  "wallMaterial": "whiteMelamine",
+  "includedKit": {},
+  "forbiddenItems": ["rollup", "flag", "umbrella", "balloon"],
+  "printNaming": "{COMPANY}_{STAND}_{EMPLACEMENT}_L{W}XHT{H}CM"
+}

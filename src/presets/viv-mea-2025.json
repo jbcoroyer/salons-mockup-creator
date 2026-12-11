@@ -1,0 +1,23 @@
+{
+  "id": "viv-mea-2025",
+  "name": "VIV MEA 2025",
+  "city": "Abu Dhabi",
+  "year": 2025,
+  "backWall": {
+    "height": 290,
+    "thickness": 16,
+    "plinth": 45
+  },
+  "sideWall": {
+    "height": 260,
+    "plinth": 45,
+    "setbackFromAisle": 115,
+    "endCapLength": 50
+  },
+  "maxPrintHeight": 215,
+  "bleedCm": 5,
+  "wallMaterial": "whiteMDF",
+  "includedKit": {},
+  "forbiddenItems": ["rollup", "flag", "umbrella", "balloon"],
+  "printNaming": "{COMPANY}_{STAND}_{EMPLACEMENT}_L{W}XHT{H}CM"
+}

@@ -1,0 +1,16 @@
+{
+  "id": "cahe-2026",
+  "name": "CAHE 2026",
+  "city": "Chine",
+  "year": 2026,
+  "backWall": {},
+  "sideWall": {},
+  "bleedCm": 5,
+  "superstructure": {
+    "branding": "ChooseFrance"
+  },
+  "wallMaterial": "lightWood",
+  "includedKit": {},
+  "forbiddenItems": ["rollup", "flag", "umbrella", "balloon"],
+  "printNaming": "{COMPANY}_{STAND}_{EMPLACEMENT}_L{W}XHT{H}CM"
+}

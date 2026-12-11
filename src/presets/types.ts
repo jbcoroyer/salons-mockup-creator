@@ -19,12 +19,14 @@ export const KitItemSchema = z.object({
 export type KitItem = z.infer<typeof KitItemSchema>
 
 export const WallSpecSchema = z.object({
-  height: z.number().positive(),
-  thickness: z.number().positive(),
+  height: z.number().positive().optional(),
+  thickness: z.number().positive().optional(),
   plinth: z.number().nonnegative().optional(),
   /** Longueur typique de la cloison de séparation (cm), si connue. */
   length: z.number().positive().optional(),
   setbackFromAisle: z.number().nonnegative().optional(),
+  /** Tête de cloison (cm), si connue (ex. VIV MEA). */
+  endCapLength: z.number().positive().optional(),
   frameColor: z.string().optional(),
 })
 export type WallSpec = z.infer<typeof WallSpecSchema>
@@ -56,15 +58,66 @@ export const ShowPresetSchema = z.object({
   year: z.number().int(),
   backWall: WallSpecSchema,
   sideWall: WallSpecSchema,
-  maxPrintHeight: z.number().positive(),
+  maxPrintHeight: z.number().positive().optional(),
   bleedCm: z.number().nonnegative().default(5),
   /** Hauteur du pavillon (partie haute), si connue. */
   pavilionHeight: z.number().positive().optional(),
   superstructure: SuperstructureSchema.optional(),
-  carpetColor: z.string().min(1),
-  wallMaterial: WallMaterialSchema,
+  carpetColor: z.string().optional(),
+  wallMaterial: WallMaterialSchema.optional(),
   includedKit: z.record(z.string(), z.array(KitItemSchema)).default({}),
   forbiddenItems: z.array(z.string()).default([]),
-  printNaming: z.string().min(1),
+  printNaming: z
+    .string()
+    .default('{COMPANY}_{STAND}_{EMPLACEMENT}_L{W}XHT{H}CM'),
 })
 export type ShowPreset = z.infer<typeof ShowPresetSchema>
+
+export const OpenSideSchema = z.enum(['front', 'left', 'right', 'back'])
+export type OpenSide = z.infer<typeof OpenSideSchema>
+
+/** Typologie d’implantation du stand. */
+export const StandTypeSchema = z.enum(['line', 'corner', 'peninsula', 'island'])
+export type StandType = z.infer<typeof StandTypeSchema>
+
+export const PrintZoneSchema = z.object({
+  id: z.string(),
+  face: z.enum(['front', 'back']),
+  x: z.number(),
+  y: z.number(),
+  width: z.number().positive(),
+  height: z.number().positive(),
+  label: z.string(),
+  assetId: z.string().optional(),
+  fit: z.enum(['cover', 'contain', 'stretch']).default('cover'),
+  offset: z.tuple([z.number(), z.number()]).default([0, 0]),
+  scale: z.number().positive().default(1),
+})
+export type PrintZone = z.infer<typeof PrintZoneSchema>
+
+export const WallSchema = z.object({
+  id: z.string(),
+  kind: z.enum(['back', 'side', 'storage', 'totem']),
+  side: OpenSideSchema.optional(),
+  start: z.tuple([z.number(), z.number()]),
+  end: z.tuple([z.number(), z.number()]),
+  height: z.number().positive(),
+  thickness: z.number().positive(),
+  material: z.string(),
+  printZones: z.array(PrintZoneSchema).default([]),
+})
+export type Wall = z.infer<typeof WallSchema>
+
+export const StandSchema = z.object({
+  number: z.string(),
+  widthAxis: z.number().positive(),
+  depthAxis: z.number().positive(),
+  openSides: z.array(OpenSideSchema),
+  walls: z.array(WallSchema),
+  company: z.object({
+    name: z.string(),
+    localName: z.string().optional(),
+    logoAssetId: z.string().optional(),
+  }),
+})
+export type Stand = z.infer<typeof StandSchema>

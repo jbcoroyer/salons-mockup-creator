@@ -1,3 +1,6 @@
 export { StandScene } from './StandScene'
 export { Ground } from './Ground'
 export { SceneGrid } from './Grid'
+export { StandModel } from './StandModel'
+export { Carpet } from './Carpet'
+export { WallMesh } from './WallMesh'

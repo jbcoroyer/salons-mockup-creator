@@ -4,7 +4,9 @@ import {
   Sofa,
   SquareStack,
 } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { useEditorStore, type LibraryTab } from '@/store/editorStore'
+import { StandSetupPanel } from './StandSetupPanel'
 
 const TABS: { id: LibraryTab; label: string; icon: typeof LayoutGrid }[] = [
   { id: 'structure', label: 'Structure', icon: SquareStack },
@@ -12,13 +14,6 @@ const TABS: { id: LibraryTab; label: string; icon: typeof LayoutGrid }[] = [
   { id: 'elements', label: 'Éléments', icon: LayoutGrid },
   { id: 'furniture', label: 'Mobilier', icon: Sofa },
 ]
-
-const TAB_HINTS: Record<LibraryTab, string> = {
-  structure: 'Cloisons, corniche, totems… (étape 2)',
-  visuals: 'Images et gabarits d’impression (étape 4)',
-  elements: 'Cadres, caissons, écrans… (étape 5)',
-  furniture: 'Catalogue Business France (étape 6)',
-}
 
 export function LibraryPanel() {
   const activeLibraryTab = useEditorStore((s) => s.activeLibraryTab)
@@ -38,7 +33,7 @@ export function LibraryPanel() {
               className={[
                 'flex flex-col items-center gap-1 px-1 py-2.5 text-[10px] transition-colors',
                 active
-                  ? 'bg-[var(--bg-panel-elevated)] text-[var(--text)]'
+                  ? 'bg-[var(--bg-panel-elevated)] text-[var(--accent-text)] shadow-[var(--shadow-soft)]'
                   : 'text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text)]',
               ].join(' ')}
             >
@@ -49,17 +44,31 @@ export function LibraryPanel() {
         })}
       </div>
 
-      <div className="flex flex-1 flex-col gap-3 p-3">
+      <div className="flex flex-1 flex-col gap-3 overflow-auto p-3">
         <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
           Bibliothèque
         </h2>
-        <p className="text-sm leading-relaxed text-[var(--text-muted)]">
-          {TAB_HINTS[activeLibraryTab]}
-        </p>
-        <div className="rounded border border-dashed border-[var(--border)] bg-[var(--bg-app)] px-3 py-8 text-center text-xs text-[var(--text-muted)]">
-          Contenu à venir
-        </div>
+        {activeLibraryTab === 'structure' ? (
+          <StandSetupPanel />
+        ) : (
+          <Placeholder>
+            {activeLibraryTab === 'visuals' &&
+              'Images et gabarits d’impression (étape 4)'}
+            {activeLibraryTab === 'elements' &&
+              'Cadres, caissons, écrans… (étape 5)'}
+            {activeLibraryTab === 'furniture' &&
+              'Catalogue Business France (étape 6)'}
+          </Placeholder>
+        )}
       </div>
     </aside>
+  )
+}
+
+function Placeholder({ children }: { children: ReactNode }) {
+  return (
+    <div className="rounded-lg border border-dashed border-[var(--border)] bg-[var(--bg-app)] px-3 py-8 text-center text-xs text-[var(--text-muted)]">
+      {children}
+    </div>
   )
 }

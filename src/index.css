@@ -1,16 +1,22 @@
 @import 'tailwindcss';
 
 :root {
-  color-scheme: dark;
-  --bg-app: #0f1115;
-  --bg-panel: #161a22;
-  --bg-panel-elevated: #1c222d;
-  --bg-hover: #242b38;
-  --border: #2a3344;
-  --text: #e8ecf4;
-  --text-muted: #8b95a8;
-  --accent: #3d7eff;
-  --accent-soft: #2a4a7a;
+  color-scheme: light;
+  /* Clay clair — surfaces mates, neutres chauds */
+  --bg-app: #ebe4da;
+  --bg-panel: #f4efe8;
+  --bg-panel-elevated: #faf7f2;
+  --bg-hover: #e3d9cc;
+  --bg-input: #fffdf9;
+  --border: #d4c8b8;
+  --border-strong: #c4b5a3;
+  --text: #2c261f;
+  --text-muted: #6e6458;
+  --accent: #8b5e3c;
+  --accent-soft: #e8d5c4;
+  --accent-text: #5c3d28;
+  --hall: #e8e2d8;
+  --shadow-soft: 0 1px 2px rgb(44 38 31 / 6%);
 }
 
 * {
@@ -26,20 +32,34 @@ body,
 
 body {
   font-family:
-    Inter,
+    'Source Sans 3',
+    'Segoe UI',
     ui-sans-serif,
     system-ui,
-    -apple-system,
-    Segoe UI,
-    Roboto,
-    Helvetica,
-    Arial,
     sans-serif;
   background: var(--bg-app);
   color: var(--text);
   -webkit-font-smoothing: antialiased;
 }
 
-button {
+button,
+input,
+select {
   font: inherit;
+}
+
+input[type='number'],
+select {
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  padding: 0.35rem 0.5rem;
+}
+
+input[type='number']:focus,
+select:focus {
+  outline: 2px solid var(--accent-soft);
+  outline-offset: 1px;
+  border-color: var(--border-strong);
 }

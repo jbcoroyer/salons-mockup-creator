@@ -9,15 +9,15 @@ export function SceneGrid() {
     <DreiGrid
       args={[2000, 2000]}
       cellSize={10}
-      cellThickness={0.5}
-      cellColor="#2a3344"
+      cellThickness={0.4}
+      cellColor="#c9bba8"
       sectionSize={100}
-      sectionThickness={1.2}
-      sectionColor="#3d4a63"
-      fadeDistance={1200}
-      fadeStrength={1.2}
+      sectionThickness={1}
+      sectionColor="#a8947e"
+      fadeDistance={1400}
+      fadeStrength={1.1}
       infiniteGrid
-      position={[0, 0.05, 0]}
+      position={[0, 0.08, 0]}
     />
   )
 }
