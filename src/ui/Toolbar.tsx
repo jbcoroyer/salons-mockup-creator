@@ -1,10 +1,11 @@
-import { Box, Cloud, Grid3x3, Redo2, Save, Undo2 } from 'lucide-react'
+import { Box, Cloud, Grid3x3, HardDrive, Redo2, Save, Undo2 } from 'lucide-react'
 import { useEffect, type ReactNode } from 'react'
 import { useStore } from 'zustand'
 import { getShowPreset } from '@/presets'
+import { presetNeedsCotesConfirmation } from '@/lib/presetCotes'
 import { OPEN_CORNER_OPTIONS } from '@/lib/standGeometry'
 import { saveCurrentProject } from '@/lib/persistence'
-import { cloudStorage } from '@/lib/storage'
+import { isLocalOnlyStorage } from '@/lib/storage'
 import { useEditorStore } from '@/store/editorStore'
 
 export function Toolbar() {
@@ -55,6 +56,9 @@ export function Toolbar() {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
+  const localOnly = isLocalOnlyStorage()
+  const cotesPending = preset ? presetNeedsCotesConfirmation(preset) : false
+
   const statusLabel =
     persistenceStatus === 'saving'
       ? 'Enregistrement…'
@@ -84,23 +88,47 @@ export function Toolbar() {
         {cornerLabel ? ` · ${cornerLabel}` : ''}
       </span>
 
-      <div className="ml-auto flex items-center gap-1">
-        <span
-          className={[
-            'mr-2 hidden items-center gap-1 text-[10px] sm:inline-flex',
-            persistenceStatus === 'error'
-              ? 'text-[var(--danger)]'
-              : 'text-[var(--text-muted)]',
-          ].join(' ')}
-          title={
-            cloudStorage
-              ? 'IndexedDB + Supabase'
-              : 'IndexedDB local (pas de VITE_SUPABASE_*)'
-          }
-        >
-          {cloudStorage ? <Cloud className="h-3 w-3" aria-hidden /> : null}
-          {statusLabel}
+      {cotesPending ? (
+        <span className="hidden rounded-md bg-amber-100 px-2 py-0.5 text-[10px] font-medium text-amber-900 sm:inline">
+          Cotes à confirmer
         </span>
+      ) : null}
+
+      <div className="ml-auto flex items-center gap-1">
+        {localOnly ? (
+          <span
+            className="mr-2 hidden items-center gap-1 rounded-md bg-[var(--bg-app)] px-2 py-0.5 text-[10px] font-medium text-[var(--text-muted)] sm:inline-flex"
+            title="IndexedDB seul — Supabase désactivé sans session auth"
+          >
+            <HardDrive className="h-3 w-3" aria-hidden />
+            Local uniquement
+          </span>
+        ) : (
+          <span
+            className={[
+              'mr-2 hidden items-center gap-1 text-[10px] sm:inline-flex',
+              persistenceStatus === 'error'
+                ? 'text-[var(--danger)]'
+                : 'text-[var(--text-muted)]',
+            ].join(' ')}
+            title="IndexedDB + Supabase"
+          >
+            <Cloud className="h-3 w-3" aria-hidden />
+            {statusLabel}
+          </span>
+        )}
+        {localOnly ? (
+          <span
+            className={[
+              'mr-1 hidden text-[10px] sm:inline',
+              persistenceStatus === 'error'
+                ? 'text-[var(--danger)]'
+                : 'text-[var(--text-muted)]',
+            ].join(' ')}
+          >
+            {statusLabel}
+          </span>
+        ) : null}
         <ToolbarButton
           label="Annuler (⌘Z)"
           disabled={!canUndo}
