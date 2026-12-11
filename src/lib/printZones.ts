@@ -1,4 +1,4 @@
-import type { OpenSide, PrintZone, Wall } from '@/presets'
+import type { OpenSide, PrintZone, ShowPreset, Wall } from '@/presets'
 
 /** DPI d’impression estimé (pixels d’origine / taille zone). */
 export function zoneDpi(
@@ -41,16 +41,55 @@ export function aisleLocalSign(side: OpenSide | undefined): number {
   return -1
 }
 
-export function createFullWallZone(wall: Wall): PrintZone {
-  const len = wallLength(wall)
+function wallPlinth(wall: Wall, preset?: ShowPreset): number {
+  if (!preset) return 0
+  if (wall.side === 'back' || wall.side === 'front') {
+    return preset.backWall.plinth ?? 0
+  }
+  return preset.sideWall.plinth ?? preset.backWall.plinth ?? 0
+}
+
+/**
+ * Zone imprimable nette : hors plinthe, plafonnée à maxPrintHeight,
+ * hors coin caché (inset start/end = épaisseur mur adjacent).
+ */
+export function printableArea(
+  wall: Wall,
+  preset?: ShowPreset,
+  opts?: { insetStart?: number; insetEnd?: number; adjoiningThickness?: number },
+): { x: number; y: number; width: number; height: number } {
+  const len = Math.max(1, wallLength(wall))
+  const insetStart =
+    opts?.insetStart ?? opts?.adjoiningThickness ?? 0
+  const insetEnd = opts?.insetEnd ?? 0
+  const x = Math.min(Math.max(0, insetStart), len - 10)
+  const width = Math.max(10, len - x - Math.max(0, insetEnd))
+
+  const plinth = wallPlinth(wall, preset)
+  const y = Math.min(Math.max(0, plinth), wall.height - 10)
+  const maxPrint = preset?.maxPrintHeight ?? wall.height
+  const height = Math.max(
+    10,
+    Math.min(wall.height - y, maxPrint, wall.height - y),
+  )
+  return { x, y, width, height }
+}
+
+export function createFullWallZone(
+  wall: Wall,
+  preset?: ShowPreset,
+  opts?: { insetStart?: number; insetEnd?: number; adjoiningThickness?: number },
+): PrintZone {
+  const area = printableArea(wall, preset, opts)
   return {
     id: `zone-${wall.id}-full-${crypto.randomUUID().slice(0, 6)}`,
     face: 'front',
-    x: 0,
-    y: 0,
-    width: Math.max(10, len),
-    height: Math.max(10, wall.height),
+    x: area.x,
+    y: area.y,
+    width: area.width,
+    height: area.height,
     label: 'Mur entier',
+    kind: 'full',
     fit: 'cover',
     offset: [0, 0],
     scale: 1,
@@ -58,8 +97,7 @@ export function createFullWallZone(wall: Wall): PrintZone {
 }
 
 /**
- * Reprojette les zones d’un mur vers de nouvelles dimensions face.
- * « Mur entier » reste plein ; le reste est mis à l’échelle puis clampé.
+ * Reprojette les zones : panels = taille fixe (cm) ; full = refill printable.
  */
 export function remapPrintZones(
   zones: PrintZone[],
@@ -67,35 +105,69 @@ export function remapPrintZones(
   oldHeight: number,
   newLen: number,
   newHeight: number,
+  opts?: {
+    preset?: ShowPreset
+    insetStart?: number
+    insetEnd?: number
+    adjoiningThickness?: number
+  },
 ): PrintZone[] {
   if (zones.length === 0) return []
   const safeOldLen = Math.max(oldLen, 1)
   const safeOldH = Math.max(oldHeight, 1)
-  const sx = newLen / safeOldLen
-  const sy = newHeight / safeOldH
 
   return zones.map((z) => {
-    const wasFull =
-      Math.abs(z.width - safeOldLen) < 1.5 &&
+    const kind: PrintZone['kind'] =
+      z.kind ??
+      (Math.abs(z.width - safeOldLen) < 1.5 &&
       Math.abs(z.height - safeOldH) < 1.5 &&
       z.x < 1.5 &&
       z.y < 1.5
+        ? 'full'
+        : 'panel')
 
-    if (wasFull) {
+    if (kind === 'full') {
+      const fakeWall: Wall = {
+        id: 'remap',
+        kind: 'back',
+        start: [0, 0],
+        end: [newLen, 0],
+        height: newHeight,
+        thickness: 8,
+        material: 'remap',
+        printZones: [],
+      }
+      const area = printableArea(fakeWall, opts?.preset, opts)
       return {
         ...z,
-        x: 0,
-        y: 0,
-        width: Math.max(10, newLen),
-        height: Math.max(10, newHeight),
+        kind: 'full',
+        x: area.x,
+        y: area.y,
+        width: area.width,
+        height: area.height,
+        cropped: false,
       }
     }
 
-    let width = Math.min(Math.max(z.width * sx, 5), newLen)
-    let height = Math.min(Math.max(z.height * sy, 5), newHeight)
-    let x = Math.min(Math.max(z.x * sx, 0), Math.max(0, newLen - width))
-    let y = Math.min(Math.max(z.y * sy, 0), Math.max(0, newHeight - height))
-    return { ...z, x, y, width, height }
+    // Panel : taille fixe, clamp position dans le nouveau mur
+    const width = Math.min(Math.max(z.width, 5), newLen)
+    const height = Math.min(Math.max(z.height, 5), newHeight)
+    const x = Math.min(Math.max(z.x, 0), Math.max(0, newLen - width))
+    const y = Math.min(Math.max(z.y, 0), Math.max(0, newHeight - height))
+    const cropped =
+      width < z.width - 0.5 ||
+      height < z.height - 0.5 ||
+      x !== z.x ||
+      y !== z.y
+    return {
+      ...z,
+      kind: 'panel',
+      x,
+      y,
+      width,
+      height,
+      cropped: cropped || undefined,
+    }
   })
 }
 
@@ -103,6 +175,7 @@ export function remapPrintZones(
 export function transferZonesBySide(
   nextWalls: Wall[],
   prevWalls: Wall[],
+  preset?: ShowPreset,
 ): Wall[] {
   const prevBySide = new Map(
     prevWalls.filter((w) => w.side).map((w) => [w.side!, w]),
@@ -119,6 +192,7 @@ export function transferZonesBySide(
         prev.height,
         wallLength(wall),
         wall.height,
+        { preset },
       ),
     }
   })
@@ -127,17 +201,24 @@ export function transferZonesBySide(
 export function createRectZone(
   wall: Wall,
   partial?: Partial<Pick<PrintZone, 'x' | 'y' | 'width' | 'height' | 'label'>>,
+  preset?: ShowPreset,
 ): PrintZone {
-  const len = wallLength(wall)
-  const width = Math.min(partial?.width ?? Math.min(120, len * 0.45), len)
-  const height = Math.min(partial?.height ?? Math.min(150, wall.height * 0.55), wall.height)
+  const area = printableArea(wall, preset)
+  const width = Math.min(
+    partial?.width ?? Math.min(120, area.width * 0.45),
+    area.width,
+  )
+  const height = Math.min(
+    partial?.height ?? Math.min(150, area.height * 0.55),
+    area.height,
+  )
   const x = Math.min(
-    Math.max(partial?.x ?? (len - width) / 2, 0),
-    Math.max(0, len - width),
+    Math.max(partial?.x ?? area.x + (area.width - width) / 2, area.x),
+    Math.max(area.x, area.x + area.width - width),
   )
   const y = Math.min(
-    Math.max(partial?.y ?? (wall.height - height) / 2, 0),
-    Math.max(0, wall.height - height),
+    Math.max(partial?.y ?? area.y + (area.height - height) / 2, area.y),
+    Math.max(area.y, area.y + area.height - height),
   )
   return {
     id: `zone-${wall.id}-rect-${crypto.randomUUID().slice(0, 6)}`,
@@ -147,6 +228,7 @@ export function createRectZone(
     width,
     height,
     label: partial?.label ?? 'Panneau',
+    kind: 'panel',
     fit: 'cover',
     offset: [0, 0],
     scale: 1,

@@ -88,6 +88,10 @@ export const PrintZoneSchema = z.object({
   width: z.number().positive(),
   height: z.number().positive(),
   label: z.string(),
+  /** full = suit le mur ; panel = taille fixe (cm). */
+  kind: z.enum(['full', 'panel']).default('panel'),
+  /** true si clampé hors printableArea au remap. */
+  cropped: z.boolean().optional(),
   assetId: z.string().optional(),
   fit: z.enum(['cover', 'contain', 'stretch']).default('cover'),
   offset: z.tuple([z.number(), z.number()]).default([0, 0]),

@@ -326,7 +326,12 @@ function ZoneList({ wallId }: { wallId: string }) {
                   : 'hover:bg-[var(--bg-hover)]',
               ].join(' ')}
             >
-              <span className="truncate font-medium">{z.label}</span>
+              <span className="truncate font-medium">
+                {z.label}
+                {z.cropped ? (
+                  <span className="ml-1 text-orange-700">(recadrée)</span>
+                ) : null}
+              </span>
               <span className="ml-2 shrink-0 font-mono text-[10px] text-[var(--text-muted)]">
                 {Math.round(z.width)}×{Math.round(z.height)}
               </span>
