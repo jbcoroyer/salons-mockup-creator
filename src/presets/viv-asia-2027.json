@@ -16,7 +16,10 @@
   "maxPrintHeight": 250,
   "bleedCm": 5,
   "superstructure": {
-    "branding": "France"
+    "branding": "France",
+    "cornice": 30,
+    "lightboxHeight": 100,
+    "gapToWall": 20
   },
   "carpetColor": "#8a8f98",
   "wallMaterial": "rigidPanel",
