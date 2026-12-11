@@ -1,6 +1,11 @@
 import { Canvas } from '@react-three/fiber'
-import { ContactShadows, OrbitControls } from '@react-three/drei'
+import {
+  ContactShadows,
+  Environment,
+  OrbitControls,
+} from '@react-three/drei'
 import { Suspense, useMemo } from 'react'
+import { ACESFilmicToneMapping, SRGBColorSpace } from 'three'
 import { useEditorStore } from '@/store/editorStore'
 import type { OpenCorner } from '@/lib/standGeometry'
 import { CameraBridge } from './CameraBridge'
@@ -11,6 +16,8 @@ import { Superstructure } from './Superstructure'
 
 /** Hauteur d’œil DA / visiteur (cm). */
 export const EYE_HEIGHT_CM = 165
+
+const HDRI = '/env/photo_studio_loft_hall_1k.hdr'
 
 /**
  * Position caméra côté allée (face visiteur) selon le coin ouvert.
@@ -48,24 +55,38 @@ function SceneContents() {
     EYE_HEIGHT_CM,
     Math.max(90, ...stand.walls.map((w) => w.height * 0.35), 90),
   )
+  const shadowKey = `${stand.widthAxis}x${stand.depthAxis}:${stand.walls.length}`
+  const shadowScale = Math.max(stand.widthAxis, stand.depthAxis) * 2.2
 
   return (
     <>
-      <color attach="background" args={['#e8e2d8']} />
-      <fog attach="fog" args={['#e8e2d8', 2200, 5000]} />
-      <ambientLight intensity={0.55} />
-      <directionalLight
-        position={[520, 820, 380]}
-        intensity={0.85}
-        castShadow
-        shadow-mapSize={[1024, 1024]}
-        shadow-camera-far={3000}
-        shadow-camera-left={-1000}
-        shadow-camera-right={1000}
-        shadow-camera-top={1000}
-        shadow-camera-bottom={-1000}
+      {/* Fond neutre soft-studio — HDRI sert à l’éclairage / réflexions, pas de skybox HDR brute */}
+      <color attach="background" args={['#e4dfd6']} />
+      <fog attach="fog" args={['#e4dfd6', 2600, 5600]} />
+
+      <Environment
+        files={HDRI}
+        environmentIntensity={0.72}
+        background={false}
       />
-      <hemisphereLight args={['#f7f2ea', '#cfc4b4', 0.55]} />
+
+      {/* Remplissage doux + clé directionnelle (ombres réelles) */}
+      <ambientLight intensity={0.22} />
+      <hemisphereLight args={['#f3efe8', '#b9b0a4', 0.35]} />
+      <directionalLight
+        position={[480, 920, 360]}
+        intensity={1.05}
+        castShadow
+        shadow-mapSize={[1536, 1536]}
+        shadow-bias={-0.00015}
+        shadow-normalBias={0.8}
+        shadow-camera-far={3200}
+        shadow-camera-left={-1100}
+        shadow-camera-right={1100}
+        shadow-camera-top={1100}
+        shadow-camera-bottom={-1100}
+        color="#fff6ea"
+      />
 
       <Ground />
       {showGrid ? <SceneGrid /> : null}
@@ -76,12 +97,15 @@ function SceneContents() {
       <CameraBridge />
 
       <ContactShadows
-        position={[0, 0.15, 0]}
-        opacity={0.35}
-        scale={Math.max(stand.widthAxis, stand.depthAxis) * 2.2}
-        blur={2.4}
-        far={600}
-        color="#6a5e50"
+        key={shadowKey}
+        frames={1}
+        position={[0, 0.12, 0]}
+        opacity={0.42}
+        scale={shadowScale}
+        blur={2.6}
+        far={520}
+        resolution={512}
+        color="#4a433c"
       />
 
       <OrbitControls
@@ -121,7 +145,13 @@ export function StandScene() {
           near: 1,
           far: 12000,
         }}
-        gl={{ antialias: true }}
+        gl={{
+          antialias: true,
+          toneMapping: ACESFilmicToneMapping,
+          toneMappingExposure: 1.02,
+          outputColorSpace: SRGBColorSpace,
+        }}
+        dpr={[1, 1.75]}
       >
         <Suspense fallback={null}>
           <SceneContents />

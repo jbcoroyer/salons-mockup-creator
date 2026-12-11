@@ -219,9 +219,14 @@ function WallCornice({
     aisleGap > 0 ? aisle * (wall.thickness / 2 + aisleGap / 2) : 0
   return (
     <group position={[midX, 0, midZ]} rotation={[0, rotationY, 0]}>
-      <mesh position={[localX, wall.height + height / 2, 0]} castShadow>
+      <mesh position={[localX, wall.height + height / 2, 0]} castShadow receiveShadow>
         <boxGeometry args={[depth, height, length]} />
-        <meshStandardMaterial color="#d7c4a6" roughness={0.7} metalness={0.02} />
+        <meshStandardMaterial
+          color="#cfc0a8"
+          roughness={0.55}
+          metalness={0.12}
+          envMapIntensity={0.7}
+        />
       </mesh>
     </group>
   )
@@ -259,13 +264,15 @@ function FranceFascia({
 
   return (
     <group position={[midX, 0, midZ]} rotation={[0, rotationY, 0]}>
-      <mesh position={[fasciaLocalX, fasciaY, 0]} castShadow>
+      <mesh position={[fasciaLocalX, fasciaY, 0]} castShadow receiveShadow>
         <boxGeometry args={[fasciaDepth, fasciaH, fasciaLen]} />
         <meshStandardMaterial
-          color="#f8f6f2"
+          color="#f7f4ef"
           emissive="#fff8ee"
-          emissiveIntensity={0.22}
-          roughness={0.42}
+          emissiveIntensity={0.12}
+          roughness={0.38}
+          metalness={0.08}
+          envMapIntensity={0.85}
         />
       </mesh>
 
@@ -373,10 +380,12 @@ function NameLedPlate({
       >
         <boxGeometry args={[4, plateH, plateW]} />
         <meshStandardMaterial
-          color="#e8eef8"
-          emissive="#cfd9ec"
-          emissiveIntensity={0.55}
-          roughness={0.28}
+          color="#eef2f8"
+          emissive="#d4dceb"
+          emissiveIntensity={0.65}
+          roughness={0.22}
+          metalness={0.18}
+          envMapIntensity={1.05}
         />
       </mesh>
       <FaceText
@@ -476,8 +485,10 @@ function LetterPlate({
         <meshStandardMaterial
           color="#ffffff"
           emissive="#fff8f0"
-          emissiveIntensity={0.15}
-          roughness={0.35}
+          emissiveIntensity={0.08}
+          roughness={0.32}
+          metalness={0.06}
+          envMapIntensity={0.9}
         />
       </mesh>
 
@@ -565,8 +576,10 @@ function SeparationLogo({ wall }: { wall: Wall }) {
         <meshStandardMaterial
           color="#faf8f4"
           emissive="#fff6ea"
-          emissiveIntensity={0.4}
-          roughness={0.35}
+          emissiveIntensity={0.18}
+          roughness={0.34}
+          metalness={0.05}
+          envMapIntensity={0.8}
         />
       </mesh>
       <FaceText
