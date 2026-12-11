@@ -248,6 +248,7 @@ export function bakeZoneCanvas(
   const imgW = image.naturalWidth
   const imgH = image.naturalHeight
   const imgAspect = imgW / imgH
+  const zoneAspect = zoneWidthCm / Math.max(zoneHeightCm, 0.01)
 
   let drawW: number
   let drawH: number

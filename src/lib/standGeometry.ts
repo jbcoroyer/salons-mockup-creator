@@ -171,7 +171,7 @@ export function footprintFromAreaM2(areaM2: number): {
   depthCm: number
 } {
   const target = Math.max(areaM2, 1)
-  let best = DEFAULT_FOOTPRINT
+  let best: (typeof BF_FOOTPRINTS)[number] = DEFAULT_FOOTPRINT
   let bestScore = Number.POSITIVE_INFINITY
   for (const f of BF_FOOTPRINTS) {
     const areaDiff = Math.abs(f.areaM2 - target)
