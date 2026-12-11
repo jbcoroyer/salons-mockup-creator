@@ -1,13 +1,16 @@
-import { ImagePlus, Trash2, Upload } from 'lucide-react'
+import { ImagePlus, RefreshCw, Trash2, Upload } from 'lucide-react'
 import { useCallback, useRef, useState } from 'react'
 import { ASSET_DRAG_MIME } from '@/lib/assetDrag'
 import { useImportProgress } from '@/lib/importProgress'
-import { runVisualImport } from '@/lib/runVisualImport'
+import { reoptimizeAsset, runVisualImport } from '@/lib/runVisualImport'
 import { useEditorStore } from '@/store/editorStore'
 
 export function VisualsPanel() {
   const assets = useEditorStore((s) => s.assets)
   const removeAsset = useEditorStore((s) => s.removeAsset)
+  const markAssetNeedsReoptimize = useEditorStore(
+    (s) => s.markAssetNeedsReoptimize,
+  )
   const stand = useEditorStore((s) => s.stand)
   const selectedWallId = useEditorStore((s) => s.selectedWallId)
   const selectedZone = useEditorStore((s) => s.selectedZone)
@@ -20,7 +23,9 @@ export function VisualsPanel() {
 
   const [error, setError] = useState<string | null>(null)
   const [dragOver, setDragOver] = useState(false)
+  const [reoptId, setReoptId] = useState<string | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
+  const reoptInputRef = useRef<HTMLInputElement>(null)
 
   const list = Object.values(assets).sort((a, b) => b.createdAt - a.createdAt)
   const wallId = selectedZone?.wallId ?? selectedWallId
@@ -39,6 +44,28 @@ export function VisualsPanel() {
         })
       } catch (e) {
         setError(e instanceof Error ? e.message : 'Import impossible')
+      }
+    },
+    [],
+  )
+
+  const handleReoptimize = useCallback(
+    async (assetId: string, file?: File) => {
+      setError(null)
+      setReoptId(assetId)
+      try {
+        await reoptimizeAsset(assetId, file)
+        setReoptId(null)
+      } catch (e) {
+        const msg = e instanceof Error ? e.message : 'Réoptimisation impossible'
+        if (msg.includes('Choisis')) {
+          setError(msg)
+          reoptInputRef.current?.click()
+          // reoptId conservé pour le file picker
+        } else {
+          setError(msg)
+          setReoptId(null)
+        }
       }
     },
     [],
@@ -92,6 +119,18 @@ export function VisualsPanel() {
           onChange={(e) => {
             if (e.target.files) void ingestFiles(e.target.files)
             e.target.value = ''
+          }}
+        />
+        <input
+          ref={reoptInputRef}
+          type="file"
+          accept="image/png,image/jpeg,image/webp,application/pdf,.png,.jpg,.jpeg,.webp,.pdf"
+          className="hidden"
+          onChange={(e) => {
+            const f = e.target.files?.[0]
+            const id = reoptId
+            e.target.value = ''
+            if (f && id) void handleReoptimize(id, f).finally(() => setReoptId(null))
           }}
         />
       </div>
@@ -164,14 +203,47 @@ export function VisualsPanel() {
                 <img
                   src={asset.displayUrl}
                   alt=""
-                  className="pointer-events-none h-12 w-12 shrink-0 rounded-md object-cover"
+                  className={[
+                    'pointer-events-none h-12 w-12 shrink-0 rounded-md object-cover',
+                    asset.needsReoptimize ? 'ring-2 ring-[var(--danger)]' : '',
+                  ].join(' ')}
+                  onLoad={(e) => {
+                    if (asset.needsReoptimize) return
+                    const img = e.currentTarget
+                    // Vignette noire détectée → proposer réoptimisation
+                    const c = document.createElement('canvas')
+                    c.width = 8
+                    c.height = 8
+                    const ctx = c.getContext('2d')
+                    if (!ctx) return
+                    ctx.drawImage(img, 0, 0, 8, 8)
+                    const d = ctx.getImageData(0, 0, 8, 8).data
+                    let dark = 0
+                    for (let i = 0; i < d.length; i += 4) {
+                      if (d[i]! < 14 && d[i + 1]! < 14 && d[i + 2]! < 14) dark += 1
+                    }
+                    if (dark > 48) markAssetNeedsReoptimize(asset.id, true)
+                  }}
                 />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-xs font-medium">{asset.name}</p>
                   <p className="text-[10px] text-[var(--text-muted)]">
                     {asset.originalWidth}×{asset.originalHeight}px
+                    {asset.displayWidth
+                      ? ` · aff. ${asset.displayWidth}×${asset.displayHeight}`
+                      : ''}
                   </p>
-                  {selectedZone ? (
+                  {asset.needsReoptimize ? (
+                    <button
+                      type="button"
+                      className="mt-1 inline-flex items-center gap-1 text-[10px] font-medium text-[var(--danger)] hover:underline"
+                      disabled={importOpen}
+                      onClick={() => void handleReoptimize(asset.id)}
+                    >
+                      <RefreshCw className="h-3 w-3" aria-hidden />
+                      Réoptimiser
+                    </button>
+                  ) : selectedZone ? (
                     <button
                       type="button"
                       className="mt-1 text-[10px] font-medium text-[var(--accent-text)] hover:underline"
@@ -187,6 +259,15 @@ export function VisualsPanel() {
                     </button>
                   ) : null}
                 </div>
+                <button
+                  type="button"
+                  title="Réoptimiser"
+                  className="rounded-md p-1.5 text-[var(--text-muted)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent-text)]"
+                  disabled={importOpen}
+                  onClick={() => void handleReoptimize(asset.id)}
+                >
+                  <RefreshCw className="h-3.5 w-3.5" />
+                </button>
                 <button
                   type="button"
                   title="Retirer"

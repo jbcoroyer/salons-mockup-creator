@@ -73,6 +73,8 @@ type EditorState = {
   setSelectedWallHeight: (cm: number) => void
   setSelectedWallThickness: (cm: number) => void
   removeSelectedWall: () => void
+  /** Retire un mur (et ses zones) ; ouvre le côté côté plan. */
+  removeWall: (id: string) => void
   addWall: (side: OpenSide) => void
   clearSelection: () => void
   setCompanyName: (name: string) => void
@@ -91,8 +93,11 @@ type EditorState = {
   addAsset: (asset: VisualAsset) => void
   /** Ajoute seulement si `sourceKey` inconnu ; renvoie l’asset à utiliser. */
   ensureAsset: (asset: VisualAsset) => VisualAsset
+  /** Remplace un asset (réoptimisation) en conservant l’id. */
+  replaceAsset: (asset: VisualAsset) => void
   removeAsset: (id: string) => void
   findAssetBySourceKey: (sourceKey: string) => VisualAsset | undefined
+  markAssetNeedsReoptimize: (id: string, value?: boolean) => void
   selectZone: (sel: ZoneSelection) => void
   addFullWallZone: (wallId: string) => void
   addRectZone: (wallId: string) => void
@@ -313,19 +318,22 @@ export const useEditorStore = create<EditorState>()(
         wall.thickness = cm
       }),
 
-    removeSelectedWall: () =>
+    removeWall: (id) =>
       set((s) => {
-        const id = s.selectedWallId
-        if (!id) return
         const wall = s.stand.walls.find((w) => w.id === id)
         if (!wall) return
         s.stand.walls = s.stand.walls.filter((w) => w.id !== id)
         if (wall.side && !s.stand.openSides.includes(wall.side)) {
           s.stand.openSides.push(wall.side)
         }
-        s.selectedWallId = null
+        if (s.selectedWallId === id) s.selectedWallId = null
         if (s.selectedZone?.wallId === id) s.selectedZone = null
       }),
+
+    removeSelectedWall: () => {
+      const id = get().selectedWallId
+      if (id) get().removeWall(id)
+    },
 
     addWall: (side) =>
       set((s) => {
@@ -432,12 +440,36 @@ export const useEditorStore = create<EditorState>()(
       const existing = Object.values(get().assets).find(
         (a) => a.sourceKey === asset.sourceKey,
       )
-      if (existing) return existing
+      if (existing && !existing.needsReoptimize && existing.id === asset.id) {
+        return existing
+      }
+      if (existing && !existing.needsReoptimize && asset.id !== existing.id) {
+        return existing
+      }
+      // Réoptimisation ou nouvel id : upsert
       set((s) => {
-        s.assets[asset.id] = asset
+        if (existing && existing.id !== asset.id) {
+          delete s.assets[existing.id]
+        }
+        s.assets[asset.id] = { ...asset, needsReoptimize: false }
       })
       return asset
     },
+
+    replaceAsset: (asset) =>
+      set((s) => {
+        const prev = s.assets[asset.id]
+        if (prev?.displayUrl.startsWith('blob:') && prev.displayUrl !== asset.displayUrl) {
+          URL.revokeObjectURL(prev.displayUrl)
+        }
+        s.assets[asset.id] = { ...asset, needsReoptimize: false }
+      }),
+
+    markAssetNeedsReoptimize: (id, value = true) =>
+      set((s) => {
+        const a = s.assets[id]
+        if (a) a.needsReoptimize = value
+      }),
 
     findAssetBySourceKey: (sourceKey) =>
       Object.values(get().assets).find((a) => a.sourceKey === sourceKey),

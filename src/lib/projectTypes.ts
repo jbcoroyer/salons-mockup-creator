@@ -41,6 +41,8 @@ export type StoredAssetMeta = {
   createdAt: number
   /** MIME du blob preview (jpeg/png/webp). */
   previewMime: string
+  /** Preview jugée noire au chargement. */
+  needsReoptimize?: boolean
 }
 
 export const STORAGE_KEYS = {
@@ -50,4 +52,6 @@ export const STORAGE_KEYS = {
   projectData: (id: string) => `project:${id}:data`,
   assetMeta: (id: string) => `asset:${id}:meta`,
   assetPreview: (id: string) => `asset:${id}:preview`,
+  /** Original fichier (réoptimisation si preview noire). */
+  assetOriginal: (id: string) => `asset:${id}:original`,
 } as const
