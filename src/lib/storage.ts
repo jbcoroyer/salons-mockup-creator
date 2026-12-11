@@ -100,6 +100,9 @@ function parseAssetKey(key: string): { id: string; kind: 'meta' | 'preview' } | 
  * Adapter Supabase : projets (jsonb) + assets (table + Storage bucket).
  * Les clés KV métier sont mappées sur le schéma provisionné.
  */
+/** Assets déjà poussés vers Storage (évite re-upload à chaque autosave). */
+const uploadedAssetIds = new Set<string>()
+
 export class SupabaseStorageAdapter implements StorageAdapter {
   readonly kind = 'supabase' as const
 
@@ -260,21 +263,29 @@ export class SupabaseStorageAdapter implements StorageAdapter {
         return
       }
 
-      // Preview blob — upload Storage + assure la ligne assets
+      // Preview blob — upload Storage une seule fois par asset id
       const blob = value as Blob
+      if (uploadedAssetIds.has(ak.id)) return
+
       const { data: existing } = await sb
         .from('assets')
         .select('storage_path, project_id, name, mime, width_px, height_px, original_width_px, original_height_px')
         .eq('id', ak.id)
         .maybeSingle()
 
+      // Déjà en Storage → ne re-upload pas à chaque autosave
+      if (existing?.storage_path) {
+        uploadedAssetIds.add(ak.id)
+        return
+      }
+
       const projectId = existing?.project_id ?? activeId ?? 'orphan'
-      const path = existing?.storage_path ?? `${projectId}/${ak.id}.jpg`
+      const path = `${projectId}/${ak.id}.jpg`
 
       const { error: upErr } = await sb.storage
         .from(STAND_ASSETS_BUCKET)
         .upload(path, blob, {
-          upsert: true,
+          upsert: false,
           contentType: blob.type || 'image/jpeg',
         })
       if (upErr) throw upErr
@@ -291,6 +302,7 @@ export class SupabaseStorageAdapter implements StorageAdapter {
         original_height_px: existing?.original_height_px ?? null,
       })
       if (error) throw error
+      uploadedAssetIds.add(ak.id)
       return
     }
   }

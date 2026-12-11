@@ -103,6 +103,27 @@ export class ProjectRepository {
   }
 
   async saveAsset(asset: VisualAsset): Promise<void> {
+    const metaKey = STORAGE_KEYS.assetMeta(asset.id)
+    const previewKey = STORAGE_KEYS.assetPreview(asset.id)
+    const existingMeta = await this.db.get<StoredAssetMeta>(metaKey)
+    const existingPreview = await this.db.get<Blob>(previewKey)
+
+    // Déjà en cache local : meta à jour, preview cloud no-op si déjà uploadé
+    if (existingMeta && existingPreview) {
+      await this.db.set(metaKey, {
+        ...existingMeta,
+        name: asset.name,
+        mime: asset.mime,
+        sourceKey: asset.sourceKey,
+        originalWidth: asset.originalWidth,
+        originalHeight: asset.originalHeight,
+        displayWidth: asset.displayWidth,
+        displayHeight: asset.displayHeight,
+      })
+      await this.db.set(previewKey, existingPreview)
+      return
+    }
+
     const previewBlob = await displayUrlToBlob(asset.displayUrl)
     const meta: StoredAssetMeta = {
       id: asset.id,
@@ -116,8 +137,8 @@ export class ProjectRepository {
       createdAt: asset.createdAt,
       previewMime: previewBlob.type || 'image/jpeg',
     }
-    await this.db.set(STORAGE_KEYS.assetMeta(asset.id), meta)
-    await this.db.set(STORAGE_KEYS.assetPreview(asset.id), previewBlob)
+    await this.db.set(metaKey, meta)
+    await this.db.set(previewKey, previewBlob)
   }
 
   async loadAsset(id: string): Promise<VisualAsset | null> {
