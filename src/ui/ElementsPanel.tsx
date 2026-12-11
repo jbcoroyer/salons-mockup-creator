@@ -5,7 +5,7 @@ import {
   type ElementKind,
 } from '@/catalog/elements'
 import { ELEMENT_DRAG_MIME } from '@/lib/assetDrag'
-import { alertsForItem } from '@/lib/placedItems'
+import { alertsForItem, resolvePlacedElement } from '@/lib/placedItems'
 import { getShowPreset, type PlacedItem } from '@/presets'
 import { useEditorStore } from '@/store/editorStore'
 
@@ -110,7 +110,7 @@ export function ElementsPanel() {
           </h3>
           <ul className="flex flex-col gap-1">
             {placedItems.map((it) => {
-              const cat = getCatalogElement(it.catalogId)
+              const cat = resolvePlacedElement(it)
               const wall = walls.find((w) => w.id === it.attachedToWallId)
               const alerts = alertsForItem(it, wall, cat, preset)
               const err = alerts.some((a) => a.level === 'error')
@@ -133,7 +133,10 @@ export function ElementsPanel() {
                       {it.hidden ? ' (masqué)' : ''}
                     </span>
                     <span className="font-mono text-[10px] text-[var(--text-muted)]">
-                      x {Math.round(it.x)} · y {Math.round(it.y)}
+                      {cat
+                        ? `${Math.round(cat.width)}×${Math.round(cat.height)}`
+                        : '—'}{' '}
+                      · x {Math.round(it.x)} · y {Math.round(it.y)}
                     </span>
                   </button>
                 </li>

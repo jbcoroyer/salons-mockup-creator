@@ -2,6 +2,21 @@ import { getCatalogElement, type CatalogElement } from '@/catalog/elements'
 import { printableArea, wallLength } from '@/lib/printZones'
 import type { PlacedItem, ShowPreset, Wall } from '@/presets'
 
+/** Catalogue + overrides instance (taille / finition). */
+export function resolvePlacedElement(
+  item: PlacedItem,
+): CatalogElement | undefined {
+  const base = getCatalogElement(item.catalogId)
+  if (!base) return undefined
+  return {
+    ...base,
+    width: item.width ?? base.width,
+    height: item.height ?? base.height,
+    depth: item.depth ?? base.depth,
+    finish: item.finish ?? base.finish,
+  }
+}
+
 export const SNAP_GRID_CM = 5
 /** Hauteur d’accroche courante (axe DA / milieu cadre). */
 export const SNAP_EYE_AXIS_CM = 160
@@ -48,7 +63,7 @@ export function wallSnapGuidesX(
     guides.push(z.x, z.x + z.width - itemW, z.x + z.width / 2 - itemW / 2)
   }
   for (const o of others) {
-    const cat = getCatalogElement(o.catalogId)
+    const cat = resolvePlacedElement(o)
     if (!cat) continue
     guides.push(
       o.x,
@@ -79,7 +94,7 @@ export function wallSnapGuidesY(
     guides.push(z.y, z.y + z.height - itemH, z.y + z.height / 2 - itemH / 2)
   }
   for (const o of others) {
-    const cat = getCatalogElement(o.catalogId)
+    const cat = resolvePlacedElement(o)
     if (!cat) continue
     guides.push(
       o.y,
@@ -221,6 +236,10 @@ export function createPlacedItem(
     x,
     y,
     rotation: 0,
+    width: catalog.width,
+    height: catalog.height,
+    depth: catalog.depth,
+    finish: catalog.finish,
     fit: catalog.defaultFit,
     offset: [0, 0],
     scale: 1,

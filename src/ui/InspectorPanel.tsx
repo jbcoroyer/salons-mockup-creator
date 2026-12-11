@@ -63,7 +63,7 @@ export function InspectorPanel() {
     (selected.side === 'back' || selected.side === 'front')
 
   return (
-    <aside className="flex w-[19rem] shrink-0 flex-col border-l border-[var(--border)] bg-[var(--bg-panel)]">
+    <aside className="flex w-[19rem] min-w-0 shrink-0 flex-col border-l border-[var(--border)] bg-[var(--bg-panel)]">
       <div className="border-b border-[var(--border)] px-4 py-3">
         <h2 className="text-sm font-semibold text-[var(--text)]">Inspecteur</h2>
         <p className="mt-0.5 text-xs text-[var(--text-muted)]">
@@ -71,7 +71,7 @@ export function InspectorPanel() {
         </p>
       </div>
 
-      <div className="flex flex-1 flex-col gap-4 overflow-auto p-4">
+      <div className="flex min-w-0 flex-1 flex-col gap-4 overflow-x-hidden overflow-y-auto p-4">
         <section className="card-soft flex flex-col gap-3">
           <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
             Sol & nom

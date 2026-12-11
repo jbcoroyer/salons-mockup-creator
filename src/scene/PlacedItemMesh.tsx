@@ -2,7 +2,8 @@ import { useCursor } from '@react-three/drei'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import type { ThreeEvent } from '@react-three/fiber'
-import { FINISH_COLORS, getCatalogElement } from '@/catalog/elements'
+import { FINISH_COLORS } from '@/catalog/elements'
+import { resolvePlacedElement } from '@/lib/placedItems'
 import {
   aisleLocalSign,
   bakeZoneCanvas,
@@ -22,7 +23,7 @@ type Props = {
 
 /** Cadre / caisson / écran accroché — coords locales au groupe mur. */
 export function PlacedItemMesh({ item, wall }: Props) {
-  const catalog = getCatalogElement(item.catalogId)
+  const catalog = resolvePlacedElement(item)
   const selectedItemId = useEditorStore((s) => s.selectedItemId)
   const selectItem = useEditorStore((s) => s.selectItem)
   const moveSelectedItem = useEditorStore((s) => s.moveSelectedItem)
@@ -101,8 +102,8 @@ export function PlacedItemMesh({ item, wall }: Props) {
       try {
         const canvas = bakeZoneCanvas(
           img,
-          catalog.width,
-          catalog.height,
+          w,
+          h,
           item.fit,
           item.offset,
           item.scale,
@@ -134,6 +135,8 @@ export function PlacedItemMesh({ item, wall }: Props) {
     item.fit,
     item.offset,
     item.scale,
+    w,
+    h,
   ])
 
   if (!catalog || item.hidden) return null
