@@ -60,6 +60,7 @@ type EditorState = {
   setLibraryTab: (tab: LibraryTab) => void
   setShowPreset: (id: string) => void
   setAreaM2: (m2: number) => void
+  setBfFootprint: (widthCm: number, depthCm: number) => void
   setFloorWidth: (cm: number) => void
   setFloorDepth: (cm: number) => void
   setOpenCorner: (corner: OpenCorner) => void
@@ -107,7 +108,8 @@ type EditorState = {
 function buildInitialStand(): Stand {
   return createStudioStand({
     preset: vivAsia2027,
-    areaM2: 16,
+    widthCm: 600,
+    depthCm: 300,
     openCorner: 'front-right',
     number: '0419-1',
     companyName: 'IDENA',
@@ -144,7 +146,7 @@ export const useEditorStore = create<EditorState>()(
     persistenceStatus: 'idle',
     activeLibraryTab: 'structure',
     selectedPresetId: vivAsia2027.id,
-    areaM2: 16,
+    areaM2: 18,
     openCorner: 'front-right',
     stand: buildInitialStand(),
     selectedWallId: null,
@@ -159,6 +161,12 @@ export const useEditorStore = create<EditorState>()(
     setLibraryTab: (tab) =>
       set((s) => {
         s.activeLibraryTab = tab
+      }),
+
+    setBfFootprint: (widthCm: number, depthCm: number) =>
+      set((s) => {
+        s.stand = refitWallsToFootprint(s.stand, widthCm, depthCm, s.openCorner)
+        s.areaM2 = areaFromFootprint(widthCm, depthCm)
       }),
 
     setShowPreset: (id) =>
@@ -360,7 +368,7 @@ export const useEditorStore = create<EditorState>()(
         s.projectName = 'Stand IDENA'
         s.projectCreatedAt = createdAt
         s.selectedPresetId = vivAsia2027.id
-        s.areaM2 = 16
+        s.areaM2 = 18
         s.openCorner = 'front-right'
         s.stand = buildInitialStand()
         s.assets = {}

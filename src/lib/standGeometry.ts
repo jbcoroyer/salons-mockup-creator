@@ -148,13 +148,60 @@ export function defaultCarpetColor(preset: ShowPreset | undefined): string {
   return preset?.carpetColor ?? '#b7c4b0'
 }
 
+/** Formats sol Business France (largeur × profondeur en m). */
+export const BF_FOOTPRINTS = [
+  { label: '3 × 3 m', widthCm: 300, depthCm: 300, areaM2: 9 },
+  { label: '6 × 3 m', widthCm: 600, depthCm: 300, areaM2: 18 },
+  { label: '3 × 6 m', widthCm: 300, depthCm: 600, areaM2: 18 },
+  { label: '9 × 3 m', widthCm: 900, depthCm: 300, areaM2: 27 },
+  { label: '6 × 6 m', widthCm: 600, depthCm: 600, areaM2: 36 },
+  { label: '9 × 6 m', widthCm: 900, depthCm: 600, areaM2: 54 },
+  { label: '12 × 3 m', widthCm: 1200, depthCm: 300, areaM2: 36 },
+  { label: '12 × 6 m', widthCm: 1200, depthCm: 600, areaM2: 72 },
+] as const
+
+export const DEFAULT_FOOTPRINT = BF_FOOTPRINTS[1] // 6 × 3 m
+
+/**
+ * Choisit un format BF proche de la surface demandée (pas un carré √m²).
+ * À surface égale, préfère 6×3.
+ */
 export function footprintFromAreaM2(areaM2: number): {
   widthCm: number
   depthCm: number
 } {
-  const side = Math.sqrt(Math.max(areaM2, 0.5)) * 100
-  const rounded = Math.round(side)
-  return { widthCm: rounded, depthCm: rounded }
+  const target = Math.max(areaM2, 1)
+  let best = DEFAULT_FOOTPRINT
+  let bestScore = Number.POSITIVE_INFINITY
+  for (const f of BF_FOOTPRINTS) {
+    const areaDiff = Math.abs(f.areaM2 - target)
+    // Tie-break : 6×3, puis formats plus « allée » (depth 300)
+    const tie =
+      f.widthCm === 600 && f.depthCm === 300
+        ? -0.2
+        : f.depthCm === 300
+          ? -0.05
+          : 0
+    const score = areaDiff + tie
+    if (score < bestScore) {
+      bestScore = score
+      best = f
+    }
+  }
+  return { widthCm: best.widthCm, depthCm: best.depthCm }
+}
+
+export function matchBfFootprint(
+  widthCm: number,
+  depthCm: number,
+): (typeof BF_FOOTPRINTS)[number] | null {
+  return (
+    BF_FOOTPRINTS.find(
+      (f) =>
+        Math.abs(f.widthCm - widthCm) < 1 &&
+        Math.abs(f.depthCm - depthCm) < 1,
+    ) ?? null
+  )
 }
 
 export function areaFromFootprint(widthCm: number, depthCm: number): number {
@@ -281,7 +328,7 @@ export function createStudioStand(params: {
   const footprint =
     params.widthCm != null && params.depthCm != null
       ? { widthCm: params.widthCm, depthCm: params.depthCm }
-      : footprintFromAreaM2(params.areaM2 ?? 16)
+      : footprintFromAreaM2(params.areaM2 ?? DEFAULT_FOOTPRINT.areaM2)
 
   const material = params.preset.wallMaterial ?? 'rigidPanel'
   const height = defaultWallHeight(params.preset)

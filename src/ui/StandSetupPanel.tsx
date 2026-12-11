@@ -1,6 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { showPresetList } from '@/presets'
 import {
+  BF_FOOTPRINTS,
+  matchBfFootprint,
   OPEN_CORNER_OPTIONS,
   type OpenCorner,
 } from '@/lib/standGeometry'
@@ -11,21 +13,22 @@ import {
   loadProjectIntoStore,
 } from '@/lib/persistence'
 import { useEditorStore } from '@/store/editorStore'
-import { NumberField } from './NumberField'
 
 export function StandSetupPanel() {
   const selectedPresetId = useEditorStore((s) => s.selectedPresetId)
   const areaM2 = useEditorStore((s) => s.areaM2)
+  const stand = useEditorStore((s) => s.stand)
   const openCorner = useEditorStore((s) => s.openCorner)
   const showUpperStructure = useEditorStore((s) => s.showUpperStructure)
   const projectName = useEditorStore((s) => s.projectName)
   const projectId = useEditorStore((s) => s.projectId)
   const setShowPreset = useEditorStore((s) => s.setShowPreset)
-  const setAreaM2 = useEditorStore((s) => s.setAreaM2)
+  const setBfFootprint = useEditorStore((s) => s.setBfFootprint)
   const setOpenCorner = useEditorStore((s) => s.setOpenCorner)
   const setProjectName = useEditorStore((s) => s.setProjectName)
   const toggleUpperStructure = useEditorStore((s) => s.toggleUpperStructure)
   const [projects, setProjects] = useState<ProjectMeta[]>([])
+  const matched = matchBfFootprint(stand.widthAxis, stand.depthAxis)
 
   const refreshProjects = () => {
     void listSavedProjects().then(setProjects)
@@ -101,14 +104,40 @@ export function StandSetupPanel() {
           </select>
         </Field>
 
-        <NumberField
-          label="Surface"
-          value={areaM2}
-          onChange={setAreaM2}
-          unit="m²"
-          min={1}
-          hint="Ex. 16 — le sol change, les murs restent joints aux coins."
-        />
+        <Field label="Format sol BF">
+          <select
+            className="w-full text-sm"
+            value={
+              matched
+                ? `${matched.widthCm}x${matched.depthCm}`
+                : 'custom'
+            }
+            onChange={(e) => {
+              const v = e.target.value
+              if (v === 'custom') return
+              const [w, d] = v.split('x').map(Number)
+              if (w && d) setBfFootprint(w, d)
+            }}
+          >
+            {BF_FOOTPRINTS.map((f) => (
+              <option
+                key={`${f.widthCm}x${f.depthCm}`}
+                value={`${f.widthCm}x${f.depthCm}`}
+              >
+                {f.label} ({f.areaM2} m²)
+              </option>
+            ))}
+            {!matched ? (
+              <option value="custom">
+                Personnalisé ({stand.widthAxis}×{stand.depthAxis} · {areaM2} m²)
+              </option>
+            ) : null}
+          </select>
+        </Field>
+        <p className="text-[11px] text-[var(--text-muted)]">
+          Formats Business France — défaut 6 × 3 m. Largeur/profondeur
+          éditables dans l’inspecteur.
+        </p>
 
         <fieldset className="flex flex-col gap-2">
           <legend className="text-[11px] font-medium tracking-wide text-[var(--text-muted)]">
