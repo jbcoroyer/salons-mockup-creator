@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { getShowPreset } from '@/presets'
 import { computeNetDimensions } from '@/lib/standGeometry'
 import { useEditorStore } from '@/store/editorStore'
@@ -140,28 +141,72 @@ export function InspectorPanel() {
   )
 }
 
+/**
+ * Champ numérique éditable : brouillon local pendant la saisie,
+ * commit au blur / Entrée. Évite le reset curseur et le rejet
+ * des valeurs intermédiaires (vide, « 3 » avant « 350 »).
+ */
 function NumberField({
   label,
   value,
   onChange,
   unit,
+  min = 1,
 }: {
   label: string
   value: number
   onChange: (v: number) => void
   unit: string
+  min?: number
 }) {
+  const [draft, setDraft] = useState(() => String(value))
+  const [focused, setFocused] = useState(false)
+
+  useEffect(() => {
+    if (!focused) {
+      setDraft(String(value))
+    }
+  }, [value, focused])
+
+  const commit = () => {
+    const normalized = draft.trim().replace(',', '.')
+    const parsed = Number(normalized)
+    if (normalized !== '' && Number.isFinite(parsed) && parsed >= min) {
+      onChange(parsed)
+      setDraft(String(parsed))
+      return
+    }
+    setDraft(String(value))
+  }
+
   return (
     <label className="flex items-center justify-between gap-2 text-xs">
       <span className="text-[var(--text-muted)]">{label}</span>
       <span className="flex items-center gap-1">
         <input
-          type="number"
+          type="text"
+          inputMode="decimal"
           className="w-20 text-right font-mono text-xs"
-          value={value}
-          min={1}
-          step={1}
-          onChange={(e) => onChange(Number(e.target.value))}
+          value={draft}
+          aria-label={label}
+          onFocus={(e) => {
+            setFocused(true)
+            e.currentTarget.select()
+          }}
+          onChange={(e) => setDraft(e.target.value)}
+          onBlur={() => {
+            setFocused(false)
+            commit()
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.currentTarget.blur()
+            }
+            if (e.key === 'Escape') {
+              setDraft(String(value))
+              e.currentTarget.blur()
+            }
+          }}
         />
         <span className="w-6 text-[var(--text-muted)]">{unit}</span>
       </span>
