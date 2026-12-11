@@ -1,7 +1,12 @@
 import { Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { OpenSide } from '@/presets'
-import { SIDE_LABELS, wallDisplayLength } from '@/lib/standGeometry'
+import {
+  SIDE_LABELS,
+  wallAxisLength,
+  wallDisplayLength,
+  wallNetLength,
+} from '@/lib/standGeometry'
 import { useEditorStore } from '@/store/editorStore'
 import { NumberField } from './NumberField'
 import { ZoneInspector } from './ZoneInspector'
@@ -55,19 +60,24 @@ export function InspectorPanel() {
             <span className="text-[var(--text-muted)]">Surface </span>
             <span className="font-mono font-medium">{areaM2} m²</span>
           </div>
+          <p className="text-[11px] leading-relaxed text-[var(--text-muted)]">
+            Cotes BF « entre axes » : l’axe du mur suit la ligne du plan.
+          </p>
           <NumberField
-            label="Largeur"
+            label="Largeur (axe)"
             value={stand.widthAxis}
             onChange={setFloorWidth}
             unit="cm"
             min={50}
+            hint="Empreinte sol / axes"
           />
           <NumberField
-            label="Profondeur"
+            label="Profondeur (axe)"
             value={stand.depthAxis}
             onChange={setFloorDepth}
             unit="cm"
             min={50}
+            hint="Empreinte sol / axes"
           />
         </section>
 
@@ -93,7 +103,7 @@ export function InspectorPanel() {
                   >
                     <span className="font-medium">{label}</span>
                     <span className="font-mono text-xs text-[var(--text-muted)]">
-                      {Math.round(wallDisplayLength(wall))} × {wall.height}
+                      {Math.round(wallNetLength(wall))} × {wall.height}
                     </span>
                   </button>
                 </li>
@@ -128,6 +138,20 @@ export function InspectorPanel() {
                 Redimensionne ce mur — le sol ne bouge pas
               </p>
             </div>
+            <div className="grid grid-cols-2 gap-2 rounded-lg bg-[var(--bg-app)] px-2.5 py-2 text-xs">
+              <div>
+                <span className="text-[var(--text-muted)]">Cote axe </span>
+                <span className="font-mono font-medium">
+                  {Math.round(wallAxisLength(selected, stand))} cm
+                </span>
+              </div>
+              <div>
+                <span className="text-[var(--text-muted)]">Cote nette </span>
+                <span className="font-mono font-medium">
+                  {Math.round(wallNetLength(selected))} cm
+                </span>
+              </div>
+            </div>
             {lengthLocked ? (
               <p className="rounded-lg bg-[var(--bg-app)] px-2.5 py-2 text-xs text-[var(--text-muted)]">
                 Longueur liée au sol ({Math.round(wallDisplayLength(selected))}{' '}
@@ -135,12 +159,12 @@ export function InspectorPanel() {
               </p>
             ) : (
               <NumberField
-                label="Longueur"
+                label="Longueur nette (face)"
                 value={wallDisplayLength(selected)}
                 onChange={setSelectedWallLength}
                 unit="cm"
                 min={10}
-                hint="Pousse depuis le coin — les murs restent collés."
+                hint="Face visible — l’axe reste sur la ligne du plan."
               />
             )}
             <NumberField
