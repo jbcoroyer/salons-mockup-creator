@@ -103,10 +103,10 @@ export function useCarpetPbrMaps(widthCm: number, depthCm: number) {
 /** Sol hall : teinte unie, pas de maps lourdes. */
 export function hallFloorProps() {
   return {
-    color: '#d8d2c8',
-    roughness: 0.92,
-    metalness: 0.02,
-    envMapIntensity: 0.25,
+    color: '#d5cfc5',
+    roughness: 0.78,
+    metalness: 0.08,
+    envMapIntensity: 0.45,
   } as const
 }
 

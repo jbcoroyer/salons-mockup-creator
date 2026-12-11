@@ -225,7 +225,7 @@ function WallCornice({
           color="#cfc0a8"
           roughness={0.55}
           metalness={0.12}
-          envMapIntensity={0.7}
+          envMapIntensity={0.95}
         />
       </mesh>
     </group>
@@ -269,10 +269,10 @@ function FranceFascia({
         <meshStandardMaterial
           color="#f7f4ef"
           emissive="#fff8ee"
-          emissiveIntensity={0.12}
-          roughness={0.38}
-          metalness={0.08}
-          envMapIntensity={0.85}
+          emissiveIntensity={0.08}
+          roughness={0.32}
+          metalness={0.12}
+          envMapIntensity={1.15}
         />
       </mesh>
 
@@ -382,10 +382,10 @@ function NameLedPlate({
         <meshStandardMaterial
           color="#eef2f8"
           emissive="#d4dceb"
-          emissiveIntensity={0.65}
-          roughness={0.22}
-          metalness={0.18}
-          envMapIntensity={1.05}
+          emissiveIntensity={0.55}
+          roughness={0.18}
+          metalness={0.28}
+          envMapIntensity={1.25}
         />
       </mesh>
       <FaceText

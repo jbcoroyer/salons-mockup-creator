@@ -74,9 +74,9 @@ export function WallMesh({ wall }: WallMeshProps) {
           normalMap={maps.normalMap}
           normalScale={[0.35, 0.35]}
           color={color}
-          roughness={0.78}
-          metalness={0.04}
-          envMapIntensity={0.55}
+          roughness={0.72}
+          metalness={0.06}
+          envMapIntensity={0.72}
           emissive={highlighted ? '#6b5340' : '#000000'}
           emissiveIntensity={selected ? 0.08 : localHover ? 0.04 : 0}
         />
