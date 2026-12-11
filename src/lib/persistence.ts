@@ -6,8 +6,8 @@ import { STORAGE_KEYS } from '@/lib/projectTypes'
 import { useEditorStore } from '@/store/editorStore'
 import type { OpenCorner } from '@/lib/standGeometry'
 
-/** Quasi immédiat après chaque mutation (coalesce micro-rafales). */
-const AUTOSAVE_MS = 50
+/** Debounce autosave (coalesce rafales d’édition). */
+export const AUTOSAVE_MS = 600
 
 let saveTimer: ReturnType<typeof setTimeout> | null = null
 let hydrated = false
@@ -185,8 +185,22 @@ export function startPersistence(): () => void {
     scheduleAutosave()
   })
 
+  const flushIfPending = () => {
+    if (!hydrated) return
+    if (saveTimer || dirtyWhileSaving) {
+      void saveCurrentProject()
+    }
+  }
+  const onVis = () => {
+    if (document.visibilityState === 'hidden') flushIfPending()
+  }
+  document.addEventListener('visibilitychange', onVis)
+  window.addEventListener('beforeunload', flushIfPending)
+
   return () => {
     unsub()
+    document.removeEventListener('visibilitychange', onVis)
+    window.removeEventListener('beforeunload', flushIfPending)
     if (saveTimer) clearTimeout(saveTimer)
   }
 }
