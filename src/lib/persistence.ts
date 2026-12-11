@@ -6,11 +6,14 @@ import { STORAGE_KEYS } from '@/lib/projectTypes'
 import { useEditorStore } from '@/store/editorStore'
 import type { OpenCorner } from '@/lib/standGeometry'
 
-const AUTOSAVE_MS = 800
+/** Quasi immédiat après chaque mutation (coalesce micro-rafales). */
+const AUTOSAVE_MS = 50
 
 let saveTimer: ReturnType<typeof setTimeout> | null = null
 let hydrated = false
 let saving = false
+/** Mutation pendant un save → relancer juste après. */
+let dirtyWhileSaving = false
 
 export type PersistenceStatus = 'idle' | 'saving' | 'saved' | 'error' | 'loading'
 
@@ -40,10 +43,15 @@ export function buildSnapshotFromStore(): ProjectSnapshot {
 
 export async function saveCurrentProject(): Promise<void> {
   if (!hydrated) return
+  if (saveTimer) {
+    clearTimeout(saveTimer)
+    saveTimer = null
+  }
   const snap = buildSnapshotFromStore()
   const assets = useEditorStore.getState().assets
   useEditorStore.getState().setPersistenceStatus('saving')
   saving = true
+  dirtyWhileSaving = false
   try {
     // Active id en cache local avant upload assets (chemin Storage)
     await localKv.set(STORAGE_KEYS.activeProjectId, snap.id)
@@ -54,13 +62,22 @@ export async function saveCurrentProject(): Promise<void> {
     useEditorStore.getState().setPersistenceStatus('error')
   } finally {
     saving = false
+    if (dirtyWhileSaving) {
+      dirtyWhileSaving = false
+      scheduleAutosave()
+    }
   }
 }
 
 export function scheduleAutosave(): void {
   if (!hydrated) return
+  if (saving) {
+    dirtyWhileSaving = true
+    return
+  }
   if (saveTimer) clearTimeout(saveTimer)
   saveTimer = setTimeout(() => {
+    saveTimer = null
     void saveCurrentProject()
   }, AUTOSAVE_MS)
 }
@@ -146,7 +163,7 @@ export async function hydrateEditor(): Promise<void> {
 
 export function startPersistence(): () => void {
   const unsub = useEditorStore.subscribe((state, prev) => {
-    if (!hydrated || saving) return
+    if (!hydrated) return
     // Ignore pure UI selection / hover / status
     if (
       state.stand === prev.stand &&
@@ -162,7 +179,9 @@ export function startPersistence(): () => void {
     ) {
       return
     }
-    useEditorStore.getState().setPersistenceStatus('idle')
+    if (!saving) {
+      useEditorStore.getState().setPersistenceStatus('idle')
+    }
     scheduleAutosave()
   })
 
