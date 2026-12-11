@@ -3,14 +3,16 @@ import { immer } from 'zustand/middleware/immer'
 import {
   getShowPreset,
   vivAsia2027,
+  type OpenSide,
   type Stand,
-  type StandSize,
-  type StandType,
 } from '@/presets'
 import {
-  createStand,
-  openSidesForType,
-  rebuildStandWalls,
+  areaFromFootprint,
+  createStudioStand,
+  footprintFromAreaM2,
+  placeWallOnFootprint,
+  refitWallsToFootprint,
+  restoreWallOnSide,
 } from '@/lib/standGeometry'
 
 export type LibraryTab = 'structure' | 'visuals' | 'elements' | 'furniture'
@@ -18,30 +20,39 @@ export type LibraryTab = 'structure' | 'visuals' | 'elements' | 'furniture'
 type EditorState = {
   activeLibraryTab: LibraryTab
   selectedPresetId: string
-  standSize: StandSize
-  standType: StandType
+  /** Surface saisie librement (m²). */
+  areaM2: number
+  /** Angle ouvert = L (fond + gauche). */
+  openCorner: boolean
   stand: Stand
+  selectedWallId: string | null
+  hoveredWallId: string | null
   showGrid: boolean
   showAxes: boolean
+
   setLibraryTab: (tab: LibraryTab) => void
   setShowPreset: (id: string) => void
-  setStandSize: (size: StandSize) => void
-  setStandType: (type: StandType) => void
-  setWidthAxis: (cm: number) => void
-  setDepthAxis: (cm: number) => void
-  setBackWallHeight: (cm: number) => void
-  setBackWallThickness: (cm: number) => void
-  setSideWallHeight: (cm: number) => void
-  setSideWallThickness: (cm: number) => void
+  setAreaM2: (m2: number) => void
+  setFloorWidth: (cm: number) => void
+  setFloorDepth: (cm: number) => void
+  setOpenCorner: (open: boolean) => void
+  selectWall: (id: string | null) => void
+  setHoveredWall: (id: string | null) => void
+  setSelectedWallLength: (cm: number) => void
+  setSelectedWallHeight: (cm: number) => void
+  setSelectedWallThickness: (cm: number) => void
+  removeSelectedWall: () => void
+  addWall: (side: OpenSide) => void
+  clearSelection: () => void
   toggleGrid: () => void
   toggleAxes: () => void
 }
 
-function initialStand(): Stand {
-  return createStand({
+function buildInitialStand(): Stand {
+  return createStudioStand({
     preset: vivAsia2027,
-    size: 18,
-    type: 'corner',
+    areaM2: 16,
+    openCorner: true,
     number: '0419-1',
     companyName: 'IDENA',
   })
@@ -51,122 +62,160 @@ export const useEditorStore = create<EditorState>()(
   immer((set) => ({
     activeLibraryTab: 'structure',
     selectedPresetId: vivAsia2027.id,
-    standSize: 18,
-    standType: 'corner',
-    stand: initialStand(),
+    areaM2: 16,
+    openCorner: true,
+    stand: buildInitialStand(),
+    selectedWallId: null,
+    hoveredWallId: null,
     showGrid: true,
-    showAxes: true,
+    showAxes: false,
 
     setLibraryTab: (tab) =>
-      set((state) => {
-        state.activeLibraryTab = tab
+      set((s) => {
+        s.activeLibraryTab = tab
       }),
 
     setShowPreset: (id) =>
-      set((state) => {
+      set((s) => {
         const preset = getShowPreset(id)
         if (!preset) return
-        state.selectedPresetId = id
-        state.stand = createStand({
+        s.selectedPresetId = id
+        s.stand = createStudioStand({
           preset,
-          size: state.standSize,
-          type: state.standType,
-          number: state.stand.number,
-          companyName: state.stand.company.name,
-          widthAxis: state.stand.widthAxis,
-          depthAxis: state.stand.depthAxis,
+          widthCm: s.stand.widthAxis,
+          depthCm: s.stand.depthAxis,
+          openCorner: s.openCorner,
+          number: s.stand.number,
+          companyName: s.stand.company.name,
         })
+        s.selectedWallId = null
       }),
 
-    setStandSize: (size) =>
-      set((state) => {
-        const preset = getShowPreset(state.selectedPresetId)
-        if (!preset) return
-        state.standSize = size
-        state.stand = createStand({
-          preset,
-          size,
-          type: state.standType,
-          number: state.stand.number,
-          companyName: state.stand.company.name,
-        })
+    setAreaM2: (m2) =>
+      set((s) => {
+        if (!Number.isFinite(m2) || m2 < 1) return
+        s.areaM2 = Math.round(m2 * 10) / 10
+        const { widthCm, depthCm } = footprintFromAreaM2(s.areaM2)
+        s.stand = refitWallsToFootprint(s.stand, widthCm, depthCm)
       }),
 
-    setStandType: (type) =>
-      set((state) => {
-        const preset = getShowPreset(state.selectedPresetId)
-        if (!preset) return
-        state.standType = type
-        state.stand.openSides = openSidesForType(type)
-        state.stand = rebuildStandWalls(state.stand, preset)
-      }),
-
-    setWidthAxis: (cm) =>
-      set((state) => {
+    setFloorWidth: (cm) =>
+      set((s) => {
         if (!Number.isFinite(cm) || cm < 50) return
-        const preset = getShowPreset(state.selectedPresetId)
-        if (!preset) return
-        state.stand.widthAxis = cm
-        state.stand = rebuildStandWalls(state.stand, preset)
+        s.stand = refitWallsToFootprint(s.stand, cm, s.stand.depthAxis)
+        s.areaM2 = areaFromFootprint(cm, s.stand.depthAxis)
       }),
 
-    setDepthAxis: (cm) =>
-      set((state) => {
+    setFloorDepth: (cm) =>
+      set((s) => {
         if (!Number.isFinite(cm) || cm < 50) return
-        const preset = getShowPreset(state.selectedPresetId)
-        if (!preset) return
-        state.stand.depthAxis = cm
-        state.stand = rebuildStandWalls(state.stand, preset)
+        s.stand = refitWallsToFootprint(s.stand, s.stand.widthAxis, cm)
+        s.areaM2 = areaFromFootprint(s.stand.widthAxis, cm)
       }),
 
-    setBackWallHeight: (cm) =>
-      set((state) => {
+    setOpenCorner: (open) =>
+      set((s) => {
+        s.openCorner = open
+        const preset = getShowPreset(s.selectedPresetId)
+        if (open) {
+          s.stand.walls = s.stand.walls.filter((w) => w.side !== 'right')
+          if (!s.stand.openSides.includes('right')) {
+            s.stand.openSides.push('right')
+          }
+          if (s.selectedWallId === 'wall-right') s.selectedWallId = null
+        } else if (preset) {
+          s.stand = restoreWallOnSide(s.stand, 'right', preset)
+        }
+      }),
+
+    selectWall: (id) =>
+      set((s) => {
+        s.selectedWallId = id
+      }),
+
+    setHoveredWall: (id) =>
+      set((s) => {
+        s.hoveredWallId = id
+      }),
+
+    setSelectedWallLength: (cm) =>
+      set((s) => {
         if (!Number.isFinite(cm) || cm < 10) return
-        for (const wall of state.stand.walls) {
-          if (wall.side === 'back' || wall.side === 'front') {
-            wall.height = cm
-          }
-        }
+        const id = s.selectedWallId
+        if (!id) return
+        const idx = s.stand.walls.findIndex((w) => w.id === id)
+        if (idx < 0) return
+        const wall = s.stand.walls[idx]
+        if (!wall?.side) return
+
+        const max =
+          wall.side === 'back' || wall.side === 'front'
+            ? s.stand.widthAxis
+            : s.stand.depthAxis
+        const length = Math.min(cm, max)
+        s.stand.walls[idx] = placeWallOnFootprint(
+          wall.side,
+          { widthCm: s.stand.widthAxis, depthCm: s.stand.depthAxis },
+          {
+            length,
+            height: wall.height,
+            thickness: wall.thickness,
+            material: wall.material,
+          },
+        )
       }),
 
-    setBackWallThickness: (cm) =>
-      set((state) => {
-        if (!Number.isFinite(cm) || cm < 1) return
-        for (const wall of state.stand.walls) {
-          if (wall.side === 'back' || wall.side === 'front') {
-            wall.thickness = cm
-          }
-        }
-      }),
-
-    setSideWallHeight: (cm) =>
-      set((state) => {
+    setSelectedWallHeight: (cm) =>
+      set((s) => {
         if (!Number.isFinite(cm) || cm < 10) return
-        for (const wall of state.stand.walls) {
-          if (wall.kind === 'side') {
-            wall.height = cm
-          }
-        }
+        const wall = s.stand.walls.find((w) => w.id === s.selectedWallId)
+        if (!wall) return
+        wall.height = cm
       }),
 
-    setSideWallThickness: (cm) =>
-      set((state) => {
+    setSelectedWallThickness: (cm) =>
+      set((s) => {
         if (!Number.isFinite(cm) || cm < 1) return
-        for (const wall of state.stand.walls) {
-          if (wall.kind === 'side') {
-            wall.thickness = cm
-          }
+        const wall = s.stand.walls.find((w) => w.id === s.selectedWallId)
+        if (!wall) return
+        wall.thickness = cm
+      }),
+
+    removeSelectedWall: () =>
+      set((s) => {
+        const id = s.selectedWallId
+        if (!id) return
+        const wall = s.stand.walls.find((w) => w.id === id)
+        if (!wall) return
+        s.stand.walls = s.stand.walls.filter((w) => w.id !== id)
+        if (wall.side && !s.stand.openSides.includes(wall.side)) {
+          s.stand.openSides.push(wall.side)
         }
+        if (wall.side === 'right') s.openCorner = true
+        s.selectedWallId = null
+      }),
+
+    addWall: (side) =>
+      set((s) => {
+        const preset = getShowPreset(s.selectedPresetId)
+        s.stand = restoreWallOnSide(s.stand, side, preset)
+        if (side === 'right') s.openCorner = false
+        s.selectedWallId = `wall-${side}`
+      }),
+
+    clearSelection: () =>
+      set((s) => {
+        s.selectedWallId = null
       }),
 
     toggleGrid: () =>
-      set((state) => {
-        state.showGrid = !state.showGrid
+      set((s) => {
+        s.showGrid = !s.showGrid
       }),
 
     toggleAxes: () =>
-      set((state) => {
-        state.showAxes = !state.showAxes
+      set((s) => {
+        s.showAxes = !s.showAxes
       }),
   })),
 )

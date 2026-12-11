@@ -1,224 +1,158 @@
-import { useEffect, useState } from 'react'
-import { getShowPreset } from '@/presets'
-import { computeNetDimensions } from '@/lib/standGeometry'
+import { Trash2 } from 'lucide-react'
+import type { OpenSide } from '@/presets'
+import { SIDE_LABELS, wallLength } from '@/lib/standGeometry'
 import { useEditorStore } from '@/store/editorStore'
+import { NumberField } from './NumberField'
+
+const ADDABLE: OpenSide[] = ['back', 'left', 'right', 'front']
 
 export function InspectorPanel() {
-  const selectedPresetId = useEditorStore((s) => s.selectedPresetId)
   const stand = useEditorStore((s) => s.stand)
-  const setWidthAxis = useEditorStore((s) => s.setWidthAxis)
-  const setDepthAxis = useEditorStore((s) => s.setDepthAxis)
-  const setBackWallHeight = useEditorStore((s) => s.setBackWallHeight)
-  const setBackWallThickness = useEditorStore((s) => s.setBackWallThickness)
-  const setSideWallHeight = useEditorStore((s) => s.setSideWallHeight)
-  const setSideWallThickness = useEditorStore((s) => s.setSideWallThickness)
+  const areaM2 = useEditorStore((s) => s.areaM2)
+  const selectedWallId = useEditorStore((s) => s.selectedWallId)
+  const setFloorWidth = useEditorStore((s) => s.setFloorWidth)
+  const setFloorDepth = useEditorStore((s) => s.setFloorDepth)
+  const setSelectedWallLength = useEditorStore((s) => s.setSelectedWallLength)
+  const setSelectedWallHeight = useEditorStore((s) => s.setSelectedWallHeight)
+  const setSelectedWallThickness = useEditorStore(
+    (s) => s.setSelectedWallThickness,
+  )
+  const removeSelectedWall = useEditorStore((s) => s.removeSelectedWall)
+  const addWall = useEditorStore((s) => s.addWall)
+  const selectWall = useEditorStore((s) => s.selectWall)
 
-  const preset = getShowPreset(selectedPresetId)
-  const { widthNet, depthNet } = computeNetDimensions(
-    stand.widthAxis,
-    stand.depthAxis,
-    stand.walls,
+  const selected = stand.walls.find((w) => w.id === selectedWallId) ?? null
+  const missingSides = ADDABLE.filter(
+    (side) => !stand.walls.some((w) => w.side === side),
   )
 
-  const backWall = stand.walls.find((w) => w.side === 'back')
-  const sideWall = stand.walls.find((w) => w.kind === 'side')
-  const missingStructure =
-    !backWall &&
-    !sideWall &&
-    (!preset?.backWall.height || !preset?.backWall.thickness)
-
   return (
-    <aside className="flex w-72 shrink-0 flex-col border-l border-[var(--border)] bg-[var(--bg-panel)]">
-      <div className="border-b border-[var(--border)] px-3 py-2.5">
-        <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-          Inspecteur
-        </h2>
+    <aside className="flex w-[19rem] shrink-0 flex-col border-l border-[var(--border)] bg-[var(--bg-panel)]">
+      <div className="border-b border-[var(--border)] px-4 py-3">
+        <h2 className="text-sm font-semibold text-[var(--text)]">Inspecteur</h2>
+        <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+          Sol fixe · murs libres
+        </p>
       </div>
 
-      <div className="flex flex-1 flex-col gap-4 overflow-auto p-3">
-        {preset ? (
-          <>
-            <section className="space-y-1">
-              <h3 className="text-sm font-medium">{preset.name}</h3>
-              <p className="text-xs text-[var(--text-muted)]">
-                {preset.city} · {preset.year}
-                {preset.wallMaterial ? ` · ${preset.wallMaterial}` : ''}
-              </p>
-            </section>
+      <div className="flex flex-1 flex-col gap-4 overflow-auto p-4">
+        <section className="card-soft flex flex-col gap-3">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+            Sol
+          </h3>
+          <div className="rounded-lg bg-[var(--bg-app)] px-3 py-2 text-sm">
+            <span className="text-[var(--text-muted)]">Surface </span>
+            <span className="font-mono font-medium">{areaM2} m²</span>
+          </div>
+          <NumberField
+            label="Largeur"
+            value={stand.widthAxis}
+            onChange={setFloorWidth}
+            unit="cm"
+            min={50}
+          />
+          <NumberField
+            label="Profondeur"
+            value={stand.depthAxis}
+            onChange={setFloorDepth}
+            unit="cm"
+            min={50}
+          />
+        </section>
 
-            <section className="space-y-2">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                Emprise
+        <section className="card-soft flex flex-col gap-2">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+            Murs
+          </h3>
+          <ul className="flex flex-col gap-1">
+            {stand.walls.map((wall) => {
+              const active = wall.id === selectedWallId
+              const label = wall.side ? SIDE_LABELS[wall.side] : wall.id
+              return (
+                <li key={wall.id}>
+                  <button
+                    type="button"
+                    onClick={() => selectWall(wall.id)}
+                    className={[
+                      'flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-sm transition-colors',
+                      active
+                        ? 'bg-[var(--accent-soft)] text-[var(--accent-text)]'
+                        : 'hover:bg-[var(--bg-hover)]',
+                    ].join(' ')}
+                  >
+                    <span className="font-medium">{label}</span>
+                    <span className="font-mono text-xs text-[var(--text-muted)]">
+                      {Math.round(wallLength(wall))} × {wall.height}
+                    </span>
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+          {missingSides.length > 0 ? (
+            <div className="mt-1 flex flex-wrap gap-1.5">
+              {missingSides.map((side) => (
+                <button
+                  key={side}
+                  type="button"
+                  className="btn-ghost text-xs"
+                  onClick={() => addWall(side)}
+                >
+                  + {SIDE_LABELS[side]}
+                </button>
+              ))}
+            </div>
+          ) : null}
+        </section>
+
+        {selected ? (
+          <section className="card-soft flex flex-col gap-3 ring-2 ring-[var(--accent-soft)]">
+            <div>
+              <h3 className="text-sm font-semibold text-[var(--text)]">
+                {selected.side ? SIDE_LABELS[selected.side] : 'Mur'}
               </h3>
-              <NumberField
-                label="Largeur axe"
-                value={stand.widthAxis}
-                onChange={setWidthAxis}
-                unit="cm"
-              />
-              <NumberField
-                label="Profondeur axe"
-                value={stand.depthAxis}
-                onChange={setDepthAxis}
-                unit="cm"
-              />
-              <dl className="space-y-1.5 rounded-lg bg-[var(--bg-app)] px-2.5 py-2 text-xs">
-                <Row label="Largeur nette" value={`${widthNet.toFixed(1)} cm`} />
-                <Row label="Profondeur nette" value={`${depthNet.toFixed(1)} cm`} />
-              </dl>
-            </section>
-
-            {missingStructure ? (
-              <p className="rounded-lg border border-dashed border-[var(--border)] bg-[var(--bg-app)] px-3 py-3 text-xs leading-relaxed text-[var(--text-muted)]">
-                Cotes de cloisons non documentées pour ce salon — moquette
-                seule. Compléter le preset quand les guides BF seront connus.
+              <p className="text-xs text-[var(--text-muted)]">
+                Redimensionne ce mur — le sol ne bouge pas
               </p>
-            ) : null}
-
-            {backWall ? (
-              <section className="space-y-2">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                  Cloison de fond
-                </h3>
-                <NumberField
-                  label="Hauteur"
-                  value={backWall.height}
-                  onChange={setBackWallHeight}
-                  unit="cm"
-                />
-                <NumberField
-                  label="Épaisseur"
-                  value={backWall.thickness}
-                  onChange={setBackWallThickness}
-                  unit="cm"
-                />
-              </section>
-            ) : null}
-
-            {sideWall ? (
-              <section className="space-y-2">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                  Cloison de séparation
-                </h3>
-                <NumberField
-                  label="Hauteur"
-                  value={sideWall.height}
-                  onChange={setSideWallHeight}
-                  unit="cm"
-                />
-                <NumberField
-                  label="Épaisseur"
-                  value={sideWall.thickness}
-                  onChange={setSideWallThickness}
-                  unit="cm"
-                />
-                {preset.sideWall.setbackFromAisle != null ? (
-                  <Row
-                    label="Retrait allée"
-                    value={`${preset.sideWall.setbackFromAisle} cm`}
-                  />
-                ) : null}
-              </section>
-            ) : null}
-
-            {preset.maxPrintHeight != null ? (
-              <section className="space-y-2">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                  Impression
-                </h3>
-                <dl className="space-y-1.5 text-xs">
-                  <Row label="H. max" value={`${preset.maxPrintHeight} cm`} />
-                  <Row label="Fond perdu" value={`${preset.bleedCm} cm`} />
-                </dl>
-              </section>
-            ) : null}
-          </>
+            </div>
+            <NumberField
+              label="Longueur"
+              value={Math.round(wallLength(selected) * 10) / 10}
+              onChange={setSelectedWallLength}
+              unit="cm"
+              min={10}
+            />
+            <NumberField
+              label="Hauteur"
+              value={selected.height}
+              onChange={setSelectedWallHeight}
+              unit="cm"
+              min={10}
+            />
+            <NumberField
+              label="Épaisseur"
+              value={selected.thickness}
+              onChange={setSelectedWallThickness}
+              unit="cm"
+              min={1}
+            />
+            <button
+              type="button"
+              className="btn-danger mt-1 inline-flex items-center justify-center gap-2"
+              onClick={removeSelectedWall}
+            >
+              <Trash2 className="h-3.5 w-3.5" aria-hidden />
+              Retirer ce mur
+            </button>
+          </section>
         ) : (
-          <p className="text-sm text-[var(--text-muted)]">Aucun preset.</p>
+          <p className="rounded-xl border border-dashed border-[var(--border)] bg-[var(--bg-app)] px-3 py-4 text-center text-sm leading-relaxed text-[var(--text-muted)]">
+            Clique un mur dans la vue 3D
+            <br />
+            pour éditer ses dimensions
+          </p>
         )}
       </div>
     </aside>
-  )
-}
-
-/**
- * Champ numérique éditable : brouillon local pendant la saisie,
- * commit au blur / Entrée. Évite le reset curseur et le rejet
- * des valeurs intermédiaires (vide, « 3 » avant « 350 »).
- */
-function NumberField({
-  label,
-  value,
-  onChange,
-  unit,
-  min = 1,
-}: {
-  label: string
-  value: number
-  onChange: (v: number) => void
-  unit: string
-  min?: number
-}) {
-  const [draft, setDraft] = useState(() => String(value))
-  const [focused, setFocused] = useState(false)
-
-  useEffect(() => {
-    if (!focused) {
-      setDraft(String(value))
-    }
-  }, [value, focused])
-
-  const commit = () => {
-    const normalized = draft.trim().replace(',', '.')
-    const parsed = Number(normalized)
-    if (normalized !== '' && Number.isFinite(parsed) && parsed >= min) {
-      onChange(parsed)
-      setDraft(String(parsed))
-      return
-    }
-    setDraft(String(value))
-  }
-
-  return (
-    <label className="flex items-center justify-between gap-2 text-xs">
-      <span className="text-[var(--text-muted)]">{label}</span>
-      <span className="flex items-center gap-1">
-        <input
-          type="text"
-          inputMode="decimal"
-          className="w-20 text-right font-mono text-xs"
-          value={draft}
-          aria-label={label}
-          onFocus={(e) => {
-            setFocused(true)
-            e.currentTarget.select()
-          }}
-          onChange={(e) => setDraft(e.target.value)}
-          onBlur={() => {
-            setFocused(false)
-            commit()
-          }}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.currentTarget.blur()
-            }
-            if (e.key === 'Escape') {
-              setDraft(String(value))
-              e.currentTarget.blur()
-            }
-          }}
-        />
-        <span className="w-6 text-[var(--text-muted)]">{unit}</span>
-      </span>
-    </label>
-  )
-}
-
-function Row({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex items-center justify-between gap-2 text-xs">
-      <dt className="text-[var(--text-muted)]">{label}</dt>
-      <dd className="font-mono text-[var(--text)]">{value}</dd>
-    </div>
   )
 }

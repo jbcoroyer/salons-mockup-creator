@@ -1,15 +1,14 @@
 import { Box, Grid3x3, Redo2, Save, Undo2 } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { useEditorStore } from '@/store/editorStore'
 import { getShowPreset } from '@/presets'
-import { STAND_TYPE_LABELS } from '@/lib/standGeometry'
+import { useEditorStore } from '@/store/editorStore'
 
 export function Toolbar() {
   const showGrid = useEditorStore((s) => s.showGrid)
   const showAxes = useEditorStore((s) => s.showAxes)
   const selectedPresetId = useEditorStore((s) => s.selectedPresetId)
-  const standSize = useEditorStore((s) => s.standSize)
-  const standType = useEditorStore((s) => s.standType)
+  const areaM2 = useEditorStore((s) => s.areaM2)
+  const openCorner = useEditorStore((s) => s.openCorner)
   const toggleGrid = useEditorStore((s) => s.toggleGrid)
   const toggleAxes = useEditorStore((s) => s.toggleAxes)
   const preset = getShowPreset(selectedPresetId)
@@ -19,14 +18,15 @@ export function Toolbar() {
       <div className="flex items-center gap-2 border-r border-[var(--border)] pr-3">
         <Box className="h-4 w-4 text-[var(--accent)]" aria-hidden />
         <span className="text-sm font-semibold tracking-tight text-[var(--text)]">
-          Simulateur de stands
+          Studio stand
         </span>
       </div>
 
       <span className="truncate text-xs text-[var(--text-muted)]">
-        {preset
-          ? `${preset.name} · ${standSize} m² · ${STAND_TYPE_LABELS[standType]}`
-          : 'Aucun preset'}
+        {preset?.name ?? 'Stand'}
+        {' · '}
+        {areaM2} m²
+        {openCorner ? ' · angle ouvert' : ''}
       </span>
 
       <div className="ml-auto flex items-center gap-1">
@@ -52,21 +52,19 @@ export function Toolbar() {
   )
 }
 
-type ToolbarButtonProps = {
-  label: string
-  children: ReactNode
-  active?: boolean
-  disabled?: boolean
-  onClick?: () => void
-}
-
 function ToolbarButton({
   label,
   children,
   active,
   disabled,
   onClick,
-}: ToolbarButtonProps) {
+}: {
+  label: string
+  children: ReactNode
+  active?: boolean
+  disabled?: boolean
+  onClick?: () => void
+}) {
   return (
     <button
       type="button"

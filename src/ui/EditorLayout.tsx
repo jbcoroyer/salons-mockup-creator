@@ -11,8 +11,8 @@ export function EditorLayout() {
         <LibraryPanel />
         <main className="relative min-w-0 flex-1 bg-[var(--hall)]">
           <StandScene />
-          <div className="pointer-events-none absolute bottom-3 left-3 rounded-md bg-[var(--bg-panel)]/90 px-2.5 py-1 text-[10px] text-[var(--text-muted)] shadow-[var(--shadow-soft)]">
-            1 unité = 1 cm · grille 100 cm · orbit : clic-glisser
+          <div className="pointer-events-none absolute bottom-3 left-3 rounded-lg bg-[var(--bg-panel)]/95 px-3 py-1.5 text-[11px] text-[var(--text-muted)] shadow-[var(--shadow-soft)]">
+            Orbit : glisser · Clic mur : éditer · 1 u = 1 cm
           </div>
         </main>
         <InspectorPanel />
