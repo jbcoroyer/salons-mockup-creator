@@ -1,12 +1,20 @@
 import type { ReactNode } from 'react'
 import { Copy, Eye, EyeOff, Lock, Trash2, Unlock } from 'lucide-react'
-import { getCatalogElement } from '@/catalog/elements'
-import { alertsForItem } from '@/lib/placedItems'
+import { getCatalogElement, type ElementFinish } from '@/catalog/elements'
+import { resolvePlacedElement, alertsForItem } from '@/lib/placedItems'
 import { getShowPreset } from '@/presets'
 import { useEditorStore } from '@/store/editorStore'
 import { NumberField } from './NumberField'
 
-/** Inspecteur d’un PlacedItem accroché. */
+const FINISH_OPTIONS: { value: ElementFinish; label: string }[] = [
+  { value: 'alu', label: 'Aluminium' },
+  { value: 'black', label: 'Noir' },
+  { value: 'white', label: 'Blanc' },
+  { value: 'wood', label: 'Bois' },
+  { value: 'none', label: 'Sans cadre' },
+]
+
+/** Inspecteur d’un PlacedItem accroché — taille + toutes propriétés. */
 export function ItemInspector() {
   const selectedItemId = useEditorStore((s) => s.selectedItemId)
   const stand = useEditorStore((s) => s.stand)
@@ -29,24 +37,32 @@ export function ItemInspector() {
   const item = (stand.placedItems ?? []).find((it) => it.id === selectedItemId)
   if (!item) return null
 
-  const catalog = getCatalogElement(item.catalogId)
+  const catalog = resolvePlacedElement(item)
+  const catalogBase = getCatalogElement(item.catalogId)
   const wall = stand.walls.find((w) => w.id === item.attachedToWallId)
   const preset = getShowPreset(presetId)
   const alerts = alertsForItem(item, wall, catalog, preset)
   const locked = Boolean(item.locked)
+  const sizeTweaked =
+    catalogBase != null &&
+    catalog != null &&
+    (catalog.width !== catalogBase.width ||
+      catalog.height !== catalogBase.height ||
+      catalog.depth !== catalogBase.depth ||
+      catalog.finish !== catalogBase.finish)
 
   return (
-    <section className="card-soft flex flex-col gap-3">
-      <div className="flex items-start justify-between gap-2">
-        <div>
+    <section className="card-soft flex min-w-0 flex-col gap-3 overflow-hidden ring-2 ring-[var(--accent-soft)]">
+      <div className="flex min-w-0 items-start justify-between gap-2">
+        <div className="min-w-0">
           <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
             Objet accroché
           </h3>
-          <p className="mt-0.5 text-sm font-medium text-[var(--text)]">
+          <p className="mt-0.5 truncate text-sm font-medium text-[var(--text)]">
             {catalog?.label ?? item.catalogId}
           </p>
         </div>
-        <div className="flex gap-1">
+        <div className="flex shrink-0 gap-0.5">
           <IconBtn
             title={item.locked ? 'Déverrouiller' : 'Verrouiller'}
             onClick={() => toggleSelectedItemLocked()}
@@ -98,50 +114,100 @@ export function ItemInspector() {
         </div>
       ))}
 
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid min-w-0 grid-cols-2 gap-2">
         <NumberField
-          label="X (cm)"
+          label="Largeur"
+          value={catalog?.width ?? item.width ?? 0}
+          unit="cm"
+          min={5}
+          max={600}
+          step={1}
+          disabled={locked}
+          onChange={(v) => updateSelectedItem({ width: v })}
+        />
+        <NumberField
+          label="Hauteur"
+          value={catalog?.height ?? item.height ?? 0}
+          unit="cm"
+          min={5}
+          max={600}
+          step={1}
+          disabled={locked}
+          onChange={(v) => updateSelectedItem({ height: v })}
+        />
+      </div>
+
+      <NumberField
+        label="Profondeur"
+        value={catalog?.depth ?? item.depth ?? 0}
+        unit="cm"
+        min={0}
+        max={80}
+        step={0.5}
+        disabled={locked}
+        onChange={(v) => updateSelectedItem({ depth: v })}
+      />
+
+      <label className="flex min-w-0 flex-col gap-1.5">
+        <span className="text-[11px] font-medium tracking-wide text-[var(--text-muted)]">
+          Finition
+        </span>
+        <select
+          className="field-input w-full min-w-0 text-sm"
+          disabled={locked}
+          value={catalog?.finish ?? item.finish ?? 'none'}
+          onChange={(e) =>
+            updateSelectedItem({ finish: e.target.value as ElementFinish })
+          }
+        >
+          {FINISH_OPTIONS.map((opt) => (
+            <option key={opt.value} value={opt.value}>
+              {opt.label}
+            </option>
+          ))}
+        </select>
+      </label>
+
+      <div className="grid min-w-0 grid-cols-2 gap-2">
+        <NumberField
+          label="X"
           value={Math.round(item.x * 10) / 10}
+          unit="cm"
           min={0}
           step={5}
           disabled={locked}
           onChange={(v) => moveSelectedItem(v, item.y, true)}
         />
         <NumberField
-          label="Y (cm)"
+          label="Y"
           value={Math.round(item.y * 10) / 10}
+          unit="cm"
           min={0}
           step={5}
           disabled={locked}
           onChange={(v) => moveSelectedItem(item.x, v, true)}
         />
-        <NumberField
-          label="Rotation °"
-          value={item.rotation}
-          min={-180}
-          max={180}
-          step={1}
-          disabled={locked}
-          onChange={(v) => updateSelectedItem({ rotation: v })}
-        />
-        {catalog ? (
-          <div className="rounded-lg bg-[var(--bg-app)] px-2 py-1.5 text-[10px] text-[var(--text-muted)]">
-            <div className="font-mono">
-              {catalog.width}×{catalog.height}×{catalog.depth}
-            </div>
-            <div>{catalog.weightKg} kg</div>
-          </div>
-        ) : null}
       </div>
+
+      <NumberField
+        label="Rotation"
+        value={item.rotation}
+        unit="°"
+        min={-180}
+        max={180}
+        step={1}
+        disabled={locked}
+        onChange={(v) => updateSelectedItem({ rotation: v })}
+      />
 
       {catalog?.acceptsVisual ? (
         <>
-          <label className="flex flex-col gap-1">
+          <label className="flex min-w-0 flex-col gap-1.5">
             <span className="text-[11px] font-medium text-[var(--text-muted)]">
               Visuel dans le cadre
             </span>
             <select
-              className="field-input w-full text-sm"
+              className="field-input w-full min-w-0 text-sm"
               disabled={locked}
               value={item.assetId ?? ''}
               onChange={(e) =>
@@ -156,48 +222,102 @@ export function ItemInspector() {
               ))}
             </select>
           </label>
-          <div className="grid grid-cols-3 gap-2">
-            <label className="flex flex-col gap-1">
-              <span className="text-[11px] text-[var(--text-muted)]">Fit</span>
-              <select
-                className="field-input text-sm"
-                disabled={locked}
-                value={item.fit}
-                onChange={(e) =>
-                  updateSelectedItem({
-                    fit: e.target.value as 'cover' | 'contain' | 'stretch',
-                  })
-                }
-              >
-                <option value="cover">Cover</option>
-                <option value="contain">Contain</option>
-                <option value="stretch">Stretch</option>
-              </select>
-            </label>
-            <NumberField
-              label="Zoom"
-              value={item.scale}
-              min={0.2}
-              max={4}
-              step={0.05}
-              disabled={locked}
-              onChange={(v) => updateSelectedItem({ scale: v })}
-            />
-            <NumberField
-              label="Offset X"
-              value={item.offset[0]}
-              min={-1}
-              max={1}
-              step={0.05}
-              disabled={locked}
-              onChange={(v) =>
-                updateSelectedItem({ offset: [v, item.offset[1]] })
-              }
-            />
+
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <span className="text-[11px] font-medium text-[var(--text-muted)]">
+              Ajustement
+            </span>
+            <div className="flex min-w-0 gap-1">
+              {(['cover', 'contain', 'stretch'] as const).map((fit) => (
+                <FitButton
+                  key={fit}
+                  fit={fit}
+                  active={item.fit === fit}
+                  disabled={locked}
+                  onClick={() => updateSelectedItem({ fit })}
+                />
+              ))}
+            </div>
           </div>
+
+          <NumberField
+            label="Zoom"
+            value={item.scale}
+            unit="×"
+            min={0.2}
+            max={4}
+            step={0.05}
+            disabled={locked}
+            onChange={(v) => updateSelectedItem({ scale: v })}
+          />
+          <NumberField
+            label="Décalage H"
+            value={item.offset[0]}
+            min={-1}
+            max={1}
+            step={0.05}
+            disabled={locked}
+            hint="−1 à 1"
+            onChange={(v) =>
+              updateSelectedItem({ offset: [v, item.offset[1]] })
+            }
+          />
+          <NumberField
+            label="Décalage V"
+            value={item.offset[1]}
+            min={-1}
+            max={1}
+            step={0.05}
+            disabled={locked}
+            hint="−1 à 1"
+            onChange={(v) =>
+              updateSelectedItem({ offset: [item.offset[0], v] })
+            }
+          />
         </>
       ) : null}
+
+      {catalogBase ? (
+        <p className="text-[10px] leading-relaxed text-[var(--text-muted)]">
+          Ref. catalogue {catalogBase.width}×{catalogBase.height}×
+          {catalogBase.depth} cm · {catalogBase.weightKg} kg
+          {sizeTweaked ? ' — instance modifiée' : ''}
+        </p>
+      ) : null}
     </section>
+  )
+}
+
+function FitButton({
+  fit,
+  active,
+  disabled,
+  onClick,
+}: {
+  fit: 'cover' | 'contain' | 'stretch'
+  active: boolean
+  disabled?: boolean
+  onClick: () => void
+}) {
+  const labels = {
+    cover: 'Cover',
+    contain: 'Contain',
+    stretch: 'Étirer',
+  } as const
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={onClick}
+      className={[
+        'min-w-0 flex-1 truncate rounded-lg px-1.5 py-1.5 text-xs font-medium transition-colors disabled:opacity-40',
+        active
+          ? 'bg-[var(--accent-soft)] text-[var(--accent-text)]'
+          : 'bg-[var(--bg-app)] text-[var(--text-muted)] hover:bg-[var(--bg-hover)]',
+      ].join(' ')}
+    >
+      {labels[fit]}
+    </button>
   )
 }
 

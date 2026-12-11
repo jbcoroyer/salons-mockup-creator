@@ -4,6 +4,7 @@ import {
   alertsForItem,
   clampItemToPrintable,
   createPlacedItem,
+  resolvePlacedElement,
   snapCoord,
   snapItemOnWall,
   SNAP_EYE_AXIS_CM,
@@ -88,5 +89,21 @@ describe('sérialisation projet avec objets', () => {
     expect(parsed.placedItems).toHaveLength(1)
     expect(parsed.placedItems[0].catalogId).toBe('logo-50x50')
     expect(parsed.placedItems[0].attachedToWallId).toBe(wall.id)
+    expect(parsed.placedItems[0].width).toBe(cat.width)
+    expect(parsed.placedItems[0].height).toBe(cat.height)
+  })
+
+  it('resolvePlacedElement applique les overrides taille/finition', () => {
+    const cat = getCatalogElement('frame-80x120')!
+    const item = createPlacedItem(cat, 'wall-1', 10, 40)
+    item.width = 100
+    item.height = 150
+    item.finish = 'wood'
+    const resolved = resolvePlacedElement(item)!
+    expect(resolved.width).toBe(100)
+    expect(resolved.height).toBe(150)
+    expect(resolved.finish).toBe('wood')
+    expect(resolved.depth).toBe(cat.depth)
+    expect(resolved.kind).toBe('frame')
   })
 })

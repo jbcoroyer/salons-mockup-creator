@@ -46,16 +46,16 @@ export function NumberField({
   }
 
   return (
-    <label className="flex flex-col gap-1.5">
+    <label className="flex min-w-0 flex-col gap-1.5">
       <span className="text-[11px] font-medium tracking-wide text-[var(--text-muted)]">
         {label}
       </span>
-      <span className="flex items-center gap-2">
+      <span className="flex min-w-0 items-center gap-2">
         <input
           type="text"
           inputMode="decimal"
           disabled={disabled}
-          className="field-input flex-1 text-right font-mono text-sm disabled:opacity-50"
+          className="field-input min-w-0 w-full flex-1 text-right font-mono text-sm disabled:opacity-50"
           value={draft}
           aria-label={label}
           onFocus={(e) => {

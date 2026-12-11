@@ -17,6 +17,7 @@ import {
   clampItemToPrintable,
   createPlacedItem,
   hitToItemOrigin,
+  resolvePlacedElement,
   SNAP_GRID_CM,
   snapItemOnWall,
 } from '@/lib/placedItems'
@@ -814,6 +815,30 @@ export const useEditorStore = create<EditorState>()(
         if (item.scale != null) {
           item.scale = Math.min(Math.max(item.scale, 0.2), 4)
         }
+        if (item.width != null) {
+          item.width = Math.min(Math.max(item.width, 5), 600)
+        }
+        if (item.height != null) {
+          item.height = Math.min(Math.max(item.height, 5), 600)
+        }
+        if (item.depth != null) {
+          item.depth = Math.min(Math.max(item.depth, 0), 80)
+        }
+        // Resize → re-clamp pour rester dans la bande imprimable
+        const catalog = resolvePlacedElement(item)
+        const wall = findWall(s.stand, item.attachedToWallId)
+        if (catalog && wall) {
+          const preset = getShowPreset(s.selectedPresetId)
+          const clamped = clampItemToPrintable(
+            wall,
+            catalog,
+            item.x,
+            item.y,
+            preset,
+          )
+          item.x = clamped.x
+          item.y = clamped.y
+        }
       }),
 
     moveSelectedItem: (x, y, snap = true) =>
@@ -822,7 +847,7 @@ export const useEditorStore = create<EditorState>()(
           (it) => it.id === s.selectedItemId,
         )
         if (!item || item.locked) return
-        const catalog = getCatalogElement(item.catalogId)
+        const catalog = resolvePlacedElement(item)
         const wall = findWall(s.stand, item.attachedToWallId)
         if (!catalog || !wall) return
         const preset = getShowPreset(s.selectedPresetId)
@@ -848,7 +873,7 @@ export const useEditorStore = create<EditorState>()(
           (it) => it.id === s.selectedItemId,
         )
         if (!item || item.locked) return
-        const catalog = getCatalogElement(item.catalogId)
+        const catalog = resolvePlacedElement(item)
         if (!catalog?.acceptsVisual) return
         item.assetId = assetId
       }),
@@ -871,7 +896,7 @@ export const useEditorStore = create<EditorState>()(
           (it) => it.id === s.selectedItemId,
         )
         if (!src) return
-        const catalog = getCatalogElement(src.catalogId)
+        const catalog = resolvePlacedElement(src) ?? getCatalogElement(src.catalogId)
         const wall = findWall(s.stand, src.attachedToWallId)
         if (!catalog || !wall) return
         const preset = getShowPreset(s.selectedPresetId)
@@ -881,6 +906,10 @@ export const useEditorStore = create<EditorState>()(
           src.x + SNAP_GRID_CM,
           src.y + SNAP_GRID_CM,
         )
+        clone.width = src.width ?? catalog.width
+        clone.height = src.height ?? catalog.height
+        clone.depth = src.depth ?? catalog.depth
+        clone.finish = src.finish ?? catalog.finish
         clone.assetId = src.assetId
         clone.fit = src.fit
         clone.offset = [...src.offset] as [number, number]
