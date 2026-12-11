@@ -6,6 +6,7 @@ import {
 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useEditorStore, type LibraryTab } from '@/store/editorStore'
+import { ElementsPanel } from './ElementsPanel'
 import { StandSetupPanel } from './StandSetupPanel'
 import { VisualsPanel } from './VisualsPanel'
 
@@ -50,13 +51,10 @@ export function LibraryPanel() {
           <StandSetupPanel />
         ) : activeLibraryTab === 'visuals' ? (
           <VisualsPanel />
+        ) : activeLibraryTab === 'elements' ? (
+          <ElementsPanel />
         ) : (
-          <Placeholder>
-            {activeLibraryTab === 'elements' &&
-              'Bientôt : cadres, caissons, écrans…'}
-            {activeLibraryTab === 'furniture' &&
-              'Bientôt : tables, chaises, comptoirs…'}
-          </Placeholder>
+          <Placeholder>Bientôt : tables, chaises, comptoirs…</Placeholder>
         )}
       </div>
     </aside>

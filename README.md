@@ -25,17 +25,18 @@ Persistance : IndexedDB (offline) + sync Supabase si les variables d’env sont 
 3. **Retirer ce mur** pour ouvrir un côté. Le sol ne bouge pas.
 4. Bandeau haute : corniche, caissons France / Choose France, tubes, spots, dalle nom.
 5. Onglet **Visuels** : zones d’impression (mur entier / rectangle), drag & drop PNG/JPG/PDF sur un mur, recadrage cover/contain, fond perdu, alerte DPI.
+6. Onglet **Objets** : cadres, caissons, logos, écrans, étagère, totem — glisser sur un mur (snap 5 cm / axe 160), visuel dans le cadre, alertes règlement / poids.
 
 ## Structure
 
 ```
 src/
-  scene/     # Vue 3D (sol, murs, zones, bandeau, lumière)
+  scene/     # Vue 3D (sol, murs, zones, objets accrochés, bandeau)
   ui/        # Studio (toolbar, bibliothèque, inspecteur)
   store/     # État Zustand
   presets/   # Ambiances salon (JSON)
-  catalog/   # Objets & mobilier (plus tard)
-  lib/       # Géométrie, assets, zones, StorageAdapter
+  catalog/   # elements.json (cadres, écrans…) — mobilier étape 6
+  lib/       # Géométrie, assets, zones, placedItems, StorageAdapter
 ```
 
 ## Unités

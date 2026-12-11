@@ -9,6 +9,7 @@ import {
 } from '@/lib/standGeometry'
 import { useEditorStore } from '@/store/editorStore'
 import { NumberField } from './NumberField'
+import { ItemInspector } from './ItemInspector'
 import { ZoneInspector } from './ZoneInspector'
 
 const ADDABLE: OpenSide[] = ['back', 'left', 'right', 'front']
@@ -49,6 +50,7 @@ export function InspectorPanel() {
   const selectWall = useEditorStore((s) => s.selectWall)
 
   const selectedZone = useEditorStore((s) => s.selectedZone)
+  const selectedItemId = useEditorStore((s) => s.selectedItemId)
   const addFullWallZone = useEditorStore((s) => s.addFullWallZone)
   const addRectZone = useEditorStore((s) => s.addRectZone)
   const selected = stand.walls.find((w) => w.id === selectedWallId) ?? null
@@ -157,9 +159,11 @@ export function InspectorPanel() {
           ) : null}
         </section>
 
-        {selectedZone ? <ZoneInspector /> : null}
+        {selectedItemId ? <ItemInspector /> : null}
 
-        {selected && !selectedZone ? (
+        {selectedZone && !selectedItemId ? <ZoneInspector /> : null}
+
+        {selected && !selectedZone && !selectedItemId ? (
           <section className="card-soft flex flex-col gap-3 ring-2 ring-[var(--accent-soft)]">
             <div>
               <h3 className="text-sm font-semibold text-[var(--text)]">

@@ -8,21 +8,24 @@ import { registerWallMesh } from '@/lib/wallHitRegistry'
 import { wallLength, wallRotationY } from '@/lib/printZones'
 import { useEditorStore } from '@/store/editorStore'
 import { PrintZoneMesh } from './PrintZoneMesh'
+import { WallPlacedItems } from './PlacedItemMesh'
 
 type WallMeshProps = {
   wall: Wall
 }
 
-/** Mur cliquable — hover + sélection + zones d’impression. */
+/** Mur cliquable — hover + sélection + zones d’impression + objets. */
 export function WallMesh({ wall }: WallMeshProps) {
   const selectedWallId = useEditorStore((s) => s.selectedWallId)
   const selectedZone = useEditorStore((s) => s.selectedZone)
+  const selectedItemId = useEditorStore((s) => s.selectedItemId)
   const selectWall = useEditorStore((s) => s.selectWall)
   const setHoveredWall = useEditorStore((s) => s.setHoveredWall)
   const [localHover, setLocalHover] = useState(false)
   const meshRef = useRef<Mesh>(null)
 
-  const selected = selectedWallId === wall.id && !selectedZone
+  const selected =
+    selectedWallId === wall.id && !selectedZone && !selectedItemId
   const highlighted = selected || localHover
   useCursor(localHover)
 
@@ -45,6 +48,7 @@ export function WallMesh({ wall }: WallMeshProps) {
   const onPointerDown = (e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation()
     selectWall(wall.id)
+    useEditorStore.getState().selectItem(null)
   }
 
   return (
@@ -77,6 +81,7 @@ export function WallMesh({ wall }: WallMeshProps) {
       {wall.printZones.map((zone) => (
         <PrintZoneMesh key={zone.id} wall={wall} zone={zone} />
       ))}
+      <WallPlacedItems wall={wall} />
     </group>
   )
 }
