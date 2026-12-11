@@ -12,12 +12,15 @@ import {
 import type { PlacedItem, Wall } from '@/presets'
 import { useEditorStore } from '@/store/editorStore'
 
+/** Snapshot stable quand `placedItems` est absent (évite getSnapshot → nouvel []). */
+const EMPTY_ITEMS: PlacedItem[] = []
+
 type Props = {
   item: PlacedItem
   wall: Wall
 }
 
-/** Cadre / caisson / écran accroché sur la face visible du mur. */
+/** Cadre / caisson / écran accroché — coords locales au groupe mur. */
 export function PlacedItemMesh({ item, wall }: Props) {
   const catalog = getCatalogElement(item.catalogId)
   const selectedItemId = useEditorStore((s) => s.selectedItemId)
@@ -42,7 +45,10 @@ export function PlacedItemMesh({ item, wall }: Props) {
   const d = catalog?.depth ?? 1
 
   const edgeGeo = useMemo(
-    () => new THREE.EdgesGeometry(new THREE.BoxGeometry(d + 0.6, h + 0.6, w + 0.6)),
+    () =>
+      new THREE.EdgesGeometry(
+        new THREE.BoxGeometry(d + 0.6, h + 0.6, w + 0.6),
+      ),
     [d, h, w],
   )
 
@@ -53,7 +59,12 @@ export function PlacedItemMesh({ item, wall }: Props) {
     let tex: THREE.Texture | null = null
     let video: HTMLVideoElement | null = null
 
-    if (!catalog || !asset?.displayUrl || !catalog.acceptsVisual || item.hidden) {
+    if (
+      !catalog ||
+      !asset?.displayUrl ||
+      !catalog.acceptsVisual ||
+      item.hidden
+    ) {
       setMap(null)
       return
     }
@@ -143,7 +154,7 @@ export function PlacedItemMesh({ item, wall }: Props) {
     e.stopPropagation()
     selectItem(item.id)
     if (item.locked) return
-    const face = faceFromEvent(e, wall)
+    const face = faceFromLocalHit(e, wall)
     dragRef.current = {
       startFaceX: face.x,
       startFaceY: face.y,
@@ -155,7 +166,7 @@ export function PlacedItemMesh({ item, wall }: Props) {
   const onPointerMove = (e: ThreeEvent<PointerEvent>) => {
     if (!dragRef.current || item.locked) return
     e.stopPropagation()
-    const face = faceFromEvent(e, wall)
+    const face = faceFromLocalHit(e, wall)
     const dx = face.x - dragRef.current.startFaceX
     const dy = face.y - dragRef.current.startFaceY
     moveSelectedItem(
@@ -169,95 +180,90 @@ export function PlacedItemMesh({ item, wall }: Props) {
     dragRef.current = null
   }
 
-  const midX = (wall.start[0] + wall.end[0]) / 2
-  const midZ = (wall.start[1] + wall.end[1]) / 2
-  const rotY = wallRotationY(wall)
-
   return (
-    <group position={[midX, wall.height / 2, midZ]} rotation={[0, rotY, 0]}>
-      <group position={[faceX, localY, localZ]}>
+    <group position={[faceX, localY, localZ]}>
+      <mesh
+        castShadow
+        receiveShadow
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerOver={(e) => {
+          e.stopPropagation()
+          setHover(true)
+        }}
+        onPointerOut={() => setHover(false)}
+      >
+        <boxGeometry args={[catalog.depth, catalog.height, catalog.width]} />
+        <meshStandardMaterial
+          color={isScreen ? '#111111' : frameColor}
+          roughness={isScreen ? 0.35 : 0.55}
+          metalness={catalog.finish === 'alu' ? 0.55 : 0.05}
+          emissive={
+            isLightbox ? '#fff6e0' : selected ? '#8b6a45' : '#000000'
+          }
+          emissiveIntensity={
+            isLightbox ? 0.45 : selected ? 0.1 : hover ? 0.04 : 0
+          }
+          transparent={catalog.kind === 'pvc'}
+          opacity={catalog.kind === 'pvc' ? 0.92 : 1}
+        />
+      </mesh>
+
+      {catalog.acceptsVisual ? (
         <mesh
-          castShadow
-          receiveShadow
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={onPointerUp}
-          onPointerOver={(e) => {
-            e.stopPropagation()
-            setHover(true)
-          }}
-          onPointerOut={() => setHover(false)}
+          position={[aisle * (catalog.depth / 2 + 0.15), 0, 0]}
+          rotation={[0, aisle > 0 ? -Math.PI / 2 : Math.PI / 2, 0]}
+          scale={[-1, 1, 1]}
         >
-          <boxGeometry args={[catalog.depth, catalog.height, catalog.width]} />
+          <planeGeometry args={[visualW, visualH]} />
           <meshStandardMaterial
-            color={isScreen ? '#111111' : frameColor}
-            roughness={isScreen ? 0.35 : 0.55}
-            metalness={catalog.finish === 'alu' ? 0.55 : 0.05}
-            emissive={
-              isLightbox ? '#fff6e0' : selected ? '#8b6a45' : '#000000'
-            }
-            emissiveIntensity={
-              isLightbox ? 0.45 : selected ? 0.1 : hover ? 0.04 : 0
-            }
-            transparent={catalog.kind === 'pvc'}
-            opacity={catalog.kind === 'pvc' ? 0.92 : 1}
+            map={map ?? undefined}
+            color={map ? '#ffffff' : isScreen ? '#0a0a0a' : '#ece8e1'}
+            roughness={isScreen ? 0.25 : 0.7}
+            metalness={0}
+            emissive={isLightbox && map ? '#fff8ee' : '#000000'}
+            emissiveIntensity={isLightbox && map ? 0.25 : 0}
+            toneMapped={!isLightbox}
           />
         </mesh>
+      ) : null}
 
-        {catalog.acceptsVisual ? (
-          <mesh
-            position={[aisle * (catalog.depth / 2 + 0.15), 0, 0]}
-            rotation={[0, aisle > 0 ? -Math.PI / 2 : Math.PI / 2, 0]}
-            scale={[-1, 1, 1]}
-          >
-            <planeGeometry args={[visualW, visualH]} />
-            <meshStandardMaterial
-              map={map ?? undefined}
-              color={map ? '#ffffff' : isScreen ? '#0a0a0a' : '#ece8e1'}
-              roughness={isScreen ? 0.25 : 0.7}
-              metalness={0}
-              emissive={isLightbox && map ? '#fff8ee' : '#000000'}
-              emissiveIntensity={isLightbox && map ? 0.25 : 0}
-              toneMapped={!isLightbox}
-            />
-          </mesh>
-        ) : null}
-
-        {selected ? (
-          <lineSegments geometry={edgeGeo}>
-            <lineBasicMaterial color="#c45c26" />
-          </lineSegments>
-        ) : null}
-      </group>
+      {selected ? (
+        <lineSegments geometry={edgeGeo}>
+          <lineBasicMaterial color="#c45c26" />
+        </lineSegments>
+      ) : null}
     </group>
   )
 }
 
-function faceFromEvent(
+/** Hit monde → coords face mur (x le long, y depuis sol). */
+function faceFromLocalHit(
   e: ThreeEvent<PointerEvent>,
   wall: Wall,
 ): { x: number; y: number } {
-  const local = e.point.clone()
   const midX = (wall.start[0] + wall.end[0]) / 2
   const midZ = (wall.start[1] + wall.end[1]) / 2
   const rot = wallRotationY(wall)
-  const dx = local.x - midX
-  const dz = local.z - midZ
-  const cos = Math.cos(-rot)
+  const dx = e.point.x - midX
+  const dz = e.point.z - midZ
   const sin = Math.sin(-rot)
+  const cos = Math.cos(-rot)
   const localZ = dx * sin + dz * cos
   const len = wallLength(wall)
   return {
     x: localZ + len / 2,
-    y: local.y,
+    y: e.point.y,
   }
 }
 
 export function WallPlacedItems({ wall }: { wall: Wall }) {
-  const items = useEditorStore((s) =>
-    (s.stand.placedItems ?? []).filter(
-      (it) => it.attachedToWallId === wall.id,
-    ),
+  // Selector stable : même référence si placedItems inchangé (pas de .filter ici)
+  const all = useEditorStore((s) => s.stand.placedItems ?? EMPTY_ITEMS)
+  const items = useMemo(
+    () => all.filter((it) => it.attachedToWallId === wall.id),
+    [all, wall.id],
   )
   return (
     <>

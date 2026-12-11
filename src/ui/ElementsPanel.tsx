@@ -6,8 +6,10 @@ import {
 } from '@/catalog/elements'
 import { ELEMENT_DRAG_MIME } from '@/lib/assetDrag'
 import { alertsForItem } from '@/lib/placedItems'
-import { getShowPreset } from '@/presets'
+import { getShowPreset, type PlacedItem } from '@/presets'
 import { useEditorStore } from '@/store/editorStore'
+
+const EMPTY_ITEMS: PlacedItem[] = []
 
 const ORDER: ElementKind[] = [
   'frame',
@@ -23,7 +25,7 @@ const ORDER: ElementKind[] = [
 /** Bibliothèque Objets — glisser vers un mur. */
 export function ElementsPanel() {
   const presetId = useEditorStore((s) => s.selectedPresetId)
-  const placedItems = useEditorStore((s) => s.stand.placedItems ?? [])
+  const placedItems = useEditorStore((s) => s.stand.placedItems ?? EMPTY_ITEMS)
   const walls = useEditorStore((s) => s.stand.walls)
   const selectedItemId = useEditorStore((s) => s.selectedItemId)
   const selectItem = useEditorStore((s) => s.selectItem)
