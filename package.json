@@ -12,6 +12,8 @@
   "dependencies": {
     "@react-three/drei": "^9.121.4",
     "@react-three/fiber": "^8.17.14",
+    "@supabase/supabase-js": "^2.120.0",
+    "idb-keyval": "^6.3.0",
     "immer": "^10.1.1",
     "lucide-react": "^0.474.0",
     "pdfjs-dist": "^4.10.38",

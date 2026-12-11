@@ -6,6 +6,7 @@ Studio créatif en 3D pour préparer les visuels d’un stand Pavillon France : 
 
 ```bash
 npm install
+cp .env.example .env.local   # renseigner VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY
 npm run dev
 ```
 
@@ -14,6 +15,8 @@ Ouvre l’URL affichée (souvent `http://localhost:5173`).
 ```bash
 npm run build
 ```
+
+Persistance : IndexedDB (offline) + sync Supabase si les variables d’env sont présentes. Ne jamais committer `.env.local`.
 
 ## Édition
 

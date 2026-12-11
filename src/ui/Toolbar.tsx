@@ -1,7 +1,9 @@
-import { Box, Grid3x3, Redo2, Save, Undo2 } from 'lucide-react'
+import { Box, Cloud, Grid3x3, Redo2, Save, Undo2 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { getShowPreset } from '@/presets'
 import { OPEN_CORNER_OPTIONS } from '@/lib/standGeometry'
+import { saveCurrentProject } from '@/lib/persistence'
+import { cloudStorage } from '@/lib/storage'
 import { useEditorStore } from '@/store/editorStore'
 
 export function Toolbar() {
@@ -10,11 +12,24 @@ export function Toolbar() {
   const selectedPresetId = useEditorStore((s) => s.selectedPresetId)
   const areaM2 = useEditorStore((s) => s.areaM2)
   const openCorner = useEditorStore((s) => s.openCorner)
+  const projectName = useEditorStore((s) => s.projectName)
+  const persistenceStatus = useEditorStore((s) => s.persistenceStatus)
   const toggleGrid = useEditorStore((s) => s.toggleGrid)
   const toggleAxes = useEditorStore((s) => s.toggleAxes)
   const preset = getShowPreset(selectedPresetId)
   const cornerLabel =
     OPEN_CORNER_OPTIONS.find((o) => o.id === openCorner)?.label ?? ''
+
+  const statusLabel =
+    persistenceStatus === 'saving'
+      ? 'Enregistrement…'
+      : persistenceStatus === 'saved'
+        ? 'Enregistré'
+        : persistenceStatus === 'loading'
+          ? 'Chargement…'
+          : persistenceStatus === 'error'
+            ? 'Hors sync'
+            : 'Autosave'
 
   return (
     <header className="flex h-12 shrink-0 items-center gap-3 border-b border-[var(--border)] bg-[var(--bg-panel)] px-3 shadow-[var(--shadow-soft)]">
@@ -26,6 +41,8 @@ export function Toolbar() {
       </div>
 
       <span className="truncate text-xs text-[var(--text-muted)]">
+        {projectName}
+        {' · '}
         {preset?.name ?? 'Stand'}
         {' · '}
         {areaM2} m²
@@ -33,6 +50,22 @@ export function Toolbar() {
       </span>
 
       <div className="ml-auto flex items-center gap-1">
+        <span
+          className={[
+            'mr-2 hidden items-center gap-1 text-[10px] sm:inline-flex',
+            persistenceStatus === 'error'
+              ? 'text-[var(--danger)]'
+              : 'text-[var(--text-muted)]',
+          ].join(' ')}
+          title={
+            cloudStorage
+              ? 'IndexedDB + Supabase'
+              : 'IndexedDB local (pas de VITE_SUPABASE_*)'
+          }
+        >
+          {cloudStorage ? <Cloud className="h-3 w-3" aria-hidden /> : null}
+          {statusLabel}
+        </span>
         <ToolbarButton label="Annuler" disabled>
           <Undo2 className="h-4 w-4" />
         </ToolbarButton>
@@ -47,7 +80,12 @@ export function Toolbar() {
           <span className="text-[10px] font-bold leading-none">XYZ</span>
         </ToolbarButton>
         <div className="mx-1 h-5 w-px bg-[var(--border)]" />
-        <ToolbarButton label="Enregistrer" disabled>
+        <ToolbarButton
+          label="Enregistrer maintenant"
+          onClick={() => {
+            void saveCurrentProject()
+          }}
+        >
           <Save className="h-4 w-4" />
         </ToolbarButton>
       </div>

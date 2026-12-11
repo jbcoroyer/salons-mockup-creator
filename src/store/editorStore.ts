@@ -8,6 +8,8 @@ import {
   type Stand,
 } from '@/presets'
 import type { VisualAsset } from '@/lib/assets'
+import type { ProjectSnapshot } from '@/lib/projectTypes'
+import { projectRepository } from '@/lib/projectRepository'
 import {
   createFullWallZone,
   createRectZone,
@@ -27,6 +29,7 @@ import {
 } from '@/lib/standGeometry'
 
 export type LibraryTab = 'structure' | 'visuals' | 'elements' | 'furniture'
+export type PersistenceStatus = 'idle' | 'saving' | 'saved' | 'error' | 'loading'
 
 export type ZoneSelection = {
   wallId: string
@@ -34,6 +37,10 @@ export type ZoneSelection = {
 } | null
 
 type EditorState = {
+  projectId: string
+  projectName: string
+  projectCreatedAt: number
+  persistenceStatus: PersistenceStatus
   activeLibraryTab: LibraryTab
   selectedPresetId: string
   areaM2: number
@@ -63,10 +70,17 @@ type EditorState = {
   addWall: (side: OpenSide) => void
   clearSelection: () => void
   setCompanyName: (name: string) => void
+  setProjectName: (name: string) => void
   toggleGrid: () => void
   toggleAxes: () => void
   toggleUpperStructure: () => void
   toggleBleedOverlay: () => void
+  setPersistenceStatus: (status: PersistenceStatus) => void
+  hydrateFromSnapshot: (
+    snapshot: ProjectSnapshot,
+    assets: Record<string, VisualAsset>,
+  ) => void
+  resetToNewProject: (id: string, createdAt: number) => void
 
   addAsset: (asset: VisualAsset) => void
   /** Ajoute seulement si `sourceKey` inconnu ; renvoie l’asset à utiliser. */
@@ -104,6 +118,10 @@ function findWall(stand: Stand, wallId: string) {
 
 export const useEditorStore = create<EditorState>()(
   immer((set, get) => ({
+    projectId: crypto.randomUUID(),
+    projectName: 'Stand IDENA',
+    projectCreatedAt: Date.now(),
+    persistenceStatus: 'idle',
     activeLibraryTab: 'structure',
     selectedPresetId: vivAsia2027.id,
     areaM2: 16,
@@ -280,6 +298,55 @@ export const useEditorStore = create<EditorState>()(
         s.stand.company.name = name.trim() || 'Studio'
       }),
 
+    setProjectName: (name) =>
+      set((s) => {
+        s.projectName = name.trim() || 'Sans titre'
+      }),
+
+    setPersistenceStatus: (status) =>
+      set((s) => {
+        s.persistenceStatus = status
+      }),
+
+    hydrateFromSnapshot: (snapshot, assets) =>
+      set((s) => {
+        s.projectId = snapshot.id
+        s.projectName = snapshot.name
+        s.projectCreatedAt = snapshot.createdAt
+        s.selectedPresetId = snapshot.selectedPresetId
+        s.areaM2 = snapshot.areaM2
+        s.openCorner = snapshot.openCorner
+        s.stand = snapshot.stand
+        s.assets = assets
+        s.showGrid = snapshot.showGrid
+        s.showAxes = snapshot.showAxes
+        s.showUpperStructure = snapshot.showUpperStructure
+        s.showBleedOverlay = snapshot.showBleedOverlay
+        s.selectedWallId = null
+        s.selectedZone = null
+        s.hoveredWallId = null
+      }),
+
+    resetToNewProject: (id, createdAt) =>
+      set((s) => {
+        s.projectId = id
+        s.projectName = 'Stand IDENA'
+        s.projectCreatedAt = createdAt
+        s.selectedPresetId = vivAsia2027.id
+        s.areaM2 = 16
+        s.openCorner = 'front-right'
+        s.stand = buildInitialStand()
+        s.assets = {}
+        s.selectedWallId = null
+        s.selectedZone = null
+        s.hoveredWallId = null
+        s.showGrid = true
+        s.showAxes = false
+        s.showUpperStructure = true
+        s.showBleedOverlay = false
+        s.activeLibraryTab = 'structure'
+      }),
+
     toggleGrid: () =>
       set((s) => {
         s.showGrid = !s.showGrid
@@ -323,7 +390,11 @@ export const useEditorStore = create<EditorState>()(
     findAssetBySourceKey: (sourceKey) =>
       Object.values(get().assets).find((a) => a.sourceKey === sourceKey),
 
-    removeAsset: (id) =>
+    removeAsset: (id) => {
+      const prev = get().assets[id]
+      if (prev?.displayUrl.startsWith('blob:')) {
+        URL.revokeObjectURL(prev.displayUrl)
+      }
       set((s) => {
         delete s.assets[id]
         for (const wall of s.stand.walls) {
@@ -331,7 +402,9 @@ export const useEditorStore = create<EditorState>()(
             if (zone.assetId === id) delete zone.assetId
           }
         }
-      }),
+      })
+      void projectRepository.deleteAsset(id)
+    },
 
     selectZone: (sel) =>
       set((s) => {

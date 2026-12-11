@@ -5,7 +5,11 @@ pdfjs.GlobalWorkerOptions.workerSrc = new URL(
   import.meta.url,
 ).toString()
 
-const MAX_DISPLAY = 4096
+/** Côté long max pour la texture d’affichage HD. */
+export const MAX_DISPLAY_PX = 4096
+/** Cap raster PDF « original » (évite OOM sur plans énormes). */
+const MAX_PDF_ORIGINAL_PX = 8192
+const DISPLAY_JPEG_QUALITY = 0.94
 
 export type VisualAsset = {
   id: string
@@ -13,10 +17,10 @@ export type VisualAsset = {
   mime: string
   /** Clé stable fichier (évite les doublons à l’import). */
   sourceKey: string
-  /** Pixels d’origine (calcul DPI). */
+  /** Pixels d’origine / raster PDF (calcul DPI). */
   originalWidth: number
   originalHeight: number
-  /** Texture d’affichage (≤ 4096 px). */
+  /** Texture d’affichage (blob: ou data:, ≤ 4096 px). */
   displayUrl: string
   displayWidth: number
   displayHeight: number
@@ -35,8 +39,9 @@ export function findAssetBySourceKey(
   return Object.values(assets).find((a) => a.sourceKey === sourceKey)
 }
 
-function uid(prefix: string): string {
-  return `${prefix}-${crypto.randomUUID().slice(0, 8)}`
+/** UUID v4 — requis pour les FK Supabase. */
+function uid(_prefix?: string): string {
+  return crypto.randomUUID()
 }
 
 function loadImageFromUrl(url: string): Promise<HTMLImageElement> {
@@ -48,14 +53,34 @@ function loadImageFromUrl(url: string): Promise<HTMLImageElement> {
   })
 }
 
-/** Redimensionne pour l’affichage 3D (max 4096) tout en gardant le ratio. */
-function resizeForDisplay(
+function canvasToBlob(
+  canvas: HTMLCanvasElement,
+  type = 'image/jpeg',
+  quality = DISPLAY_JPEG_QUALITY,
+): Promise<Blob> {
+  return new Promise((resolve, reject) => {
+    canvas.toBlob(
+      (blob) => {
+        if (!blob) reject(new Error('Export preview impossible'))
+        else resolve(blob)
+      },
+      type,
+      quality,
+    )
+  })
+}
+
+/**
+ * Redimensionne pour l’affichage 3D HD (max 4096 px côté long).
+ * Retourne un blob URL + dimensions preview.
+ */
+async function resizeForDisplay(
   source: CanvasImageSource,
   srcW: number,
   srcH: number,
-): { url: string; width: number; height: number } {
+): Promise<{ url: string; width: number; height: number; blob: Blob }> {
   const maxSide = Math.max(srcW, srcH)
-  const scale = maxSide > MAX_DISPLAY ? MAX_DISPLAY / maxSide : 1
+  const scale = maxSide > MAX_DISPLAY_PX ? MAX_DISPLAY_PX / maxSide : 1
   const width = Math.max(1, Math.round(srcW * scale))
   const height = Math.max(1, Math.round(srcH * scale))
   const canvas = document.createElement('canvas')
@@ -63,15 +88,22 @@ function resizeForDisplay(
   canvas.height = height
   const ctx = canvas.getContext('2d')
   if (!ctx) throw new Error('Canvas 2D indisponible')
+  ctx.imageSmoothingEnabled = true
+  ctx.imageSmoothingQuality = 'high'
   ctx.drawImage(source, 0, 0, width, height)
-  return { url: canvas.toDataURL('image/jpeg', 0.92), width, height }
+  const blob = await canvasToBlob(canvas)
+  return { url: URL.createObjectURL(blob), width, height, blob }
 }
 
 async function fromRasterFile(file: File): Promise<VisualAsset> {
   const objectUrl = URL.createObjectURL(file)
   try {
     const img = await loadImageFromUrl(objectUrl)
-    const display = resizeForDisplay(img, img.naturalWidth, img.naturalHeight)
+    const display = await resizeForDisplay(
+      img,
+      img.naturalWidth,
+      img.naturalHeight,
+    )
     return {
       id: uid('asset'),
       name: file.name,
@@ -89,28 +121,52 @@ async function fromRasterFile(file: File): Promise<VisualAsset> {
   }
 }
 
+/**
+ * PDF souvent énormes : rasterise la 1ʳᵉ page à haute rés (cap 8192),
+ * garde ces dimensions comme « original » pour le DPI, puis produit
+ * une preview HD ≤ 4096 pour la scène 3D.
+ */
 async function fromPdfFile(file: File): Promise<VisualAsset> {
   const data = await file.arrayBuffer()
   const pdf = await pdfjs.getDocument({ data }).promise
   const page = await pdf.getPage(1)
   const base = page.getViewport({ scale: 1 })
-  // Rendu haute rés pour garder un bon DPI d’origine
-  const target = Math.min(MAX_DISPLAY / Math.max(base.width, base.height), 3)
-  const viewport = page.getViewport({ scale: Math.max(target, 1.5) })
-  const canvas = document.createElement('canvas')
-  canvas.width = Math.floor(viewport.width)
-  canvas.height = Math.floor(viewport.height)
-  const ctx = canvas.getContext('2d')
-  if (!ctx) throw new Error('Canvas 2D indisponible')
-  await page.render({ canvasContext: ctx, viewport }).promise
-  const display = resizeForDisplay(canvas, canvas.width, canvas.height)
+  const baseLong = Math.max(base.width, base.height)
+
+  // Scale pour un raster « original » dense (qualité impression / DPI)
+  const originalScale = Math.min(MAX_PDF_ORIGINAL_PX / baseLong, 8)
+  const originalViewport = page.getViewport({
+    scale: Math.max(originalScale, 2),
+  })
+
+  const originalCanvas = document.createElement('canvas')
+  originalCanvas.width = Math.floor(originalViewport.width)
+  originalCanvas.height = Math.floor(originalViewport.height)
+  const octx = originalCanvas.getContext('2d')
+  if (!octx) throw new Error('Canvas 2D indisponible')
+  octx.imageSmoothingEnabled = true
+  octx.imageSmoothingQuality = 'high'
+  await page.render({
+    canvasContext: octx,
+    viewport: originalViewport,
+  }).promise
+
+  const originalWidth = originalCanvas.width
+  const originalHeight = originalCanvas.height
+
+  const display = await resizeForDisplay(
+    originalCanvas,
+    originalWidth,
+    originalHeight,
+  )
+
   return {
     id: uid('asset'),
     name: file.name,
     mime: 'application/pdf',
     sourceKey: fileSourceKey(file),
-    originalWidth: canvas.width,
-    originalHeight: canvas.height,
+    originalWidth,
+    originalHeight,
     displayUrl: display.url,
     displayWidth: display.width,
     displayHeight: display.height,

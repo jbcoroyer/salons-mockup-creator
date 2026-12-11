@@ -1,0 +1,158 @@
+import type { StorageAdapter } from '@/lib/storage'
+import { storage as defaultStorage } from '@/lib/storage'
+import type {
+  ProjectMeta,
+  ProjectSnapshot,
+  StoredAssetMeta,
+} from '@/lib/projectTypes'
+import { STORAGE_KEYS } from '@/lib/projectTypes'
+import type { VisualAsset } from '@/lib/assets'
+
+/**
+ * Persistance projets + assets (preview blob) via StorageAdapter.
+ * Local = IndexedDB ; cloud = même API plus tard (Supabase).
+ */
+export class ProjectRepository {
+  constructor(private readonly db: StorageAdapter = defaultStorage) {}
+
+  async listProjects(): Promise<ProjectMeta[]> {
+    const ids =
+      (await this.db.get<string[]>(STORAGE_KEYS.projectIndex)) ?? []
+    const metas: ProjectMeta[] = []
+    for (const id of ids) {
+      const meta = await this.db.get<ProjectMeta>(STORAGE_KEYS.projectMeta(id))
+      if (meta) metas.push(meta)
+    }
+    return metas.sort((a, b) => b.updatedAt - a.updatedAt)
+  }
+
+  async getActiveProjectId(): Promise<string | undefined> {
+    return this.db.get<string>(STORAGE_KEYS.activeProjectId)
+  }
+
+  async setActiveProjectId(id: string): Promise<void> {
+    await this.db.set(STORAGE_KEYS.activeProjectId, id)
+  }
+
+  async loadProject(
+    id: string,
+  ): Promise<{ snapshot: ProjectSnapshot; assets: Record<string, VisualAsset> } | null> {
+    const snapshot = await this.db.get<ProjectSnapshot>(
+      STORAGE_KEYS.projectData(id),
+    )
+    if (!snapshot) return null
+
+    const assets: Record<string, VisualAsset> = {}
+    for (const assetId of snapshot.assetIds) {
+      const loaded = await this.loadAsset(assetId)
+      if (loaded) assets[assetId] = loaded
+    }
+    return { snapshot, assets }
+  }
+
+  async saveProject(
+    snapshot: ProjectSnapshot,
+    assets: Record<string, VisualAsset>,
+  ): Promise<void> {
+    const meta: ProjectMeta = {
+      id: snapshot.id,
+      name: snapshot.name,
+      updatedAt: snapshot.updatedAt,
+      createdAt: snapshot.createdAt,
+      presetId: snapshot.selectedPresetId,
+      areaM2: snapshot.areaM2,
+    }
+
+    const index =
+      (await this.db.get<string[]>(STORAGE_KEYS.projectIndex)) ?? []
+    if (!index.includes(snapshot.id)) {
+      index.push(snapshot.id)
+      await this.db.set(STORAGE_KEYS.projectIndex, index)
+    }
+
+    await this.db.set(STORAGE_KEYS.projectMeta(snapshot.id), meta)
+    await this.db.set(STORAGE_KEYS.projectData(snapshot.id), snapshot)
+    await this.db.set(STORAGE_KEYS.activeProjectId, snapshot.id)
+
+    for (const asset of Object.values(assets)) {
+      await this.saveAsset(asset)
+    }
+
+    // Nettoie les assets orphelins de ce projet (option soft : on garde
+    // tous les assets référencés ; les non listés restent pour réemploi).
+  }
+
+  async deleteProject(id: string): Promise<void> {
+    const snapshot = await this.db.get<ProjectSnapshot>(
+      STORAGE_KEYS.projectData(id),
+    )
+    await this.db.delete(STORAGE_KEYS.projectMeta(id))
+    await this.db.delete(STORAGE_KEYS.projectData(id))
+    const index =
+      (await this.db.get<string[]>(STORAGE_KEYS.projectIndex)) ?? []
+    await this.db.set(
+      STORAGE_KEYS.projectIndex,
+      index.filter((x) => x !== id),
+    )
+    const active = await this.getActiveProjectId()
+    if (active === id) await this.db.delete(STORAGE_KEYS.activeProjectId)
+
+    // Ne supprime pas forcément les blobs assets (partagés) — seulement
+    // ceux uniquement liés si on voulait GC ; pour l’instant on laisse.
+    void snapshot
+  }
+
+  async saveAsset(asset: VisualAsset): Promise<void> {
+    const previewBlob = await displayUrlToBlob(asset.displayUrl)
+    const meta: StoredAssetMeta = {
+      id: asset.id,
+      name: asset.name,
+      mime: asset.mime,
+      sourceKey: asset.sourceKey,
+      originalWidth: asset.originalWidth,
+      originalHeight: asset.originalHeight,
+      displayWidth: asset.displayWidth,
+      displayHeight: asset.displayHeight,
+      createdAt: asset.createdAt,
+      previewMime: previewBlob.type || 'image/jpeg',
+    }
+    await this.db.set(STORAGE_KEYS.assetMeta(asset.id), meta)
+    await this.db.set(STORAGE_KEYS.assetPreview(asset.id), previewBlob)
+  }
+
+  async loadAsset(id: string): Promise<VisualAsset | null> {
+    const meta = await this.db.get<StoredAssetMeta>(STORAGE_KEYS.assetMeta(id))
+    const blob = await this.db.get<Blob>(STORAGE_KEYS.assetPreview(id))
+    if (!meta || !blob) return null
+    const displayUrl = URL.createObjectURL(blob)
+    return {
+      id: meta.id,
+      name: meta.name,
+      mime: meta.mime,
+      sourceKey: meta.sourceKey,
+      originalWidth: meta.originalWidth,
+      originalHeight: meta.originalHeight,
+      displayUrl,
+      displayWidth: meta.displayWidth,
+      displayHeight: meta.displayHeight,
+      createdAt: meta.createdAt,
+    }
+  }
+
+  async deleteAsset(id: string): Promise<void> {
+    await this.db.delete(STORAGE_KEYS.assetMeta(id))
+    await this.db.delete(STORAGE_KEYS.assetPreview(id))
+  }
+}
+
+export const projectRepository = new ProjectRepository()
+
+async function displayUrlToBlob(displayUrl: string): Promise<Blob> {
+  if (displayUrl.startsWith('blob:') || displayUrl.startsWith('http')) {
+    const res = await fetch(displayUrl)
+    return res.blob()
+  }
+  // data URL
+  const res = await fetch(displayUrl)
+  return res.blob()
+}

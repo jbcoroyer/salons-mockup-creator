@@ -1,9 +1,15 @@
-import type { ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { showPresetList } from '@/presets'
 import {
   OPEN_CORNER_OPTIONS,
   type OpenCorner,
 } from '@/lib/standGeometry'
+import type { ProjectMeta } from '@/lib/projectTypes'
+import {
+  createNewProject,
+  listSavedProjects,
+  loadProjectIntoStore,
+} from '@/lib/persistence'
 import { useEditorStore } from '@/store/editorStore'
 import { NumberField } from './NumberField'
 
@@ -12,16 +18,73 @@ export function StandSetupPanel() {
   const areaM2 = useEditorStore((s) => s.areaM2)
   const openCorner = useEditorStore((s) => s.openCorner)
   const showUpperStructure = useEditorStore((s) => s.showUpperStructure)
+  const projectName = useEditorStore((s) => s.projectName)
+  const projectId = useEditorStore((s) => s.projectId)
   const setShowPreset = useEditorStore((s) => s.setShowPreset)
   const setAreaM2 = useEditorStore((s) => s.setAreaM2)
   const setOpenCorner = useEditorStore((s) => s.setOpenCorner)
+  const setProjectName = useEditorStore((s) => s.setProjectName)
   const toggleUpperStructure = useEditorStore((s) => s.toggleUpperStructure)
+  const [projects, setProjects] = useState<ProjectMeta[]>([])
+
+  const refreshProjects = () => {
+    void listSavedProjects().then(setProjects)
+  }
+
+  useEffect(() => {
+    refreshProjects()
+  }, [projectId])
 
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm leading-relaxed text-[var(--text-muted)]">
         Pose ton sol, choisis l’ouverture, clique un mur pour le sculpter.
       </p>
+
+      <div className="card-soft flex flex-col gap-3">
+        <Field label="Projet">
+          <input
+            type="text"
+            className="field-input w-full text-sm"
+            value={projectName}
+            onChange={(e) => setProjectName(e.target.value)}
+          />
+        </Field>
+        <div className="flex flex-wrap gap-1.5">
+          <button
+            type="button"
+            className="btn-ghost text-xs"
+            onClick={() => {
+              void createNewProject().then(refreshProjects)
+            }}
+          >
+            Nouveau
+          </button>
+        </div>
+        {projects.length > 1 ? (
+          <ul className="flex max-h-28 flex-col gap-1 overflow-auto">
+            {projects.map((p) => (
+              <li key={p.id}>
+                <button
+                  type="button"
+                  disabled={p.id === projectId}
+                  className={[
+                    'w-full truncate rounded-lg px-2 py-1.5 text-left text-xs',
+                    p.id === projectId
+                      ? 'bg-[var(--accent-soft)] text-[var(--accent-text)]'
+                      : 'hover:bg-[var(--bg-hover)]',
+                  ].join(' ')}
+                  onClick={() => {
+                    void loadProjectIntoStore(p.id).then(refreshProjects)
+                  }}
+                >
+                  {p.name}
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
 
       <div className="card-soft flex flex-col gap-3">
         <Field label="Ambiance salon">
