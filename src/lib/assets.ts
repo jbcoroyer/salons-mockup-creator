@@ -11,6 +11,8 @@ export type VisualAsset = {
   id: string
   name: string
   mime: string
+  /** Clé stable fichier (évite les doublons à l’import). */
+  sourceKey: string
   /** Pixels d’origine (calcul DPI). */
   originalWidth: number
   originalHeight: number
@@ -19,6 +21,18 @@ export type VisualAsset = {
   displayWidth: number
   displayHeight: number
   createdAt: number
+}
+
+/** Empreinte fichier pour dédupliquer les imports. */
+export function fileSourceKey(file: File): string {
+  return `${file.name}|${file.size}|${file.lastModified}`
+}
+
+export function findAssetBySourceKey(
+  assets: Record<string, VisualAsset>,
+  sourceKey: string,
+): VisualAsset | undefined {
+  return Object.values(assets).find((a) => a.sourceKey === sourceKey)
 }
 
 function uid(prefix: string): string {
@@ -62,6 +76,7 @@ async function fromRasterFile(file: File): Promise<VisualAsset> {
       id: uid('asset'),
       name: file.name,
       mime: file.type || 'image/*',
+      sourceKey: fileSourceKey(file),
       originalWidth: img.naturalWidth,
       originalHeight: img.naturalHeight,
       displayUrl: display.url,
@@ -93,6 +108,7 @@ async function fromPdfFile(file: File): Promise<VisualAsset> {
     id: uid('asset'),
     name: file.name,
     mime: 'application/pdf',
+    sourceKey: fileSourceKey(file),
     originalWidth: canvas.width,
     originalHeight: canvas.height,
     displayUrl: display.url,
@@ -131,4 +147,18 @@ export async function loadVisualAsset(file: File): Promise<VisualAsset> {
   const isPdf =
     file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')
   return isPdf ? fromPdfFile(file) : fromRasterFile(file)
+}
+
+/**
+ * Réutilise un asset déjà en bibliothèque (même fichier) au lieu de dupliquer.
+ */
+export async function ensureVisualAsset(
+  file: File,
+  assets: Record<string, VisualAsset>,
+): Promise<{ asset: VisualAsset; created: boolean }> {
+  const key = fileSourceKey(file)
+  const existing = findAssetBySourceKey(assets, key)
+  if (existing) return { asset: existing, created: false }
+  const asset = await loadVisualAsset(file)
+  return { asset, created: true }
 }

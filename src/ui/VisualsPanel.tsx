@@ -1,11 +1,12 @@
 import { ImagePlus, Trash2, Upload } from 'lucide-react'
 import { useCallback, useRef, useState } from 'react'
-import { isAcceptedVisual, loadVisualAsset } from '@/lib/assets'
+import { ASSET_DRAG_MIME } from '@/lib/assetDrag'
+import { ensureVisualAsset, isAcceptedVisual } from '@/lib/assets'
 import { useEditorStore } from '@/store/editorStore'
 
 export function VisualsPanel() {
   const assets = useEditorStore((s) => s.assets)
-  const addAsset = useEditorStore((s) => s.addAsset)
+  const ensureAsset = useEditorStore((s) => s.ensureAsset)
   const removeAsset = useEditorStore((s) => s.removeAsset)
   const stand = useEditorStore((s) => s.stand)
   const selectedWallId = useEditorStore((s) => s.selectedWallId)
@@ -34,14 +35,16 @@ export function VisualsPanel() {
       setBusy(true)
       setError(null)
       try {
+        const snapshot = { ...useEditorStore.getState().assets }
         for (const file of arr) {
-          const asset = await loadVisualAsset(file)
-          addAsset(asset)
+          const { asset } = await ensureVisualAsset(file, snapshot)
+          const stored = ensureAsset(asset)
+          snapshot[stored.id] = stored
           if (selectedZone) {
             assignAssetToZone(
               selectedZone.wallId,
               selectedZone.zoneId,
-              asset.id,
+              stored.id,
             )
           }
         }
@@ -51,7 +54,7 @@ export function VisualsPanel() {
         setBusy(false)
       }
     },
-    [addAsset, assignAssetToZone, selectedZone],
+    [ensureAsset, assignAssetToZone, selectedZone],
   )
 
   return (
@@ -164,12 +167,17 @@ export function VisualsPanel() {
             {list.map((asset) => (
               <li
                 key={asset.id}
-                className="card-soft flex items-center gap-2 !p-2"
+                draggable
+                onDragStart={(e) => {
+                  e.dataTransfer.setData(ASSET_DRAG_MIME, asset.id)
+                  e.dataTransfer.effectAllowed = 'copy'
+                }}
+                className="card-soft flex cursor-grab items-center gap-2 !p-2 active:cursor-grabbing"
               >
                 <img
                   src={asset.displayUrl}
                   alt=""
-                  className="h-12 w-12 shrink-0 rounded-md object-cover"
+                  className="pointer-events-none h-12 w-12 shrink-0 rounded-md object-cover"
                 />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-xs font-medium">{asset.name}</p>

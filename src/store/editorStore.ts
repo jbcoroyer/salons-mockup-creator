@@ -69,7 +69,10 @@ type EditorState = {
   toggleBleedOverlay: () => void
 
   addAsset: (asset: VisualAsset) => void
+  /** Ajoute seulement si `sourceKey` inconnu ; renvoie l’asset à utiliser. */
+  ensureAsset: (asset: VisualAsset) => VisualAsset
   removeAsset: (id: string) => void
+  findAssetBySourceKey: (sourceKey: string) => VisualAsset | undefined
   selectZone: (sel: ZoneSelection) => void
   addFullWallZone: (wallId: string) => void
   addRectZone: (wallId: string) => void
@@ -299,8 +302,26 @@ export const useEditorStore = create<EditorState>()(
 
     addAsset: (asset) =>
       set((s) => {
+        const dup = Object.values(s.assets).find(
+          (a) => a.sourceKey === asset.sourceKey,
+        )
+        if (dup) return
         s.assets[asset.id] = asset
       }),
+
+    ensureAsset: (asset) => {
+      const existing = Object.values(get().assets).find(
+        (a) => a.sourceKey === asset.sourceKey,
+      )
+      if (existing) return existing
+      set((s) => {
+        s.assets[asset.id] = asset
+      })
+      return asset
+    },
+
+    findAssetBySourceKey: (sourceKey) =>
+      Object.values(get().assets).find((a) => a.sourceKey === sourceKey),
 
     removeAsset: (id) =>
       set((s) => {

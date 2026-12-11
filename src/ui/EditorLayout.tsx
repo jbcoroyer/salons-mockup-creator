@@ -1,7 +1,8 @@
 import { useCallback, useState } from 'react'
 import { StandScene } from '@/scene'
 import { sceneBridge } from '@/scene/CameraBridge'
-import { isAcceptedVisual, loadVisualAsset } from '@/lib/assets'
+import { ASSET_DRAG_MIME } from '@/lib/assetDrag'
+import { ensureVisualAsset, isAcceptedVisual } from '@/lib/assets'
 import { hitWallAtClient } from '@/lib/dropOnWall'
 import { useEditorStore } from '@/store/editorStore'
 import { InspectorPanel } from './InspectorPanel'
@@ -9,7 +10,7 @@ import { LibraryPanel } from './LibraryPanel'
 import { Toolbar } from './Toolbar'
 
 export function EditorLayout() {
-  const addAsset = useEditorStore((s) => s.addAsset)
+  const ensureAsset = useEditorStore((s) => s.ensureAsset)
   const dropAssetOnWall = useEditorStore((s) => s.dropAssetOnWall)
   const [dragDepth, setDragDepth] = useState(0)
   const [dropHint, setDropHint] = useState<string | null>(null)
@@ -18,6 +19,25 @@ export function EditorLayout() {
     async (e: React.DragEvent) => {
       e.preventDefault()
       setDragDepth(0)
+
+      // Drag depuis la bibliothèque Visuels → réutilise l’id, pas de réimport
+      const existingId = e.dataTransfer.getData(ASSET_DRAG_MIME)
+      if (existingId && useEditorStore.getState().assets[existingId]) {
+        const { camera, canvas } = sceneBridge
+        const hit =
+          camera && canvas
+            ? hitWallAtClient(e.clientX, e.clientY, canvas, camera)
+            : null
+        if (hit) {
+          dropAssetOnWall(hit.wallId, existingId, hit.localY, hit.localZ)
+          setDropHint('Visuel posé sur le mur')
+        } else {
+          setDropHint('Vise un mur pour poser le visuel')
+        }
+        window.setTimeout(() => setDropHint(null), 2400)
+        return
+      }
+
       const files = [...e.dataTransfer.files].filter(isAcceptedVisual)
       if (files.length === 0) {
         setDropHint('PNG, JPG ou PDF uniquement')
@@ -32,14 +52,23 @@ export function EditorLayout() {
           : null
 
       try {
+        const currentAssets = useEditorStore.getState().assets
         for (const file of files) {
-          const asset = await loadVisualAsset(file)
-          addAsset(asset)
+          const { asset, created } = await ensureVisualAsset(file, currentAssets)
+          const stored = ensureAsset(asset)
+          // Met à jour le snapshot local pour les drops multi-fichiers
+          if (created) currentAssets[stored.id] = stored
           if (hit) {
-            dropAssetOnWall(hit.wallId, asset.id, hit.localY, hit.localZ)
-            setDropHint('Visuel posé sur le mur')
+            dropAssetOnWall(hit.wallId, stored.id, hit.localY, hit.localZ)
+            setDropHint(
+              created ? 'Visuel importé et posé' : 'Visuel posé (déjà en bibliothèque)',
+            )
           } else {
-            setDropHint('Importé — sélectionne une zone ou dépose sur un mur')
+            setDropHint(
+              created
+                ? 'Importé — sélectionne une zone ou dépose sur un mur'
+                : 'Déjà en bibliothèque — dépose sur un mur',
+            )
           }
         }
       } catch (err) {
@@ -47,7 +76,7 @@ export function EditorLayout() {
       }
       window.setTimeout(() => setDropHint(null), 2400)
     },
-    [addAsset, dropAssetOnWall],
+    [dropAssetOnWall, ensureAsset],
   )
 
   return (

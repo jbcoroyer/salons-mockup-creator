@@ -33,7 +33,6 @@ export function PrintZoneMesh({ wall, zone }: Props) {
 
   const len = wallLength(wall)
   const aisle = aisleLocalSign(wall.side)
-  // Légèrement devant la face intérieure
   const faceX = aisle * (wall.thickness / 2 + 0.8)
 
   const localZ = -len / 2 + zone.x + zone.width / 2
@@ -91,12 +90,13 @@ export function PrintZoneMesh({ wall, zone }: Props) {
     zone.scale,
   ])
 
+  const planeGeo = useMemo(
+    () => new THREE.PlaneGeometry(zone.width, zone.height),
+    [zone.width, zone.height],
+  )
   const edgeGeo = useMemo(
-    () =>
-      new THREE.EdgesGeometry(
-        new THREE.PlaneGeometry(zone.width, zone.height),
-      ),
-    [zone.height, zone.width],
+    () => new THREE.EdgesGeometry(planeGeo),
+    [planeGeo],
   )
   const bleedInset = showBleed
     ? Math.min(bleedCm, zone.width / 4, zone.height / 4)
@@ -111,6 +111,7 @@ export function PrintZoneMesh({ wall, zone }: Props) {
     )
   }, [bleedInset, zone.height, zone.width])
 
+  useEffect(() => () => planeGeo.dispose(), [planeGeo])
   useEffect(() => () => edgeGeo.dispose(), [edgeGeo])
   useEffect(() => () => bleedGeo?.dispose(), [bleedGeo])
 
@@ -121,12 +122,18 @@ export function PrintZoneMesh({ wall, zone }: Props) {
 
   const emptyColor = selected ? '#e8d5c4' : hover ? '#f0e6da' : '#f7f2ea'
   const edgeColor = selected ? '#8b5e3c' : hover ? '#bda992' : '#d4c8b8'
-  // Plan YZ, normale vers l’allée
-  const planeRotY = aisle > 0 ? -Math.PI / 2 : Math.PI / 2
+
+  /**
+   * Normale vers l’allée (FrontSide lisible, pas de DoubleSide = pas de miroir).
+   * rotY +π/2 → normale +X ; rotY −π/2 → normale −X.
+   * Pas de flip UV : le UV natif est correct quand la face avant regarde l’allée.
+   */
+  const planeRotY = aisle > 0 ? Math.PI / 2 : -Math.PI / 2
 
   return (
     <group position={[faceX, localY, localZ]} rotation={[0, planeRotY, 0]}>
       <mesh
+        geometry={planeGeo}
         onPointerDown={onPointerDown}
         onPointerOver={(e) => {
           e.stopPropagation()
@@ -135,9 +142,12 @@ export function PrintZoneMesh({ wall, zone }: Props) {
         onPointerOut={() => setHover(false)}
         castShadow
       >
-        <planeGeometry args={[zone.width, zone.height]} />
         {map ? (
-          <meshBasicMaterial map={map} toneMapped={false} side={THREE.DoubleSide} />
+          <meshBasicMaterial
+            map={map}
+            toneMapped={false}
+            side={THREE.FrontSide}
+          />
         ) : (
           <meshStandardMaterial
             color={emptyColor}
@@ -145,7 +155,7 @@ export function PrintZoneMesh({ wall, zone }: Props) {
             metalness={0.02}
             emissive={selected ? '#8b5e3c' : '#000000'}
             emissiveIntensity={selected ? 0.1 : 0}
-            side={THREE.DoubleSide}
+            side={THREE.FrontSide}
           />
         )}
       </mesh>
