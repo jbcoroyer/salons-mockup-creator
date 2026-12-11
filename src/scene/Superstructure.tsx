@@ -89,8 +89,9 @@ function aisleLocalSign(side: OpenSide | undefined): number {
 }
 
 /**
- * Texte 3D lisible, face allée.
- * faceSign +1 = normale +X local (fond / gauche).
+ * Texte 3D lisible depuis l’intérieur / allée ouverte.
+ * faceSign +1 = panneau sur +X local (fond / gauche) : on regarde vers +X,
+ * donc rotation -π/2 + scaleX -1 pour éviter le miroir horizontal.
  */
 function FaceText({
   children,
@@ -111,10 +112,13 @@ function FaceText({
   letterSpacing?: number
   fontWeight?: number | string
 }) {
+  // Regarder vers ±X : l’axe de lecture de Troika part à l’envers → scaleX -1
+  const yaw = faceSign > 0 ? -Math.PI / 2 : Math.PI / 2
   return (
     <Text
       position={position}
-      rotation={[0, faceSign > 0 ? -Math.PI / 2 : Math.PI / 2, 0]}
+      rotation={[0, yaw, 0]}
+      scale={[-1, 1, 1]}
       fontSize={fontSize}
       color={color}
       anchorX="center"
@@ -278,7 +282,7 @@ function TricolorStrip({
   const leftZ = -fasciaLen / 2 + flagW / 2 + 14
   const rightZ = fasciaLen / 2 - flagW / 2 - 14
 
-  // Local +Z = gauche visuelle depuis l’allée → BWR de gauche à droite
+  // Depuis l’intérieur (regard vers +X local) : gauche écran = +Z → BWR
   return (
     <group>
       {[leftZ, rightZ].map((z0) => (
@@ -320,12 +324,11 @@ function LetterPlate({
   const fontSize = choose ? 15 : 24
   const plateW = Math.min(maxWidth, choose ? 240 : 150)
   const plateH = 44
-  // Mini drapeau vertical, bandes égales (icône France™)
+  // Mini drapeau vertical à droite du mot (regard intérieur : droite = -Z)
   const flagW = 15
   const flagH = 11
   const stripeW = flagW / 3
-  // Décalage du bloc texte pour laisser place au drapeau à droite
-  const textZ = -flagW * 0.35
+  const textZ = flagW * 0.35
 
   return (
     <group position={[faceX, y, 0]}>
@@ -352,9 +355,9 @@ function LetterPlate({
         </FaceText>
       ) : (
         <group position={[0, 0, textZ]}>
-          {/* Fran (bleu) + ce (rouge) côte à côte */}
+          {/* Regard intérieur (+X) : gauche=+Z → Fran puis ce */}
           <FaceText
-            position={[1.4, 0, -22]}
+            position={[1.4, 0, 22]}
             faceSign={faceSign}
             fontSize={fontSize}
             color="#002654"
@@ -363,7 +366,7 @@ function LetterPlate({
             Fran
           </FaceText>
           <FaceText
-            position={[1.4, 0, 20]}
+            position={[1.4, 0, -20]}
             faceSign={faceSign}
             fontSize={fontSize}
             color="#ef4135"
@@ -374,7 +377,7 @@ function LetterPlate({
         </group>
       )}
 
-      <group position={[1.5, 0, plateW / 2 - flagW / 2 - 5]}>
+      <group position={[1.5, 0, -(plateW / 2 - flagW / 2 - 5)]}>
         {BBR.map((color, i) => (
           <mesh
             key={color}
