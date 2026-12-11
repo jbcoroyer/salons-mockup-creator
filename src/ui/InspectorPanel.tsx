@@ -9,6 +9,7 @@ const ADDABLE: OpenSide[] = ['back', 'left', 'right', 'front']
 export function InspectorPanel() {
   const stand = useEditorStore((s) => s.stand)
   const areaM2 = useEditorStore((s) => s.areaM2)
+  const openCorner = useEditorStore((s) => s.openCorner)
   const selectedWallId = useEditorStore((s) => s.selectedWallId)
   const setFloorWidth = useEditorStore((s) => s.setFloorWidth)
   const setFloorDepth = useEditorStore((s) => s.setFloorDepth)
@@ -25,6 +26,10 @@ export function InspectorPanel() {
   const missingSides = ADDABLE.filter(
     (side) => !stand.walls.some((w) => w.side === side),
   )
+  const lengthLocked =
+    openCorner === 'none' &&
+    selected != null &&
+    (selected.side === 'back' || selected.side === 'front')
 
   return (
     <aside className="flex w-[19rem] shrink-0 flex-col border-l border-[var(--border)] bg-[var(--bg-panel)]">
@@ -115,13 +120,21 @@ export function InspectorPanel() {
                 Redimensionne ce mur — le sol ne bouge pas
               </p>
             </div>
-            <NumberField
-              label="Longueur"
-              value={Math.round(wallLength(selected) * 10) / 10}
-              onChange={setSelectedWallLength}
-              unit="cm"
-              min={10}
-            />
+            {lengthLocked ? (
+              <p className="rounded-lg bg-[var(--bg-app)] px-2.5 py-2 text-xs text-[var(--text-muted)]">
+                Longueur liée au sol ({Math.round(wallLength(selected))} cm)
+                pour rester joint aux deux côtés.
+              </p>
+            ) : (
+              <NumberField
+                label="Longueur"
+                value={Math.round(wallLength(selected) * 10) / 10}
+                onChange={setSelectedWallLength}
+                unit="cm"
+                min={10}
+                hint="Pousse depuis le coin — les murs restent collés."
+              />
+            )}
             <NumberField
               label="Hauteur"
               value={selected.height}

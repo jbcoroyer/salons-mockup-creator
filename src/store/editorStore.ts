@@ -8,11 +8,14 @@ import {
 } from '@/presets'
 import {
   areaFromFootprint,
+  anchorForWall,
   createStudioStand,
   footprintFromAreaM2,
   placeWallOnFootprint,
+  rebuildForOpenCorner,
   refitWallsToFootprint,
   restoreWallOnSide,
+  type OpenCorner,
 } from '@/lib/standGeometry'
 
 export type LibraryTab = 'structure' | 'visuals' | 'elements' | 'furniture'
@@ -20,10 +23,8 @@ export type LibraryTab = 'structure' | 'visuals' | 'elements' | 'furniture'
 type EditorState = {
   activeLibraryTab: LibraryTab
   selectedPresetId: string
-  /** Surface saisie librement (m²). */
   areaM2: number
-  /** Angle ouvert = L (fond + gauche). */
-  openCorner: boolean
+  openCorner: OpenCorner
   stand: Stand
   selectedWallId: string | null
   hoveredWallId: string | null
@@ -35,7 +36,7 @@ type EditorState = {
   setAreaM2: (m2: number) => void
   setFloorWidth: (cm: number) => void
   setFloorDepth: (cm: number) => void
-  setOpenCorner: (open: boolean) => void
+  setOpenCorner: (corner: OpenCorner) => void
   selectWall: (id: string | null) => void
   setHoveredWall: (id: string | null) => void
   setSelectedWallLength: (cm: number) => void
@@ -52,7 +53,7 @@ function buildInitialStand(): Stand {
   return createStudioStand({
     preset: vivAsia2027,
     areaM2: 16,
-    openCorner: true,
+    openCorner: 'front-right',
     number: '0419-1',
     companyName: 'IDENA',
   })
@@ -63,7 +64,7 @@ export const useEditorStore = create<EditorState>()(
     activeLibraryTab: 'structure',
     selectedPresetId: vivAsia2027.id,
     areaM2: 16,
-    openCorner: true,
+    openCorner: 'front-right',
     stand: buildInitialStand(),
     selectedWallId: null,
     hoveredWallId: null,
@@ -96,36 +97,39 @@ export const useEditorStore = create<EditorState>()(
         if (!Number.isFinite(m2) || m2 < 1) return
         s.areaM2 = Math.round(m2 * 10) / 10
         const { widthCm, depthCm } = footprintFromAreaM2(s.areaM2)
-        s.stand = refitWallsToFootprint(s.stand, widthCm, depthCm)
+        s.stand = refitWallsToFootprint(s.stand, widthCm, depthCm, s.openCorner)
       }),
 
     setFloorWidth: (cm) =>
       set((s) => {
         if (!Number.isFinite(cm) || cm < 50) return
-        s.stand = refitWallsToFootprint(s.stand, cm, s.stand.depthAxis)
+        s.stand = refitWallsToFootprint(
+          s.stand,
+          cm,
+          s.stand.depthAxis,
+          s.openCorner,
+        )
         s.areaM2 = areaFromFootprint(cm, s.stand.depthAxis)
       }),
 
     setFloorDepth: (cm) =>
       set((s) => {
         if (!Number.isFinite(cm) || cm < 50) return
-        s.stand = refitWallsToFootprint(s.stand, s.stand.widthAxis, cm)
+        s.stand = refitWallsToFootprint(
+          s.stand,
+          s.stand.widthAxis,
+          cm,
+          s.openCorner,
+        )
         s.areaM2 = areaFromFootprint(s.stand.widthAxis, cm)
       }),
 
-    setOpenCorner: (open) =>
+    setOpenCorner: (corner) =>
       set((s) => {
-        s.openCorner = open
+        s.openCorner = corner
         const preset = getShowPreset(s.selectedPresetId)
-        if (open) {
-          s.stand.walls = s.stand.walls.filter((w) => w.side !== 'right')
-          if (!s.stand.openSides.includes('right')) {
-            s.stand.openSides.push('right')
-          }
-          if (s.selectedWallId === 'wall-right') s.selectedWallId = null
-        } else if (preset) {
-          s.stand = restoreWallOnSide(s.stand, 'right', preset)
-        }
+        s.stand = rebuildForOpenCorner(s.stand, corner, preset)
+        s.selectedWallId = null
       }),
 
     selectWall: (id) =>
@@ -148,6 +152,14 @@ export const useEditorStore = create<EditorState>()(
         const wall = s.stand.walls[idx]
         if (!wall?.side) return
 
+        // En U (3 murs), le fond reste de bord à bord pour toucher les deux côtés
+        if (
+          s.openCorner === 'none' &&
+          (wall.side === 'back' || wall.side === 'front')
+        ) {
+          return
+        }
+
         const max =
           wall.side === 'back' || wall.side === 'front'
             ? s.stand.widthAxis
@@ -162,6 +174,7 @@ export const useEditorStore = create<EditorState>()(
             thickness: wall.thickness,
             material: wall.material,
           },
+          anchorForWall(wall.side, s.openCorner),
         )
       }),
 
@@ -191,15 +204,13 @@ export const useEditorStore = create<EditorState>()(
         if (wall.side && !s.stand.openSides.includes(wall.side)) {
           s.stand.openSides.push(wall.side)
         }
-        if (wall.side === 'right') s.openCorner = true
         s.selectedWallId = null
       }),
 
     addWall: (side) =>
       set((s) => {
         const preset = getShowPreset(s.selectedPresetId)
-        s.stand = restoreWallOnSide(s.stand, side, preset)
-        if (side === 'right') s.openCorner = false
+        s.stand = restoreWallOnSide(s.stand, side, preset, s.openCorner)
         s.selectedWallId = `wall-${side}`
       }),
 

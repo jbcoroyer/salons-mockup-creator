@@ -1,6 +1,7 @@
 import { Box, Grid3x3, Redo2, Save, Undo2 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { getShowPreset } from '@/presets'
+import { OPEN_CORNER_OPTIONS } from '@/lib/standGeometry'
 import { useEditorStore } from '@/store/editorStore'
 
 export function Toolbar() {
@@ -12,6 +13,8 @@ export function Toolbar() {
   const toggleGrid = useEditorStore((s) => s.toggleGrid)
   const toggleAxes = useEditorStore((s) => s.toggleAxes)
   const preset = getShowPreset(selectedPresetId)
+  const cornerLabel =
+    OPEN_CORNER_OPTIONS.find((o) => o.id === openCorner)?.label ?? ''
 
   return (
     <header className="flex h-12 shrink-0 items-center gap-3 border-b border-[var(--border)] bg-[var(--bg-panel)] px-3 shadow-[var(--shadow-soft)]">
@@ -26,7 +29,7 @@ export function Toolbar() {
         {preset?.name ?? 'Stand'}
         {' · '}
         {areaM2} m²
-        {openCorner ? ' · angle ouvert' : ''}
+        {cornerLabel ? ` · ${cornerLabel}` : ''}
       </span>
 
       <div className="ml-auto flex items-center gap-1">
