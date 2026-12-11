@@ -72,13 +72,7 @@ export function VisualsPanel() {
   )
 
   return (
-    <div className="flex flex-col gap-4">
-      <div>
-        <h3 className="text-sm font-semibold text-[var(--text)]">Visuels</h3>
-        <p className="mt-0.5 text-xs leading-relaxed text-[var(--text-muted)]">
-          Glisse une image sur un mur, ou importe-la ici puis pose-la.
-        </p>
-      </div>
+    <div className="flex flex-col gap-3">
 
       <div
         className={[

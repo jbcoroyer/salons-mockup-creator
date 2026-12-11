@@ -1,9 +1,10 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Copy, Eye, EyeOff, Lock, Trash2, Unlock } from 'lucide-react'
 import { getCatalogElement, type ElementFinish } from '@/catalog/elements'
 import { resolvePlacedElement, alertsForItem } from '@/lib/placedItems'
 import { getShowPreset } from '@/presets'
 import { useEditorStore } from '@/store/editorStore'
+import { CollapsibleSection } from './CollapsibleSection'
 import { NumberField } from './NumberField'
 
 const FINISH_OPTIONS: { value: ElementFinish; label: string }[] = [
@@ -14,7 +15,9 @@ const FINISH_OPTIONS: { value: ElementFinish; label: string }[] = [
   { value: 'none', label: 'Sans cadre' },
 ]
 
-/** Inspecteur d’un PlacedItem accroché — taille + toutes propriétés. */
+type SectionId = 'taille' | 'pose' | 'visuel'
+
+/** Inspecteur PlacedItem — sections repliables. */
 export function ItemInspector() {
   const selectedItemId = useEditorStore((s) => s.selectedItemId)
   const stand = useEditorStore((s) => s.stand)
@@ -34,6 +37,8 @@ export function ItemInspector() {
     (s) => s.toggleSelectedItemHidden,
   )
 
+  const [openSection, setOpenSection] = useState<SectionId>('taille')
+
   const item = (stand.placedItems ?? []).find((it) => it.id === selectedItemId)
   if (!item) return null
 
@@ -51,16 +56,27 @@ export function ItemInspector() {
       catalog.depth !== catalogBase.depth ||
       catalog.finish !== catalogBase.finish)
 
+  const toggle = (id: SectionId) => {
+    setOpenSection((cur) => (cur === id ? cur : id))
+  }
+
+  const finishLabel =
+    FINISH_OPTIONS.find((f) => f.value === (catalog?.finish ?? 'none'))
+      ?.label ?? '—'
+
   return (
-    <section className="card-soft flex min-w-0 flex-col gap-3 overflow-hidden ring-2 ring-[var(--accent-soft)]">
+    <div className="flex min-w-0 flex-col gap-2">
       <div className="flex min-w-0 items-start justify-between gap-2">
         <div className="min-w-0">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-            Objet accroché
-          </h3>
-          <p className="mt-0.5 truncate text-sm font-medium text-[var(--text)]">
+          <p className="truncate text-sm font-medium text-[var(--text)]">
             {catalog?.label ?? item.catalogId}
           </p>
+          {catalogBase ? (
+            <p className="text-[10px] text-[var(--text-muted)]">
+              Ref. {catalogBase.width}×{catalogBase.height}
+              {sizeTweaked ? ' · modifiée' : ''} · {catalogBase.weightKg} kg
+            </p>
+          ) : null}
         </div>
         <div className="flex shrink-0 gap-0.5">
           <IconBtn
@@ -114,97 +130,117 @@ export function ItemInspector() {
         </div>
       ))}
 
-      <div className="grid min-w-0 grid-cols-2 gap-2">
+      <CollapsibleSection
+        title="Taille & finition"
+        summary={`${Math.round(catalog?.width ?? 0)}×${Math.round(catalog?.height ?? 0)} · ${finishLabel}`}
+        open={openSection === 'taille'}
+        onToggle={() => toggle('taille')}
+      >
+        <div className="grid min-w-0 grid-cols-2 gap-2">
+          <NumberField
+            label="Largeur"
+            value={catalog?.width ?? item.width ?? 0}
+            unit="cm"
+            min={5}
+            max={600}
+            step={1}
+            disabled={locked}
+            onChange={(v) => updateSelectedItem({ width: v })}
+          />
+          <NumberField
+            label="Hauteur"
+            value={catalog?.height ?? item.height ?? 0}
+            unit="cm"
+            min={5}
+            max={600}
+            step={1}
+            disabled={locked}
+            onChange={(v) => updateSelectedItem({ height: v })}
+          />
+        </div>
         <NumberField
-          label="Largeur"
-          value={catalog?.width ?? item.width ?? 0}
-          unit="cm"
-          min={5}
-          max={600}
-          step={1}
-          disabled={locked}
-          onChange={(v) => updateSelectedItem({ width: v })}
-        />
-        <NumberField
-          label="Hauteur"
-          value={catalog?.height ?? item.height ?? 0}
-          unit="cm"
-          min={5}
-          max={600}
-          step={1}
-          disabled={locked}
-          onChange={(v) => updateSelectedItem({ height: v })}
-        />
-      </div>
-
-      <NumberField
-        label="Profondeur"
-        value={catalog?.depth ?? item.depth ?? 0}
-        unit="cm"
-        min={0}
-        max={80}
-        step={0.5}
-        disabled={locked}
-        onChange={(v) => updateSelectedItem({ depth: v })}
-      />
-
-      <label className="flex min-w-0 flex-col gap-1.5">
-        <span className="text-[11px] font-medium tracking-wide text-[var(--text-muted)]">
-          Finition
-        </span>
-        <select
-          className="field-input w-full min-w-0 text-sm"
-          disabled={locked}
-          value={catalog?.finish ?? item.finish ?? 'none'}
-          onChange={(e) =>
-            updateSelectedItem({ finish: e.target.value as ElementFinish })
-          }
-        >
-          {FINISH_OPTIONS.map((opt) => (
-            <option key={opt.value} value={opt.value}>
-              {opt.label}
-            </option>
-          ))}
-        </select>
-      </label>
-
-      <div className="grid min-w-0 grid-cols-2 gap-2">
-        <NumberField
-          label="X"
-          value={Math.round(item.x * 10) / 10}
+          label="Profondeur"
+          value={catalog?.depth ?? item.depth ?? 0}
           unit="cm"
           min={0}
-          step={5}
+          max={80}
+          step={0.5}
           disabled={locked}
-          onChange={(v) => moveSelectedItem(v, item.y, true)}
+          onChange={(v) => updateSelectedItem({ depth: v })}
         />
-        <NumberField
-          label="Y"
-          value={Math.round(item.y * 10) / 10}
-          unit="cm"
-          min={0}
-          step={5}
-          disabled={locked}
-          onChange={(v) => moveSelectedItem(item.x, v, true)}
-        />
-      </div>
+        <label className="flex min-w-0 flex-col gap-1.5">
+          <span className="text-[11px] font-medium tracking-wide text-[var(--text-muted)]">
+            Finition
+          </span>
+          <select
+            className="field-input w-full min-w-0 text-sm"
+            disabled={locked}
+            value={catalog?.finish ?? item.finish ?? 'none'}
+            onChange={(e) =>
+              updateSelectedItem({ finish: e.target.value as ElementFinish })
+            }
+          >
+            {FINISH_OPTIONS.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      </CollapsibleSection>
 
-      <NumberField
-        label="Rotation"
-        value={item.rotation}
-        unit="°"
-        min={-180}
-        max={180}
-        step={1}
-        disabled={locked}
-        onChange={(v) => updateSelectedItem({ rotation: v })}
-      />
+      <CollapsibleSection
+        title="Position"
+        summary={`x ${Math.round(item.x)} · y ${Math.round(item.y)} · ${item.rotation}°`}
+        open={openSection === 'pose'}
+        onToggle={() => toggle('pose')}
+      >
+        <div className="grid min-w-0 grid-cols-2 gap-2">
+          <NumberField
+            label="X"
+            value={Math.round(item.x * 10) / 10}
+            unit="cm"
+            min={0}
+            step={5}
+            disabled={locked}
+            onChange={(v) => moveSelectedItem(v, item.y, true)}
+          />
+          <NumberField
+            label="Y"
+            value={Math.round(item.y * 10) / 10}
+            unit="cm"
+            min={0}
+            step={5}
+            disabled={locked}
+            onChange={(v) => moveSelectedItem(item.x, v, true)}
+          />
+        </div>
+        <NumberField
+          label="Rotation"
+          value={item.rotation}
+          unit="°"
+          min={-180}
+          max={180}
+          step={1}
+          disabled={locked}
+          onChange={(v) => updateSelectedItem({ rotation: v })}
+        />
+      </CollapsibleSection>
 
       {catalog?.acceptsVisual ? (
-        <>
+        <CollapsibleSection
+          title="Visuel"
+          summary={
+            item.assetId
+              ? (assets[item.assetId]?.name ?? 'Assigné')
+              : 'Aucun'
+          }
+          open={openSection === 'visuel'}
+          onToggle={() => toggle('visuel')}
+        >
           <label className="flex min-w-0 flex-col gap-1.5">
             <span className="text-[11px] font-medium text-[var(--text-muted)]">
-              Visuel dans le cadre
+              Fichier
             </span>
             <select
               className="field-input w-full min-w-0 text-sm"
@@ -222,7 +258,6 @@ export function ItemInspector() {
               ))}
             </select>
           </label>
-
           <div className="flex min-w-0 flex-col gap-1.5">
             <span className="text-[11px] font-medium text-[var(--text-muted)]">
               Ajustement
@@ -239,7 +274,6 @@ export function ItemInspector() {
               ))}
             </div>
           </div>
-
           <NumberField
             label="Zoom"
             value={item.scale}
@@ -274,17 +308,9 @@ export function ItemInspector() {
               updateSelectedItem({ offset: [item.offset[0], v] })
             }
           />
-        </>
+        </CollapsibleSection>
       ) : null}
-
-      {catalogBase ? (
-        <p className="text-[10px] leading-relaxed text-[var(--text-muted)]">
-          Ref. catalogue {catalogBase.width}×{catalogBase.height}×
-          {catalogBase.depth} cm · {catalogBase.weightKg} kg
-          {sizeTweaked ? ' — instance modifiée' : ''}
-        </p>
-      ) : null}
-    </section>
+    </div>
   )
 }
 
