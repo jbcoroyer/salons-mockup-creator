@@ -15,6 +15,11 @@
   },
   "maxPrintHeight": 240,
   "bleedCm": 5,
+  "superstructure": {
+    "branding": "France",
+    "lightboxHeight": 100,
+    "cornice": 25
+  },
   "carpetColor": "#1e4d8c",
   "wallMaterial": "whiteMelamine",
   "includedKit": {},

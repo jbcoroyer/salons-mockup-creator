@@ -15,6 +15,9 @@
   },
   "maxPrintHeight": 250,
   "bleedCm": 5,
+  "superstructure": {
+    "branding": "France"
+  },
   "carpetColor": "#8a8f98",
   "wallMaterial": "rigidPanel",
   "includedKit": {},

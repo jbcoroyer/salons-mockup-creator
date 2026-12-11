@@ -7,7 +7,9 @@
   "sideWall": {},
   "bleedCm": 5,
   "superstructure": {
-    "branding": "ChooseFrance"
+    "branding": "ChooseFrance",
+    "lightboxHeight": 100,
+    "cornice": 25
   },
   "wallMaterial": "lightWood",
   "includedKit": {},

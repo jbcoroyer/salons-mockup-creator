@@ -16,6 +16,9 @@
   },
   "maxPrintHeight": 215,
   "bleedCm": 5,
+  "superstructure": {
+    "branding": "France"
+  },
   "wallMaterial": "whiteMDF",
   "includedKit": {},
   "forbiddenItems": ["rollup", "flag", "umbrella", "balloon"],

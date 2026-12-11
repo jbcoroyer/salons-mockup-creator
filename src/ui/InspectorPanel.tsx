@@ -1,4 +1,5 @@
 import { Trash2 } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import type { OpenSide } from '@/presets'
 import { SIDE_LABELS, wallLength } from '@/lib/standGeometry'
 import { useEditorStore } from '@/store/editorStore'
@@ -43,8 +44,9 @@ export function InspectorPanel() {
       <div className="flex flex-1 flex-col gap-4 overflow-auto p-4">
         <section className="card-soft flex flex-col gap-3">
           <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-            Sol
+            Sol & nom
           </h3>
+          <CompanyNameField />
           <div className="rounded-lg bg-[var(--bg-app)] px-3 py-2 text-sm">
             <span className="text-[var(--text-muted)]">Surface </span>
             <span className="font-mono font-medium">{areaM2} m²</span>
@@ -167,5 +169,41 @@ export function InspectorPanel() {
         )}
       </div>
     </aside>
+  )
+}
+
+function CompanyNameField() {
+  const name = useEditorStore((s) => s.stand.company.name)
+  const setCompanyName = useEditorStore((s) => s.setCompanyName)
+  const [draft, setDraft] = useState(name)
+  const [focused, setFocused] = useState(false)
+
+  useEffect(() => {
+    if (!focused) setDraft(name)
+  }, [name, focused])
+
+  return (
+    <label className="flex flex-col gap-1.5">
+      <span className="text-[11px] font-medium tracking-wide text-[var(--text-muted)]">
+        Nom sur la dalle
+      </span>
+      <input
+        type="text"
+        className="field-input w-full text-sm"
+        value={draft}
+        onFocus={(e) => {
+          setFocused(true)
+          e.currentTarget.select()
+        }}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={() => {
+          setFocused(false)
+          setCompanyName(draft)
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') e.currentTarget.blur()
+        }}
+      />
+    </label>
   )
 }

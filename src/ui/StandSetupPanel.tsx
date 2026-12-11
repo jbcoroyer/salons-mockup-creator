@@ -11,9 +11,11 @@ export function StandSetupPanel() {
   const selectedPresetId = useEditorStore((s) => s.selectedPresetId)
   const areaM2 = useEditorStore((s) => s.areaM2)
   const openCorner = useEditorStore((s) => s.openCorner)
+  const showUpperStructure = useEditorStore((s) => s.showUpperStructure)
   const setShowPreset = useEditorStore((s) => s.setShowPreset)
   const setAreaM2 = useEditorStore((s) => s.setAreaM2)
   const setOpenCorner = useEditorStore((s) => s.setOpenCorner)
+  const toggleUpperStructure = useEditorStore((s) => s.toggleUpperStructure)
 
   return (
     <div className="flex flex-col gap-4">
@@ -73,6 +75,21 @@ export function StandSetupPanel() {
             })}
           </div>
         </fieldset>
+
+        <label className="flex cursor-pointer items-center gap-2.5 rounded-lg bg-[var(--bg-app)] px-2.5 py-2.5 text-sm">
+          <input
+            type="checkbox"
+            className="h-4 w-4 accent-[var(--accent)]"
+            checked={showUpperStructure}
+            onChange={toggleUpperStructure}
+          />
+          <span>
+            <span className="font-medium text-[var(--text)]">Bandeau salon</span>
+            <span className="mt-0.5 block text-xs text-[var(--text-muted)]">
+              Corniche, caissons, lumière — décor, non éditable
+            </span>
+          </span>
+        </label>
       </div>
     </div>
   )

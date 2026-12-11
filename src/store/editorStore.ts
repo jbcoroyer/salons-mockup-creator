@@ -30,6 +30,8 @@ type EditorState = {
   hoveredWallId: string | null
   showGrid: boolean
   showAxes: boolean
+  /** Bandeau haute salon (corniche, caissons, spots). */
+  showUpperStructure: boolean
 
   setLibraryTab: (tab: LibraryTab) => void
   setShowPreset: (id: string) => void
@@ -45,8 +47,10 @@ type EditorState = {
   removeSelectedWall: () => void
   addWall: (side: OpenSide) => void
   clearSelection: () => void
+  setCompanyName: (name: string) => void
   toggleGrid: () => void
   toggleAxes: () => void
+  toggleUpperStructure: () => void
 }
 
 function buildInitialStand(): Stand {
@@ -70,6 +74,7 @@ export const useEditorStore = create<EditorState>()(
     hoveredWallId: null,
     showGrid: true,
     showAxes: false,
+    showUpperStructure: true,
 
     setLibraryTab: (tab) =>
       set((s) => {
@@ -219,6 +224,11 @@ export const useEditorStore = create<EditorState>()(
         s.selectedWallId = null
       }),
 
+    setCompanyName: (name) =>
+      set((s) => {
+        s.stand.company.name = name.trim() || 'Studio'
+      }),
+
     toggleGrid: () =>
       set((s) => {
         s.showGrid = !s.showGrid
@@ -227,6 +237,11 @@ export const useEditorStore = create<EditorState>()(
     toggleAxes: () =>
       set((s) => {
         s.showAxes = !s.showAxes
+      }),
+
+    toggleUpperStructure: () =>
+      set((s) => {
+        s.showUpperStructure = !s.showUpperStructure
       }),
   })),
 )
