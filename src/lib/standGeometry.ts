@@ -314,8 +314,21 @@ export function placeWallOnFootprint(
   }
 }
 
-function defaultWallHeight(preset: ShowPreset | undefined): number {
+function defaultBackHeight(preset: ShowPreset | undefined): number {
   return preset?.backWall.height ?? preset?.sideWall.height ?? 250
+}
+
+function defaultSideHeight(preset: ShowPreset | undefined): number {
+  return preset?.sideWall.height ?? preset?.backWall.height ?? 250
+}
+
+function heightForSide(
+  side: OpenSide,
+  preset: ShowPreset | undefined,
+): number {
+  return side === 'back' || side === 'front'
+    ? defaultBackHeight(preset)
+    : defaultSideHeight(preset)
 }
 
 function defaultBackThickness(preset: ShowPreset | undefined): number {
@@ -353,12 +366,10 @@ export function createStudioStand(params: {
       : footprintFromAreaM2(params.areaM2 ?? DEFAULT_FOOTPRINT.areaM2)
 
   const material = params.preset.wallMaterial ?? 'rigidPanel'
-  const height = defaultWallHeight(params.preset)
   const backT = defaultBackThickness(params.preset)
   const sideT = defaultSideThickness(params.preset)
   const sideLen = defaultSideLength(params.preset, footprint.depthCm)
   const sides = wallsForOpenCorner(corner)
-  const forceFullBack = corner === 'none'
 
   const walls: Wall[] = sides.map((side) => {
     const isSpan = side === 'back' || side === 'front'
@@ -367,12 +378,13 @@ export function createStudioStand(params: {
       footprint,
       {
         length: isSpan ? footprint.widthCm : sideLen,
-        height,
+        height: heightForSide(side, params.preset),
         thickness: isSpan ? backT : sideT,
         material,
       },
       anchorForWall(side, corner),
-      { forceFullSpan: forceFullBack && isSpan },
+      // Fond / façade : toujours pleine largeur d’empreinte
+      { forceFullSpan: isSpan },
     )
   })
 
@@ -391,25 +403,29 @@ export function refitWallsToFootprint(
   widthCm: number,
   depthCm: number,
   corner: OpenCorner,
+  preset?: ShowPreset,
 ): Stand {
   const footprint = { widthCm, depthCm }
-  const forceFullBack = corner === 'none'
   const prevWalls = stand.walls
   const walls = stand.walls.map((wall) => {
     if (!wall.side) return wall
     const isSpan = wall.side === 'back' || wall.side === 'front'
-    const faceLen = Math.max(10, wallLength(wall))
+    const sideLen = isSpan
+      ? widthCm
+      : preset
+        ? defaultSideLength(preset, depthCm)
+        : Math.min(Math.max(10, wallLength(wall)), depthCm)
     return placeWallOnFootprint(
       wall.side,
       footprint,
       {
-        length: forceFullBack && isSpan ? widthCm : faceLen,
+        length: sideLen,
         height: wall.height,
         thickness: wall.thickness,
         material: wall.material,
       },
       anchorForWall(wall.side, corner),
-      { forceFullSpan: forceFullBack && isSpan },
+      { forceFullSpan: isSpan },
     )
   })
   return {
@@ -417,7 +433,7 @@ export function refitWallsToFootprint(
     widthAxis: widthCm,
     depthAxis: depthCm,
     openSides: openSidesForCorner(corner),
-    walls: transferZonesBySide(walls, prevWalls),
+    walls: transferZonesBySide(walls, prevWalls, preset),
   }
 }
 
@@ -431,35 +447,32 @@ export function rebuildForOpenCorner(
   const prevBySide = new Map(
     stand.walls.filter((w) => w.side).map((w) => [w.side!, w]),
   )
-  const height = defaultWallHeight(preset)
   const backT = defaultBackThickness(preset)
   const sideT = defaultSideThickness(preset)
   const sideLen = defaultSideLength(preset, footprint.depthCm)
   const material = preset?.wallMaterial ?? 'rigidPanel'
-  const forceFullBack = corner === 'none'
 
   const walls = wallsForOpenCorner(corner).map((side) => {
     const prev = prevBySide.get(side)
     const isSpan = side === 'back' || side === 'front'
-    const prevFace = prev ? Math.max(10, wallLength(prev)) : sideLen
     return placeWallOnFootprint(
       side,
       footprint,
       {
-        length: isSpan ? footprint.widthCm : prevFace,
-        height: prev?.height ?? height,
+        length: isSpan ? footprint.widthCm : (prev ? defaultSideLength(preset, footprint.depthCm) : sideLen),
+        height: prev?.height ?? heightForSide(side, preset),
         thickness: prev?.thickness ?? (isSpan ? backT : sideT),
         material: prev?.material ?? material,
       },
       anchorForWall(side, corner),
-      { forceFullSpan: forceFullBack && isSpan },
+      { forceFullSpan: isSpan },
     )
   })
 
   return {
     ...stand,
     openSides: openSidesForCorner(corner),
-    walls: transferZonesBySide(walls, prevWalls),
+    walls: transferZonesBySide(walls, prevWalls, preset),
   }
 }
 
@@ -479,13 +492,14 @@ export function restoreWallOnSide(
       length: isSpan
         ? footprint.widthCm
         : defaultSideLength(preset, footprint.depthCm),
-      height: defaultWallHeight(preset),
+      height: heightForSide(side, preset),
       thickness: isSpan
         ? defaultBackThickness(preset)
         : defaultSideThickness(preset),
       material: preset?.wallMaterial ?? 'rigidPanel',
     },
     anchorForWall(side, corner),
+    { forceFullSpan: isSpan },
   )
   return {
     ...stand,

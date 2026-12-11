@@ -438,14 +438,18 @@ export class HybridStorageAdapter implements StorageAdapter {
   }
 }
 
-export function createStorageAdapters(): {
+export function createStorageAdapters(options?: {
+  /** true seulement avec session auth (évite RLS sans login). */
+  enableCloud?: boolean
+}): {
   storage: StorageAdapter
   cloudStorage: StorageAdapter | null
   localStorage: IndexedDbStorageAdapter
 } {
   const localStorage = new IndexedDbStorageAdapter()
   const env = readSupabaseEnv()
-  if (env) {
+  // Point 8 : sans session auth → IndexedDB seul, même si VITE_SUPABASE_* sont set
+  if (env && options?.enableCloud) {
     const cloud = new SupabaseStorageAdapter(env)
     return {
       storage: new HybridStorageAdapter(localStorage, cloud),
@@ -456,13 +460,18 @@ export function createStorageAdapters(): {
   return { storage: localStorage, cloudStorage: null, localStorage }
 }
 
-const adapters = createStorageAdapters()
+const adapters = createStorageAdapters({ enableCloud: false })
 
-/** Backend actif : hybrid IndexedDB+Supabase si env présentes, sinon IDB seul. */
+/** Backend actif : local par défaut ; hybrid seulement si auth (enableCloud). */
 export const storage: StorageAdapter = adapters.storage
 
-/** Cloud pur (null si pas d’env). */
+/** Cloud pur (null sans session / sans env). */
 export const cloudStorage: StorageAdapter | null = adapters.cloudStorage
 
 /** Cache IndexedDB seul. */
 export const localKv: IndexedDbStorageAdapter = adapters.localStorage
+
+/** true = pas de sync cloud (badge « Local uniquement »). */
+export function isLocalOnlyStorage(): boolean {
+  return cloudStorage == null
+}

@@ -27,10 +27,20 @@ export function ZoneInspector() {
       <div>
         <h3 className="text-sm font-semibold text-[var(--text)]">
           Zone · {zone.label}
+          {zone.kind === 'panel' ? (
+            <span className="ml-2 text-[10px] font-normal text-[var(--text-muted)]">
+              panneau fixe
+            </span>
+          ) : null}
         </h3>
         <p className="text-xs text-[var(--text-muted)]">
           Recadre le visuel · dimensions en cm
         </p>
+        {zone.cropped ? (
+          <p className="mt-1 rounded-md bg-orange-100 px-2 py-1 text-[11px] text-orange-800">
+            Zone recadrée pour tenir dans la face imprimable.
+          </p>
+        ) : null}
       </div>
 
       <label className="flex flex-col gap-1.5">
