@@ -188,9 +188,31 @@ export function findZoneAt(
   return null
 }
 
+/** Densité d’affichage zone (~20 px/cm) — plafonnée à 4096 px. */
+export const ZONE_PX_PER_CM = 20
+export const ZONE_MAX_PX = 4096
+
+export function zoneTexturePixelSize(
+  zoneWidthCm: number,
+  zoneHeightCm: number,
+  pxPerCm = ZONE_PX_PER_CM,
+  maxPx = ZONE_MAX_PX,
+): { outW: number; outH: number } {
+  let outW = Math.max(1, Math.round(zoneWidthCm * pxPerCm))
+  let outH = Math.max(1, Math.round(zoneHeightCm * pxPerCm))
+  const long = Math.max(outW, outH)
+  if (long > maxPx) {
+    const s = maxPx / long
+    outW = Math.max(1, Math.round(outW * s))
+    outH = Math.max(1, Math.round(outH * s))
+  }
+  return { outW, outH }
+}
+
 /**
  * Dessine le visuel dans un canvas zone (cover/contain + offset/zoom).
  * offset : −1…1 relatif ; scale : zoom autour du centre.
+ * Résolution ≈ 20 px/cm, plafond 4096.
  */
 export function bakeZoneCanvas(
   image: HTMLImageElement,
@@ -199,11 +221,21 @@ export function bakeZoneCanvas(
   fit: PrintZone['fit'],
   offset: [number, number],
   scale: number,
-  pixelSize = 1024,
+  pixelSize?: number,
 ): HTMLCanvasElement {
-  const zoneAspect = zoneWidthCm / zoneHeightCm
-  const outW = zoneAspect >= 1 ? pixelSize : Math.round(pixelSize * zoneAspect)
-  const outH = zoneAspect >= 1 ? Math.round(pixelSize / zoneAspect) : pixelSize
+  const { outW, outH } =
+    pixelSize != null
+      ? {
+          outW:
+            zoneWidthCm >= zoneHeightCm
+              ? pixelSize
+              : Math.round(pixelSize * (zoneWidthCm / zoneHeightCm)),
+          outH:
+            zoneWidthCm >= zoneHeightCm
+              ? Math.round(pixelSize / (zoneWidthCm / zoneHeightCm))
+              : pixelSize,
+        }
+      : zoneTexturePixelSize(zoneWidthCm, zoneHeightCm)
   const canvas = document.createElement('canvas')
   canvas.width = Math.max(1, outW)
   canvas.height = Math.max(1, outH)
