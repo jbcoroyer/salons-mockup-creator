@@ -53,7 +53,6 @@ export const OPEN_CORNER_OPTIONS: {
   },
 ]
 
-/** Murs présents selon le coin ouvert. */
 export function wallsForOpenCorner(corner: OpenCorner): OpenSide[] {
   switch (corner) {
     case 'none':
@@ -77,45 +76,56 @@ export function openSidesForCorner(corner: OpenCorner): OpenSide[] {
 }
 
 /**
- * Extrémité ancrée (jointure) pour qu’un mur reste collé au coin fermé.
+ * Extrémité ancrée (jointure).
  * - back/front : 'min' = gauche (−X), 'max' = droite (+X)
  * - left/right : 'min' = avant (−Z), 'max' = arrière (+Z)
  */
 export type WallAnchor = 'min' | 'max'
 
-export function anchorForWall(
-  side: OpenSide,
-  corner: OpenCorner,
-): WallAnchor {
+export function anchorForWall(side: OpenSide, corner: OpenCorner): WallAnchor {
   switch (corner) {
     case 'front-right':
-      // Jointure arrière-gauche
       if (side === 'back') return 'min'
       if (side === 'left') return 'max'
       break
     case 'front-left':
-      // Jointure arrière-droite
       if (side === 'back') return 'max'
       if (side === 'right') return 'max'
       break
     case 'back-right':
-      // Jointure avant-gauche
       if (side === 'front') return 'min'
       if (side === 'left') return 'min'
       break
     case 'back-left':
-      // Jointure avant-droite
       if (side === 'front') return 'max'
       if (side === 'right') return 'min'
       break
     case 'none':
-      // U : fond de bord à bord ; côtés ancrés à l’arrière
-      if (side === 'back') return 'min'
+      if (side === 'back' || side === 'front') return 'min'
       if (side === 'left' || side === 'right') return 'max'
-      if (side === 'front') return 'min'
       break
   }
   return 'min'
+}
+
+/** Coin fermé (jointure des murs) pour un OpenCorner donné. */
+export function closedCornerXZ(
+  corner: OpenCorner,
+  halfW: number,
+  halfD: number,
+): { x: number; z: number } | null {
+  switch (corner) {
+    case 'front-right':
+      return { x: -halfW, z: halfD } // arrière-gauche
+    case 'front-left':
+      return { x: halfW, z: halfD }
+    case 'back-right':
+      return { x: -halfW, z: -halfD }
+    case 'back-left':
+      return { x: halfW, z: -halfD }
+    case 'none':
+      return null
+  }
 }
 
 export function wallMaterialColor(material: WallMaterial | undefined): string {
@@ -157,8 +167,8 @@ export function wallLength(wall: Wall): number {
 }
 
 /**
- * Place un mur sur le bord du sol, ancré à une extrémité (coin).
- * La longueur pousse depuis ce coin — les murs joints restent collés.
+ * Place un mur : face extérieure = bord du sol, axe décalé de thickness/2 vers l’intérieur.
+ * Au coin ancré, on prolonge le mur de `thickness` pour chevaucher le mur perpendiculaire.
  */
 export function placeWallOnFootprint(
   side: OpenSide,
@@ -170,20 +180,28 @@ export function placeWallOnFootprint(
   const halfW = footprint.widthCm / 2
   const halfD = footprint.depthCm / 2
   const { height, thickness, material } = dims
+  // Chevauchement au coin = épaisseur, pour un joint plein
+  const join = thickness
 
   if (side === 'back' || side === 'front') {
     const maxLen = footprint.widthCm
     const length = options?.forceFullSpan
       ? maxLen
       : Math.min(Math.max(dims.length, 10), maxLen)
-    const z = side === 'back' ? halfD : -halfD
+    // Face extérieure au bord ; centre rentrant
+    const z =
+      side === 'back' ? halfD - thickness / 2 : -halfD + thickness / 2
     let x0: number
     let x1: number
-    if (anchor === 'min') {
+    if (options?.forceFullSpan) {
+      // U : bord à bord ; les murs latéraux chevauchent les coins
       x0 = -halfW
+      x1 = halfW
+    } else if (anchor === 'min') {
+      x0 = -halfW - join
       x1 = -halfW + length
     } else {
-      x1 = halfW
+      x1 = halfW + join
       x0 = halfW - length
     }
     return {
@@ -201,16 +219,14 @@ export function placeWallOnFootprint(
 
   const maxLen = footprint.depthCm
   const length = Math.min(Math.max(dims.length, 10), maxLen)
-  const x = side === 'left' ? -halfW : halfW
+  const x = side === 'left' ? -halfW + thickness / 2 : halfW - thickness / 2
   let z0: number
   let z1: number
   if (anchor === 'max') {
-    // Ancré à l’arrière → pousse vers l’avant
-    z1 = halfD
+    z1 = halfD + join
     z0 = halfD - length
   } else {
-    // Ancré à l’avant → pousse vers l’arrière
-    z0 = -halfD
+    z0 = -halfD - join
     z1 = -halfD + length
   }
   return {
@@ -274,14 +290,15 @@ export function createStudioStand(params: {
 
   const walls: Wall[] = sides.map((side) => {
     const isSpan = side === 'back' || side === 'front'
-    const length = isSpan
-      ? footprint.widthCm
-      : sideLen
-    const thickness = isSpan ? backT : sideT
     return placeWallOnFootprint(
       side,
       footprint,
-      { length, height, thickness, material },
+      {
+        length: isSpan ? footprint.widthCm : sideLen,
+        height,
+        thickness: isSpan ? backT : sideT,
+        material,
+      },
       anchorForWall(side, corner),
       { forceFullSpan: forceFullBack && isSpan },
     )
@@ -297,7 +314,6 @@ export function createStudioStand(params: {
   }
 }
 
-/** Repositionne les murs sur une nouvelle empreinte en gardant longueurs + ancrages. */
 export function refitWallsToFootprint(
   stand: Stand,
   widthCm: number,
@@ -309,11 +325,14 @@ export function refitWallsToFootprint(
   const walls = stand.walls.map((wall) => {
     if (!wall.side) return wall
     const isSpan = wall.side === 'back' || wall.side === 'front'
+    // Longueur « utile » = hors chevauchement de joint
+    const raw = wallLength(wall)
+    const useful = Math.max(10, raw - wall.thickness)
     return placeWallOnFootprint(
       wall.side,
       footprint,
       {
-        length: forceFullBack && isSpan ? widthCm : wallLength(wall),
+        length: forceFullBack && isSpan ? widthCm : useful,
         height: wall.height,
         thickness: wall.thickness,
         material: wall.material,
@@ -331,7 +350,6 @@ export function refitWallsToFootprint(
   }
 }
 
-/** Reconstruit le jeu de murs pour un nouveau coin ouvert (garde H/ép. si possible). */
 export function rebuildForOpenCorner(
   stand: Stand,
   corner: OpenCorner,
@@ -351,13 +369,14 @@ export function rebuildForOpenCorner(
   const walls = wallsForOpenCorner(corner).map((side) => {
     const prev = prevBySide.get(side)
     const isSpan = side === 'back' || side === 'front'
+    const prevUseful = prev
+      ? Math.max(10, wallLength(prev) - prev.thickness)
+      : sideLen
     return placeWallOnFootprint(
       side,
       footprint,
       {
-        length: isSpan
-          ? footprint.widthCm
-          : (prev ? wallLength(prev) : sideLen),
+        length: isSpan ? footprint.widthCm : prevUseful,
         height: prev?.height ?? height,
         thickness: prev?.thickness ?? (isSpan ? backT : sideT),
         material: prev?.material ?? material,
@@ -403,4 +422,9 @@ export function restoreWallOnSide(
     openSides: stand.openSides.filter((s) => s !== side),
     walls: [...stand.walls, wall],
   }
+}
+
+/** Longueur affichée (hors joint de chevauchement). */
+export function wallDisplayLength(wall: Wall): number {
+  return Math.max(1, Math.round((wallLength(wall) - wall.thickness) * 10) / 10)
 }

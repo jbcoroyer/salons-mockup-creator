@@ -169,7 +169,7 @@ export const useEditorStore = create<EditorState>()(
           wall.side === 'back' || wall.side === 'front'
             ? s.stand.widthAxis
             : s.stand.depthAxis
-        const length = Math.min(cm, max)
+        const length = Math.min(Math.max(cm, 10), max)
         s.stand.walls[idx] = placeWallOnFootprint(
           wall.side,
           { widthCm: s.stand.widthAxis, depthCm: s.stand.depthAxis },

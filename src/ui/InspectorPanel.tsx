@@ -1,7 +1,7 @@
 import { Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { OpenSide } from '@/presets'
-import { SIDE_LABELS, wallLength } from '@/lib/standGeometry'
+import { SIDE_LABELS, wallDisplayLength } from '@/lib/standGeometry'
 import { useEditorStore } from '@/store/editorStore'
 import { NumberField } from './NumberField'
 
@@ -89,7 +89,7 @@ export function InspectorPanel() {
                   >
                     <span className="font-medium">{label}</span>
                     <span className="font-mono text-xs text-[var(--text-muted)]">
-                      {Math.round(wallLength(wall))} × {wall.height}
+                      {Math.round(wallDisplayLength(wall))} × {wall.height}
                     </span>
                   </button>
                 </li>
@@ -124,13 +124,13 @@ export function InspectorPanel() {
             </div>
             {lengthLocked ? (
               <p className="rounded-lg bg-[var(--bg-app)] px-2.5 py-2 text-xs text-[var(--text-muted)]">
-                Longueur liée au sol ({Math.round(wallLength(selected))} cm)
-                pour rester joint aux deux côtés.
+                Longueur liée au sol ({Math.round(wallDisplayLength(selected))}{' '}
+                cm) pour rester joint aux deux côtés.
               </p>
             ) : (
               <NumberField
                 label="Longueur"
-                value={Math.round(wallLength(selected) * 10) / 10}
+                value={wallDisplayLength(selected)}
                 onChange={setSelectedWallLength}
                 unit="cm"
                 min={10}
