@@ -4,8 +4,16 @@ import {
   getShowPreset,
   vivAsia2027,
   type OpenSide,
+  type PrintZone,
   type Stand,
 } from '@/presets'
+import type { VisualAsset } from '@/lib/assets'
+import {
+  createFullWallZone,
+  createRectZone,
+  findZoneAt,
+  localHitToFaceCm,
+} from '@/lib/printZones'
 import {
   areaFromFootprint,
   anchorForWall,
@@ -20,6 +28,11 @@ import {
 
 export type LibraryTab = 'structure' | 'visuals' | 'elements' | 'furniture'
 
+export type ZoneSelection = {
+  wallId: string
+  zoneId: string
+} | null
+
 type EditorState = {
   activeLibraryTab: LibraryTab
   selectedPresetId: string
@@ -28,10 +41,12 @@ type EditorState = {
   stand: Stand
   selectedWallId: string | null
   hoveredWallId: string | null
+  selectedZone: ZoneSelection
+  assets: Record<string, VisualAsset>
   showGrid: boolean
   showAxes: boolean
-  /** Bandeau haute salon (corniche, caissons, spots). */
   showUpperStructure: boolean
+  showBleedOverlay: boolean
 
   setLibraryTab: (tab: LibraryTab) => void
   setShowPreset: (id: string) => void
@@ -51,6 +66,23 @@ type EditorState = {
   toggleGrid: () => void
   toggleAxes: () => void
   toggleUpperStructure: () => void
+  toggleBleedOverlay: () => void
+
+  addAsset: (asset: VisualAsset) => void
+  removeAsset: (id: string) => void
+  selectZone: (sel: ZoneSelection) => void
+  addFullWallZone: (wallId: string) => void
+  addRectZone: (wallId: string) => void
+  removeSelectedZone: () => void
+  updateSelectedZone: (patch: Partial<PrintZone>) => void
+  assignAssetToZone: (wallId: string, zoneId: string, assetId: string) => void
+  /** Pose un visuel sur un mur (zone sous le hit, ou mur entier). */
+  dropAssetOnWall: (
+    wallId: string,
+    assetId: string,
+    localY: number,
+    localZ: number,
+  ) => void
 }
 
 function buildInitialStand(): Stand {
@@ -63,8 +95,12 @@ function buildInitialStand(): Stand {
   })
 }
 
+function findWall(stand: Stand, wallId: string) {
+  return stand.walls.find((w) => w.id === wallId)
+}
+
 export const useEditorStore = create<EditorState>()(
-  immer((set) => ({
+  immer((set, get) => ({
     activeLibraryTab: 'structure',
     selectedPresetId: vivAsia2027.id,
     areaM2: 16,
@@ -72,9 +108,12 @@ export const useEditorStore = create<EditorState>()(
     stand: buildInitialStand(),
     selectedWallId: null,
     hoveredWallId: null,
+    selectedZone: null,
+    assets: {},
     showGrid: true,
     showAxes: false,
     showUpperStructure: true,
+    showBleedOverlay: false,
 
     setLibraryTab: (tab) =>
       set((s) => {
@@ -95,6 +134,7 @@ export const useEditorStore = create<EditorState>()(
           companyName: s.stand.company.name,
         })
         s.selectedWallId = null
+        s.selectedZone = null
       }),
 
     setAreaM2: (m2) =>
@@ -135,11 +175,13 @@ export const useEditorStore = create<EditorState>()(
         const preset = getShowPreset(s.selectedPresetId)
         s.stand = rebuildForOpenCorner(s.stand, corner, preset)
         s.selectedWallId = null
+        s.selectedZone = null
       }),
 
     selectWall: (id) =>
       set((s) => {
         s.selectedWallId = id
+        if (id) s.selectedZone = null
       }),
 
     setHoveredWall: (id) =>
@@ -157,7 +199,6 @@ export const useEditorStore = create<EditorState>()(
         const wall = s.stand.walls[idx]
         if (!wall?.side) return
 
-        // En U (3 murs), le fond reste de bord à bord pour toucher les deux côtés
         if (
           s.openCorner === 'none' &&
           (wall.side === 'back' || wall.side === 'front')
@@ -170,17 +211,21 @@ export const useEditorStore = create<EditorState>()(
             ? s.stand.widthAxis
             : s.stand.depthAxis
         const length = Math.min(Math.max(cm, 10), max)
-        s.stand.walls[idx] = placeWallOnFootprint(
-          wall.side,
-          { widthCm: s.stand.widthAxis, depthCm: s.stand.depthAxis },
-          {
-            length,
-            height: wall.height,
-            thickness: wall.thickness,
-            material: wall.material,
-          },
-          anchorForWall(wall.side, s.openCorner),
-        )
+        const zones = wall.printZones
+        s.stand.walls[idx] = {
+          ...placeWallOnFootprint(
+            wall.side,
+            { widthCm: s.stand.widthAxis, depthCm: s.stand.depthAxis },
+            {
+              length,
+              height: wall.height,
+              thickness: wall.thickness,
+              material: wall.material,
+            },
+            anchorForWall(wall.side, s.openCorner),
+          ),
+          printZones: zones,
+        }
       }),
 
     setSelectedWallHeight: (cm) =>
@@ -210,6 +255,7 @@ export const useEditorStore = create<EditorState>()(
           s.stand.openSides.push(wall.side)
         }
         s.selectedWallId = null
+        if (s.selectedZone?.wallId === id) s.selectedZone = null
       }),
 
     addWall: (side) =>
@@ -217,11 +263,13 @@ export const useEditorStore = create<EditorState>()(
         const preset = getShowPreset(s.selectedPresetId)
         s.stand = restoreWallOnSide(s.stand, side, preset, s.openCorner)
         s.selectedWallId = `wall-${side}`
+        s.selectedZone = null
       }),
 
     clearSelection: () =>
       set((s) => {
         s.selectedWallId = null
+        s.selectedZone = null
       }),
 
     setCompanyName: (name) =>
@@ -243,5 +291,143 @@ export const useEditorStore = create<EditorState>()(
       set((s) => {
         s.showUpperStructure = !s.showUpperStructure
       }),
+
+    toggleBleedOverlay: () =>
+      set((s) => {
+        s.showBleedOverlay = !s.showBleedOverlay
+      }),
+
+    addAsset: (asset) =>
+      set((s) => {
+        s.assets[asset.id] = asset
+      }),
+
+    removeAsset: (id) =>
+      set((s) => {
+        delete s.assets[id]
+        for (const wall of s.stand.walls) {
+          for (const zone of wall.printZones) {
+            if (zone.assetId === id) delete zone.assetId
+          }
+        }
+      }),
+
+    selectZone: (sel) =>
+      set((s) => {
+        s.selectedZone = sel
+        if (sel) {
+          s.selectedWallId = sel.wallId
+          s.activeLibraryTab = 'visuals'
+        }
+      }),
+
+    addFullWallZone: (wallId) =>
+      set((s) => {
+        const wall = findWall(s.stand, wallId)
+        if (!wall) return
+        const zone = createFullWallZone(wall)
+        wall.printZones.push(zone)
+        s.selectedZone = { wallId, zoneId: zone.id }
+        s.selectedWallId = wallId
+      }),
+
+    addRectZone: (wallId) =>
+      set((s) => {
+        const wall = findWall(s.stand, wallId)
+        if (!wall) return
+        const zone = createRectZone(wall)
+        wall.printZones.push(zone)
+        s.selectedZone = { wallId, zoneId: zone.id }
+        s.selectedWallId = wallId
+      }),
+
+    removeSelectedZone: () =>
+      set((s) => {
+        const sel = s.selectedZone
+        if (!sel) return
+        const wall = findWall(s.stand, sel.wallId)
+        if (!wall) return
+        wall.printZones = wall.printZones.filter((z) => z.id !== sel.zoneId)
+        s.selectedZone = null
+      }),
+
+    updateSelectedZone: (patch) =>
+      set((s) => {
+        const sel = s.selectedZone
+        if (!sel) return
+        const wall = findWall(s.stand, sel.wallId)
+        const zone = wall?.printZones.find((z) => z.id === sel.zoneId)
+        if (!zone || !wall) return
+        Object.assign(zone, patch)
+        // Garde la zone dans le mur
+        const len = Math.hypot(
+          wall.end[0] - wall.start[0],
+          wall.end[1] - wall.start[1],
+        )
+        zone.width = Math.min(Math.max(zone.width, 5), len)
+        zone.height = Math.min(Math.max(zone.height, 5), wall.height)
+        zone.x = Math.min(Math.max(zone.x, 0), Math.max(0, len - zone.width))
+        zone.y = Math.min(
+          Math.max(zone.y, 0),
+          Math.max(0, wall.height - zone.height),
+        )
+        if (zone.scale != null) {
+          zone.scale = Math.min(Math.max(zone.scale, 0.2), 4)
+        }
+      }),
+
+    assignAssetToZone: (wallId, zoneId, assetId) =>
+      set((s) => {
+        const wall = findWall(s.stand, wallId)
+        const zone = wall?.printZones.find((z) => z.id === zoneId)
+        if (!zone) return
+        zone.assetId = assetId
+        s.selectedZone = { wallId, zoneId }
+        s.selectedWallId = wallId
+      }),
+
+    dropAssetOnWall: (wallId, assetId, localY, localZ) => {
+      const state = get()
+      const wall = findWall(state.stand, wallId)
+      if (!wall || !state.assets[assetId]) return
+      const face = localHitToFaceCm(localY, localZ, wall)
+      const hit = findZoneAt(wall, face.x, face.y)
+
+      set((s) => {
+        const w = findWall(s.stand, wallId)
+        if (!w) return
+        if (hit) {
+          const zone = w.printZones.find((z) => z.id === hit.id)
+          if (zone) {
+            zone.assetId = assetId
+            s.selectedZone = { wallId, zoneId: zone.id }
+            s.selectedWallId = wallId
+            return
+          }
+        }
+        // Pas de zone : crée un panneau centré sur le hit, ou mur entier si proche des bords
+        const len = Math.hypot(w.end[0] - w.start[0], w.end[1] - w.start[1])
+        const nearFull =
+          w.printZones.length === 0 &&
+          face.x > len * 0.15 &&
+          face.x < len * 0.85 &&
+          face.y > w.height * 0.15 &&
+          face.y < w.height * 0.85
+        const zone = nearFull
+          ? createFullWallZone(w)
+          : createRectZone(w, {
+              x: face.x - 60,
+              y: face.y - 75,
+              width: 120,
+              height: 150,
+              label: 'Visuel',
+            })
+        zone.assetId = assetId
+        w.printZones.push(zone)
+        s.selectedZone = { wallId, zoneId: zone.id }
+        s.selectedWallId = wallId
+        s.activeLibraryTab = 'visuals'
+      })
+    },
   })),
 )

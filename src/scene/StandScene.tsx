@@ -2,6 +2,7 @@ import { Canvas } from '@react-three/fiber'
 import { ContactShadows, OrbitControls } from '@react-three/drei'
 import { Suspense } from 'react'
 import { useEditorStore } from '@/store/editorStore'
+import { CameraBridge } from './CameraBridge'
 import { Ground } from './Ground'
 import { SceneGrid } from './Grid'
 import { StandModel } from './StandModel'
@@ -37,6 +38,7 @@ function SceneContents() {
 
       <StandModel />
       <Superstructure />
+      <CameraBridge />
 
       <ContactShadows
         position={[0, 0.15, 0]}

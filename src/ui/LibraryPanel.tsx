@@ -7,6 +7,7 @@ import {
 import type { ReactNode } from 'react'
 import { useEditorStore, type LibraryTab } from '@/store/editorStore'
 import { StandSetupPanel } from './StandSetupPanel'
+import { VisualsPanel } from './VisualsPanel'
 
 const TABS: { id: LibraryTab; label: string; icon: typeof LayoutGrid }[] = [
   { id: 'structure', label: 'Stand', icon: SquareStack },
@@ -47,10 +48,10 @@ export function LibraryPanel() {
       <div className="flex flex-1 flex-col gap-3 overflow-auto p-4">
         {activeLibraryTab === 'structure' ? (
           <StandSetupPanel />
+        ) : activeLibraryTab === 'visuals' ? (
+          <VisualsPanel />
         ) : (
           <Placeholder>
-            {activeLibraryTab === 'visuals' &&
-              'Bientôt : glisser tes images sur les murs'}
             {activeLibraryTab === 'elements' &&
               'Bientôt : cadres, caissons, écrans…'}
             {activeLibraryTab === 'furniture' &&

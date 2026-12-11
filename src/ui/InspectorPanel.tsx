@@ -4,6 +4,7 @@ import type { OpenSide } from '@/presets'
 import { SIDE_LABELS, wallDisplayLength } from '@/lib/standGeometry'
 import { useEditorStore } from '@/store/editorStore'
 import { NumberField } from './NumberField'
+import { ZoneInspector } from './ZoneInspector'
 
 const ADDABLE: OpenSide[] = ['back', 'left', 'right', 'front']
 
@@ -23,6 +24,9 @@ export function InspectorPanel() {
   const addWall = useEditorStore((s) => s.addWall)
   const selectWall = useEditorStore((s) => s.selectWall)
 
+  const selectedZone = useEditorStore((s) => s.selectedZone)
+  const addFullWallZone = useEditorStore((s) => s.addFullWallZone)
+  const addRectZone = useEditorStore((s) => s.addRectZone)
   const selected = stand.walls.find((w) => w.id === selectedWallId) ?? null
   const missingSides = ADDABLE.filter(
     (side) => !stand.walls.some((w) => w.side === side),
@@ -112,7 +116,9 @@ export function InspectorPanel() {
           ) : null}
         </section>
 
-        {selected ? (
+        {selectedZone ? <ZoneInspector /> : null}
+
+        {selected && !selectedZone ? (
           <section className="card-soft flex flex-col gap-3 ring-2 ring-[var(--accent-soft)]">
             <div>
               <h3 className="text-sm font-semibold text-[var(--text)]">
@@ -151,6 +157,22 @@ export function InspectorPanel() {
               unit="cm"
               min={1}
             />
+            <div className="flex flex-wrap gap-1.5 pt-1">
+              <button
+                type="button"
+                className="btn-ghost text-xs"
+                onClick={() => addFullWallZone(selected.id)}
+              >
+                Zone mur entier
+              </button>
+              <button
+                type="button"
+                className="btn-ghost text-xs"
+                onClick={() => addRectZone(selected.id)}
+              >
+                + Zone rectangle
+              </button>
+            </div>
             <button
               type="button"
               className="btn-danger mt-1 inline-flex items-center justify-center gap-2"
@@ -160,13 +182,15 @@ export function InspectorPanel() {
               Retirer ce mur
             </button>
           </section>
-        ) : (
+        ) : null}
+
+        {!selected && !selectedZone ? (
           <p className="rounded-xl border border-dashed border-[var(--border)] bg-[var(--bg-app)] px-3 py-4 text-center text-sm leading-relaxed text-[var(--text-muted)]">
             Clique un mur dans la vue 3D
             <br />
-            pour éditer ses dimensions
+            ou dépose un visuel dessus
           </p>
-        )}
+        ) : null}
       </div>
     </aside>
   )

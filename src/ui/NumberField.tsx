@@ -84,5 +84,7 @@ export function NumberField({
 
 function formatValue(value: number): string {
   if (!Number.isFinite(value)) return ''
-  return Number.isInteger(value) ? String(value) : String(Math.round(value * 10) / 10)
+  if (Number.isInteger(value)) return String(value)
+  const rounded = Math.round(value * 100) / 100
+  return String(rounded)
 }

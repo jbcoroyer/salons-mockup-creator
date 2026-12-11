@@ -1,35 +1,44 @@
 import { useCursor } from '@react-three/drei'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ThreeEvent } from '@react-three/fiber'
+import type { Mesh } from 'three'
 import type { Wall, WallMaterial } from '@/presets'
 import { wallMaterialColor } from '@/lib/standGeometry'
+import { registerWallMesh } from '@/lib/wallHitRegistry'
+import { wallLength, wallRotationY } from '@/lib/printZones'
 import { useEditorStore } from '@/store/editorStore'
+import { PrintZoneMesh } from './PrintZoneMesh'
 
 type WallMeshProps = {
   wall: Wall
 }
 
-/** Mur cliquable — hover + sélection avec feedback doux. */
+/** Mur cliquable — hover + sélection + zones d’impression. */
 export function WallMesh({ wall }: WallMeshProps) {
   const selectedWallId = useEditorStore((s) => s.selectedWallId)
+  const selectedZone = useEditorStore((s) => s.selectedZone)
   const selectWall = useEditorStore((s) => s.selectWall)
   const setHoveredWall = useEditorStore((s) => s.setHoveredWall)
   const [localHover, setLocalHover] = useState(false)
+  const meshRef = useRef<Mesh>(null)
 
-  const selected = selectedWallId === wall.id
+  const selected = selectedWallId === wall.id && !selectedZone
   const highlighted = selected || localHover
   useCursor(localHover)
 
-  const [x0, z0] = wall.start
-  const [x1, z1] = wall.end
-  const dx = x1 - x0
-  const dz = z1 - z0
-  const length = Math.hypot(dx, dz)
+  const length = wallLength(wall)
+  useEffect(() => {
+    registerWallMesh(wall.id, meshRef.current)
+    return () => registerWallMesh(wall.id, null)
+  }, [wall.id, length, wall.height, wall.thickness])
+
   if (length < 0.1) return null
 
+  const [x0, z0] = wall.start
+  const [x1, z1] = wall.end
   const midX = (x0 + x1) / 2
   const midZ = (z0 + z1) / 2
-  const rotationY = Math.atan2(dx, dz)
+  const rotationY = wallRotationY(wall)
   const base = wallMaterialColor(wall.material as WallMaterial)
   const color = selected ? '#c4a484' : localHover ? '#e2d4c2' : base
 
@@ -39,30 +48,35 @@ export function WallMesh({ wall }: WallMeshProps) {
   }
 
   return (
-    <mesh
-      position={[midX, wall.height / 2, midZ]}
-      rotation={[0, rotationY, 0]}
-      castShadow
-      receiveShadow
-      onPointerDown={onPointerDown}
-      onPointerOver={(e) => {
-        e.stopPropagation()
-        setLocalHover(true)
-        setHoveredWall(wall.id)
-      }}
-      onPointerOut={() => {
-        setLocalHover(false)
-        setHoveredWall(null)
-      }}
-    >
-      <boxGeometry args={[wall.thickness, wall.height, length]} />
-      <meshStandardMaterial
-        color={color}
-        roughness={0.82}
-        metalness={0.02}
-        emissive={highlighted ? '#8b5e3c' : '#000000'}
-        emissiveIntensity={selected ? 0.12 : localHover ? 0.06 : 0}
-      />
-    </mesh>
+    <group position={[midX, wall.height / 2, midZ]} rotation={[0, rotationY, 0]}>
+      <mesh
+        ref={meshRef}
+        castShadow
+        receiveShadow
+        onPointerDown={onPointerDown}
+        onPointerOver={(e) => {
+          e.stopPropagation()
+          setLocalHover(true)
+          setHoveredWall(wall.id)
+        }}
+        onPointerOut={() => {
+          setLocalHover(false)
+          setHoveredWall(null)
+        }}
+      >
+        <boxGeometry args={[wall.thickness, wall.height, length]} />
+        <meshStandardMaterial
+          color={color}
+          roughness={0.82}
+          metalness={0.02}
+          emissive={highlighted ? '#8b5e3c' : '#000000'}
+          emissiveIntensity={selected ? 0.12 : localHover ? 0.06 : 0}
+        />
+      </mesh>
+
+      {wall.printZones.map((zone) => (
+        <PrintZoneMesh key={zone.id} wall={wall} zone={zone} />
+      ))}
+    </group>
   )
 }

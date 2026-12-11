@@ -21,17 +21,18 @@ npm run build
 2. Clique un mur → longueur / hauteur / épaisseur (les murs restent joints au coin).
 3. **Retirer ce mur** pour ouvrir un côté. Le sol ne bouge pas.
 4. Bandeau haute : corniche, caissons France / Choose France, tubes, spots, dalle nom.
+5. Onglet **Visuels** : zones d’impression (mur entier / rectangle), drag & drop PNG/JPG/PDF sur un mur, recadrage cover/contain, fond perdu, alerte DPI.
 
 ## Structure
 
 ```
 src/
-  scene/     # Vue 3D (sol, murs, bandeau, lumière)
+  scene/     # Vue 3D (sol, murs, zones, bandeau, lumière)
   ui/        # Studio (toolbar, bibliothèque, inspecteur)
   store/     # État Zustand
   presets/   # Ambiances salon (JSON)
   catalog/   # Objets & mobilier (plus tard)
-  lib/       # Géométrie stand, StorageAdapter
+  lib/       # Géométrie, assets, zones, StorageAdapter
 ```
 
 ## Unités
