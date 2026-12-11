@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { StandScene } from '@/scene/StandScene'
 import { sceneBridge } from '@/scene/CameraBridge'
-import { ASSET_DRAG_MIME } from '@/lib/assetDrag'
+import { ASSET_DRAG_MIME, ELEMENT_DRAG_MIME } from '@/lib/assetDrag'
 import { isAcceptedVisual } from '@/lib/assets'
 import { hitWallAtClient } from '@/lib/dropOnWall'
 import { runVisualImport } from '@/lib/runVisualImport'
@@ -30,21 +30,56 @@ export function EditorLayout() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Delete' && e.key !== 'Backspace') return
       if (isTypingTarget(e.target)) return
-      const { selectedZone } = useEditorStore.getState()
-      if (!selectedZone) return
+      const store = useEditorStore.getState()
+
+      // Cmd/Ctrl+D — dupliquer objet
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'd') {
+        if (store.selectedItemId) {
+          e.preventDefault()
+          store.duplicateSelectedItem()
+        }
+        return
+      }
+
+      if (e.key !== 'Delete' && e.key !== 'Backspace') return
+      if (store.selectedItemId) {
+        e.preventDefault()
+        store.removeSelectedItem()
+        return
+      }
+      if (!store.selectedZone) return
       e.preventDefault()
-      useEditorStore.getState().removeSelectedZone()
+      store.removeSelectedZone()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
+  const dropElementOnWall = useEditorStore((s) => s.dropElementOnWall)
+
   const onDropFiles = useCallback(
     async (e: React.DragEvent) => {
       e.preventDefault()
       setDragDepth(0)
+
+      // Drag élément catalogue → mur
+      const catalogId = e.dataTransfer.getData(ELEMENT_DRAG_MIME)
+      if (catalogId) {
+        const { camera, canvas } = sceneBridge
+        const hit =
+          camera && canvas
+            ? hitWallAtClient(e.clientX, e.clientY, canvas, camera)
+            : null
+        if (hit) {
+          dropElementOnWall(hit.wallId, catalogId, hit.localY, hit.localZ)
+          setDropHint('Objet accroché au mur')
+        } else {
+          setDropHint('Vise un mur pour accrocher l’objet')
+        }
+        window.setTimeout(() => setDropHint(null), 2400)
+        return
+      }
 
       // Drag depuis la bibliothèque Visuels → réutilise l’id, pas de réimport
       const existingId = e.dataTransfer.getData(ASSET_DRAG_MIME)
@@ -103,7 +138,7 @@ export function EditorLayout() {
       }
       window.setTimeout(() => setDropHint(null), 2400)
     },
-    [dropAssetOnWall],
+    [dropAssetOnWall, dropElementOnWall],
   )
 
   return (
