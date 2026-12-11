@@ -1,3 +1,4 @@
+import { Text } from '@react-three/drei'
 import { getShowPreset, type OpenSide, type Wall } from '@/presets'
 import { useEditorStore } from '@/store/editorStore'
 
@@ -5,9 +6,9 @@ import { useEditorStore } from '@/store/editorStore'
  * Partie haute d’après guide VIV Asia 2027 § signalétique :
  * - caissons « France » H 100 cm
  * - corniche filante H 30 cm + dalle LED nom 120×25
- * - écart 20 cm entre corniche / caissons et cloison de fond
- * - tubes LED BBR (bandes verticales) évoquant le drapeau
- * - logo 50×50 rétroéclairé sur cloison de séparation (face du mur)
+ * - écart 20 cm mur / structure
+ * - tubes / bandes BBR verticales (proportions drapeau)
+ * - logo 50×50 sur cloison de séparation
  */
 
 const CORNICE_H = 30
@@ -15,6 +16,9 @@ const FASCIA_H = 100
 const GAP_TO_WALL = 20
 const NAME_PLATE = { w: 120, h: 25 }
 const LOGO = 50
+
+/** Bleu / blanc / rouge officiels (approx. guide). */
+const BBR = ['#0055a4', '#ffffff', '#ef4135'] as const
 
 export function Superstructure() {
   const stand = useEditorStore((s) => s.stand)
@@ -30,7 +34,7 @@ export function Superstructure() {
   const corniceH = preset.superstructure?.cornice ?? CORNICE_H
   const fasciaH = preset.superstructure?.lightboxHeight ?? FASCIA_H
   const gap = preset.superstructure?.gapToWall ?? GAP_TO_WALL
-  const label = branding === 'ChooseFrance' ? 'CHOOSE FRANCE' : 'FRANCE'
+  const choose = branding === 'ChooseFrance'
 
   const backWall = stand.walls.find((w) => w.side === 'back')
   const sideWalls = stand.walls.filter(
@@ -44,7 +48,6 @@ export function Superstructure() {
           key={`c-${wall.id}`}
           wall={wall}
           height={corniceH}
-          /* Sur le fond : corniche décalée de `gap` (guide § écart 20 cm) */
           aisleGap={wall.side === 'back' ? gap : 0}
         />
       ))}
@@ -55,7 +58,7 @@ export function Superstructure() {
           corniceH={corniceH}
           fasciaH={fasciaH}
           gap={gap}
-          label={label}
+          choose={choose}
           companyName={stand.company.name}
         />
       ) : null}
@@ -80,17 +83,55 @@ function wallPose(wall: Wall) {
   }
 }
 
-/**
- * Sens local +X (épaisseur) vers l’intérieur du stand.
- * Convention WallMesh : rotY = atan2(dx,dz) → local +X = (cos,0,-sin).
- * Fond / gauche → +1 ; façade / droite → -1.
- */
 function aisleLocalSign(side: OpenSide | undefined): number {
   if (side === 'back' || side === 'left') return 1
   return -1
 }
 
-/** Même convention que WallMesh : local X = épaisseur, local Z = longueur. */
+/**
+ * Texte 3D lisible, face allée.
+ * faceSign +1 = normale +X local (fond / gauche).
+ */
+function FaceText({
+  children,
+  position,
+  faceSign,
+  fontSize,
+  color,
+  maxWidth,
+  letterSpacing = 0,
+  fontWeight = 'bold',
+}: {
+  children: string
+  position: [number, number, number]
+  faceSign: number
+  fontSize: number
+  color: string
+  maxWidth?: number
+  letterSpacing?: number
+  fontWeight?: number | string
+}) {
+  return (
+    <Text
+      position={position}
+      rotation={[0, faceSign > 0 ? -Math.PI / 2 : Math.PI / 2, 0]}
+      fontSize={fontSize}
+      color={color}
+      anchorX="center"
+      anchorY="middle"
+      maxWidth={maxWidth}
+      letterSpacing={letterSpacing}
+      fontWeight={fontWeight}
+      whiteSpace="nowrap"
+      overflowWrap="normal"
+      depthOffset={-2}
+      outlineWidth={0}
+    >
+      {children}
+    </Text>
+  )
+}
+
 function WallCornice({
   wall,
   height,
@@ -116,23 +157,19 @@ function WallCornice({
   )
 }
 
-/**
- * Caisson France : au-dessus de la corniche, décalé de `gap` vers l’allée
- * (écart institutionnel du guide), face branding visible depuis l’intérieur.
- */
 function FranceFascia({
   wall,
   corniceH,
   fasciaH,
   gap,
-  label,
+  choose,
   companyName,
 }: {
   wall: Wall
   corniceH: number
   fasciaH: number
   gap: number
-  label: string
+  choose: boolean
   companyName: string
 }) {
   const { length, midX, midZ, rotationY } = wallPose(wall)
@@ -140,7 +177,6 @@ function FranceFascia({
 
   const aisle = aisleLocalSign(wall.side)
   const fasciaDepth = 16
-  // Décalage vers l’allée : face intérieure du mur + gap + demi-profondeur caisson
   const fasciaLocalX =
     aisle * (wall.thickness / 2 + gap + fasciaDepth / 2)
 
@@ -148,14 +184,14 @@ function FranceFascia({
   const fasciaY = corniceTop + fasciaH / 2
   const fasciaLen = Math.max(length - 8, 100)
 
-  // Face branding = juste devant le caisson (bandes collées, visibles, pas flottantes)
   const faceLocalX = fasciaLocalX + aisle * (fasciaDepth / 2 + 0.35)
-  // Face allée de la corniche décalée (même formule que WallCornice)
   const corniceFaceX = aisle * (wall.thickness + gap + 2)
+
+  const plateH = Math.min(NAME_PLATE.h, corniceH - 4)
+  const plateW = Math.min(NAME_PLATE.w, fasciaLen * 0.5)
 
   return (
     <group position={[midX, 0, midZ]} rotation={[0, rotationY, 0]}>
-      {/* Caisson blanc 100 cm */}
       <mesh position={[fasciaLocalX, fasciaY, 0]} castShadow>
         <boxGeometry args={[fasciaDepth, fasciaH, fasciaLen]} />
         <meshStandardMaterial
@@ -166,34 +202,27 @@ function FranceFascia({
         />
       </mesh>
 
-      {/* Bandes BBR verticales aux extrémités — intégrées à la face */}
-      <VerticalFlagBands
+      <TricolorStrip
         fasciaLen={fasciaLen}
         fasciaH={fasciaH}
         y={fasciaY}
         faceX={faceLocalX}
       />
 
-      {/* Marque France centrée, d’un seul tenant */}
-      <BrandFace
-        label={label}
+      <LetterPlate
+        choose={choose}
         y={fasciaY}
         faceX={faceLocalX}
-        maxWidth={fasciaLen * 0.42}
+        faceSign={aisle}
+        maxWidth={fasciaLen * 0.5}
       />
 
-      {/* Dalle LED nom 120×25 sur la face allée de la corniche décalée */}
+      {/* Dalle LED nom exposant 120×25 */}
       <mesh
         position={[corniceFaceX + aisle * 2.2, wall.height + corniceH / 2, 0]}
         castShadow
       >
-        <boxGeometry
-          args={[
-            4,
-            Math.min(NAME_PLATE.h, corniceH - 4),
-            Math.min(NAME_PLATE.w, fasciaLen * 0.5),
-          ]}
-        />
+        <boxGeometry args={[4, plateH, plateW]} />
         <meshStandardMaterial
           color="#e8eef8"
           emissive="#cfd9ec"
@@ -201,14 +230,20 @@ function FranceFascia({
           roughness={0.28}
         />
       </mesh>
-      <NameText
-        text={companyName.toUpperCase()}
-        y={wall.height + corniceH / 2}
-        faceX={corniceFaceX + aisle * 4.8}
+      <FaceText
+        position={[
+          corniceFaceX + aisle * 4.8,
+          wall.height + corniceH / 2,
+          0,
+        ]}
+        faceSign={aisle}
+        fontSize={Math.min(14, plateH * 0.55)}
         color="#1a2740"
-        charW={7}
-        charH={10}
-      />
+        maxWidth={plateW - 8}
+        letterSpacing={0.04}
+      >
+        {companyName.toUpperCase()}
+      </FaceText>
 
       <FasciaLights
         y={corniceTop + fasciaH - 2}
@@ -220,8 +255,11 @@ function FranceFascia({
   )
 }
 
-/** Lames BBR verticales intégrées à la face du caisson (pas de barre détachée). */
-function VerticalFlagBands({
+/**
+ * Bandes BBR verticales aux extrémités du caisson.
+ * Proportions type drapeau (~2:3 hauteur:largeur), 3 bandes d’égale largeur.
+ */
+function TricolorStrip({
   fasciaLen,
   fasciaH,
   y,
@@ -232,30 +270,30 @@ function VerticalFlagBands({
   y: number
   faceX: number
 }) {
-  const bandW = 7
-  const bandH = fasciaH * 0.78
-  const colors = ['#0055a4', '#f7f7f7', '#ef4135'] as const
-  const groupW = colors.length * bandW
-  const leftZ = -fasciaLen / 2 + groupW / 2 + 12
-  const rightZ = fasciaLen / 2 - groupW / 2 - 12
+  // Drapeau ~ 2:3 → hauteur = 1.5 × largeur ; largeur ≈ 36 cm (3×12)
+  const flagW = 36
+  const flagH = Math.min(fasciaH * 0.58, flagW * 1.5)
+  const stripeW = flagW / 3
+  const depth = 2
+  const leftZ = -fasciaLen / 2 + flagW / 2 + 14
+  const rightZ = fasciaLen / 2 - flagW / 2 - 14
 
-  // Vu depuis l’allée (regard vers +Z sur le fond), local +Z = gauche visuelle.
-  // On pose donc B→W→R en descendant le local Z pour lire bleu-blanc-rouge de gauche à droite.
+  // Local +Z = gauche visuelle depuis l’allée → BWR de gauche à droite
   return (
     <group>
       {[leftZ, rightZ].map((z0) => (
         <group key={z0} position={[faceX, y, z0]}>
-          {colors.map((color, i) => (
+          {BBR.map((color, i) => (
             <mesh
               key={color}
-              position={[0, 0, groupW / 2 - bandW * (i + 0.5)]}
+              position={[0, 0, flagW / 2 - stripeW * (i + 0.5)]}
             >
-              <boxGeometry args={[2.2, bandH, bandW - 0.5]} />
+              <boxGeometry args={[depth, flagH, stripeW - 0.4]} />
               <meshStandardMaterial
                 color={color}
                 emissive={color}
-                emissiveIntensity={0.65}
-                roughness={0.28}
+                emissiveIntensity={color === '#ffffff' ? 0.15 : 0.45}
+                roughness={0.3}
               />
             </mesh>
           ))}
@@ -265,20 +303,30 @@ function VerticalFlagBands({
   )
 }
 
-/** Plaque de marque d’un seul tenant, centrée sur le caisson. */
-function BrandFace({
-  label,
+/** Marque France / Choose France + mini drapeau vertical (guide). */
+function LetterPlate({
+  choose,
   y,
   faceX,
+  faceSign,
   maxWidth,
 }: {
-  label: string
+  choose: boolean
   y: number
   faceX: number
+  faceSign: number
   maxWidth: number
 }) {
-  const plateW = Math.min(maxWidth, Math.max(label.length * 14, 90))
-  const plateH = 42
+  const fontSize = choose ? 15 : 24
+  const plateW = Math.min(maxWidth, choose ? 240 : 150)
+  const plateH = 44
+  // Mini drapeau vertical, bandes égales (icône France™)
+  const flagW = 15
+  const flagH = 11
+  const stripeW = flagW / 3
+  // Décalage du bloc texte pour laisser place au drapeau à droite
+  const textZ = -flagW * 0.35
+
   return (
     <group position={[faceX, y, 0]}>
       <mesh>
@@ -290,89 +338,62 @@ function BrandFace({
           roughness={0.35}
         />
       </mesh>
-      <NameText
-        text={label}
-        y={2}
-        faceX={1.4}
-        color="#002654"
-        charW={12}
-        charH={18}
-      />
-      {/* Mini drapeau horizontal (réf. logo France™ du guide) */}
-      <MiniFlag y={plateH * 0.22} z={plateW / 2 - 16} faceX={1.5} />
-    </group>
-  )
-}
 
-function MiniFlag({
-  y,
-  z,
-  faceX,
-}: {
-  y: number
-  z: number
-  faceX: number
-}) {
-  const colors = ['#0055a4', '#ffffff', '#ef4135'] as const
-  const h = 3.5
-  return (
-    <group position={[faceX, y, z]}>
-      {colors.map((color, i) => (
-        <mesh key={color} position={[0, h / 2 - i * h - h / 2, 0]}>
-          <boxGeometry args={[1.2, h, 14]} />
-          <meshStandardMaterial color={color} roughness={0.4} />
-        </mesh>
-      ))}
-    </group>
-  )
-}
+      {choose ? (
+        <FaceText
+          position={[1.4, 0, textZ]}
+          faceSign={faceSign}
+          fontSize={fontSize}
+          color="#002654"
+          maxWidth={plateW - flagW - 14}
+          letterSpacing={0.02}
+        >
+          CHOOSE FRANCE
+        </FaceText>
+      ) : (
+        <group position={[0, 0, textZ]}>
+          {/* Fran (bleu) + ce (rouge) côte à côte */}
+          <FaceText
+            position={[1.4, 0, -22]}
+            faceSign={faceSign}
+            fontSize={fontSize}
+            color="#002654"
+            letterSpacing={0.02}
+          >
+            Fran
+          </FaceText>
+          <FaceText
+            position={[1.4, 0, 20]}
+            faceSign={faceSign}
+            fontSize={fontSize}
+            color="#ef4135"
+            letterSpacing={0.02}
+          >
+            ce
+          </FaceText>
+        </group>
+      )}
 
-function NameText({
-  text,
-  y,
-  faceX,
-  color,
-  charW,
-  charH,
-}: {
-  text: string
-  y: number
-  faceX: number
-  color: string
-  charW: number
-  charH: number
-}) {
-  const gap = charW * 0.28
-  const chars = text.split('')
-  const total =
-    chars.reduce((a, ch) => a + (ch === ' ' ? charW * 0.45 : charW), 0) +
-    gap * Math.max(0, chars.filter((c) => c !== ' ').length - 1)
-  let z = -total / 2
-
-  return (
-    <group position={[faceX, y, 0]}>
-      {chars.map((ch, i) => {
-        if (ch === ' ') {
-          z += charW * 0.45
-          return null
-        }
-        const cz = z + charW / 2
-        z += charW + gap
-        return (
-          <mesh key={`${ch}-${i}`} position={[0, 0, cz]}>
-            <boxGeometry args={[1.2, charH, charW * 0.72]} />
-            <meshStandardMaterial color={color} roughness={0.4} />
+      <group position={[1.5, 0, plateW / 2 - flagW / 2 - 5]}>
+        {BBR.map((color, i) => (
+          <mesh
+            key={color}
+            position={[0, 0, flagW / 2 - stripeW * (i + 0.5)]}
+          >
+            <boxGeometry args={[1.2, flagH, stripeW - 0.2]} />
+            <meshStandardMaterial
+              color={color}
+              emissive={color}
+              emissiveIntensity={color === '#ffffff' ? 0.08 : 0.35}
+              roughness={0.35}
+            />
           </mesh>
-        )
-      })}
+        ))}
+      </group>
     </group>
   )
 }
 
-/**
- * Logo 50×50 sur la FACE de la cloison de séparation (guide),
- * près de l’extrémité allée, en haut — aligné au plan du mur.
- */
 function SeparationLogo({ wall }: { wall: Wall }) {
   const pose = wallPose(wall)
   if (pose.length < 1) return null
@@ -393,8 +414,6 @@ function SeparationLogo({ wall }: { wall: Wall }) {
   const cy = wall.height - LOGO / 2 - 8
 
   const aisle = aisleLocalSign(side)
-  // Position monde : décalage sur la face intérieure le long de l’axe X du mur
-  // Pour left/right, le mur est le long de Z → rotY≈0 → local X = world X
   const faceX = cx + aisle * (wall.thickness / 2 + 1.2)
 
   return (
@@ -408,14 +427,15 @@ function SeparationLogo({ wall }: { wall: Wall }) {
           roughness={0.35}
         />
       </mesh>
-      <NameText
-        text="LOGO"
-        y={0}
-        faceX={1.6}
+      <FaceText
+        position={[1.6, 0, 0]}
+        faceSign={aisle}
+        fontSize={10}
         color="#5c564c"
-        charW={8}
-        charH={10}
-      />
+        maxWidth={LOGO - 8}
+      >
+        LOGO
+      </FaceText>
     </group>
   )
 }
