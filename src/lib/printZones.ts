@@ -78,7 +78,12 @@ export function printableArea(
 export function createFullWallZone(
   wall: Wall,
   preset?: ShowPreset,
-  opts?: { insetStart?: number; insetEnd?: number; adjoiningThickness?: number },
+  opts?: {
+    insetStart?: number
+    insetEnd?: number
+    adjoiningThickness?: number
+    fit?: PrintZone['fit']
+  },
 ): PrintZone {
   const area = printableArea(wall, preset, opts)
   return {
@@ -90,7 +95,7 @@ export function createFullWallZone(
     height: area.height,
     label: 'Mur entier',
     kind: 'full',
-    fit: 'cover',
+    fit: opts?.fit ?? 'cover',
     offset: [0, 0],
     scale: 1,
   }
@@ -324,7 +329,8 @@ export function bakeZoneCanvas(
   const ctx = canvas.getContext('2d')
   if (!ctx) return canvas
 
-  ctx.fillStyle = '#f0ebe3'
+  // Fond neutre (letterbox contain) — pas un gris « trou »
+  ctx.fillStyle = fit === 'contain' ? '#ffffff' : '#f0ebe3'
   ctx.fillRect(0, 0, canvas.width, canvas.height)
 
   const imgW = image.naturalWidth

@@ -576,7 +576,22 @@ async function fromRasterFile(
 }
 
 /**
- * PDF : rasterise la 1ʳᵉ page déjà plafonnée ≤ 4096 (jamais de canvas géant).
+ * Scale PDF pour que la page entière tienne dans maxPx (côté long),
+ * sans crop carré ni plafond indépendant W/H.
+ */
+export function pdfPageFitScale(
+  baseWidth: number,
+  baseHeight: number,
+  maxPx = MAX_PDF_ORIGINAL_PX,
+): number {
+  const w = Math.max(1, baseWidth)
+  const h = Math.max(1, baseHeight)
+  // Toute la page dans le carré max×max, ratio conservé — jamais forcer ≥ 1
+  return Math.min(maxPx / w, maxPx / h)
+}
+
+/**
+ * PDF : rasterise la 1ʳᵉ page entière ≤ 4096 (aspect conservé, pas de crop).
  */
 async function fromPdfFile(
   file: File,
@@ -596,49 +611,32 @@ async function fromPdfFile(
   const pdf = await pdfjs.getDocument({ data }).promise
   const page = await pdf.getPage(1)
   const base = page.getViewport({ scale: 1 })
-  const baseLong = Math.max(base.width, base.height)
+  const scale = pdfPageFitScale(base.width, base.height, MAX_PDF_ORIGINAL_PX)
+  const viewport = page.getViewport({ scale })
 
-  const originalScale = Math.min(MAX_PDF_ORIGINAL_PX / baseLong, 8)
-  const originalViewport = page.getViewport({
-    scale: Math.max(originalScale, 1),
-  })
-
-  const targetW = Math.min(
-    SAFE_CANVAS_MAX_PX,
-    Math.floor(originalViewport.width),
-  )
-  const targetH = Math.min(
-    SAFE_CANVAS_MAX_PX,
-    Math.floor(originalViewport.height),
-  )
-  // Recalcule scale si viewport dépasse le safe canvas
-  const fitScale =
-    Math.min(
-      SAFE_CANVAS_MAX_PX / base.width,
-      SAFE_CANVAS_MAX_PX / base.height,
-      originalScale,
-    ) || 1
-  const viewport = page.getViewport({ scale: Math.max(fitScale, 1) })
+  const canvasW = Math.max(1, Math.floor(viewport.width))
+  const canvasH = Math.max(1, Math.floor(viewport.height))
+  if (canvasW > SAFE_CANVAS_MAX_PX || canvasH > SAFE_CANVAS_MAX_PX) {
+    throw new Error('Raster PDF hors plafond GPU — scale invalide')
+  }
 
   report(onProgress, {
     phase: 'pdf',
     filePercent: 45,
-    detail: 'Rasterisation 1ʳᵉ page (≤4096)…',
+    detail: `Rasterisation pleine page ${canvasW}×${canvasH}…`,
   })
   await new Promise((r) => setTimeout(r, 0))
 
+  // Canvas = viewport exact → page entière, pas de crop 4096²
   const originalCanvas = document.createElement('canvas')
-  originalCanvas.width = Math.min(SAFE_CANVAS_MAX_PX, Math.floor(viewport.width))
-  originalCanvas.height = Math.min(
-    SAFE_CANVAS_MAX_PX,
-    Math.floor(viewport.height),
-  )
-  void targetW
-  void targetH
+  originalCanvas.width = canvasW
+  originalCanvas.height = canvasH
   const octx = originalCanvas.getContext('2d')
   if (!octx) throw new Error('Canvas 2D indisponible')
   octx.imageSmoothingEnabled = true
   octx.imageSmoothingQuality = 'high'
+  octx.fillStyle = '#ffffff'
+  octx.fillRect(0, 0, canvasW, canvasH)
   await page.render({
     canvasContext: octx,
     viewport,
@@ -654,6 +652,7 @@ async function fromPdfFile(
   })
   await new Promise((r) => setTimeout(r, 0))
 
+  // Déjà ≤ 4096 : resizeForDisplay ne doit pas déformer
   const display = await resizeForDisplay(
     originalCanvas,
     originalWidth,

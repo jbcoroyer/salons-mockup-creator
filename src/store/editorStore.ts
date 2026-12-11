@@ -625,8 +625,13 @@ export const useEditorStore = create<EditorState>()(
       set((s) => {
         const wall = findWall(s.stand, wallId)
         const zone = wall?.printZones.find((z) => z.id === zoneId)
-        if (!zone) return
+        const asset = s.assets[assetId]
+        if (!zone || !asset) return
         zone.assetId = assetId
+        // PDF : contain pour voir la page entière (pas de crop cover)
+        if (asset.mime === 'application/pdf') {
+          zone.fit = 'contain'
+        }
         s.selectedZone = { wallId, zoneId }
         s.selectedWallId = wallId
       }),
@@ -634,13 +639,32 @@ export const useEditorStore = create<EditorState>()(
     dropAssetOnWall: (wallId, assetId, localY, localZ) => {
       const state = get()
       const wall = findWall(state.stand, wallId)
-      if (!wall || !state.assets[assetId]) return
+      const asset = state.assets[assetId]
+      if (!wall || !asset) return
       const face = localHitToFaceCm(localY, localZ, wall)
       const hit = findZoneAt(wall, face.x, face.y)
+      const isPdf = asset.mime === 'application/pdf'
 
       set((s) => {
         const w = findWall(s.stand, wallId)
         if (!w) return
+        const preset = getShowPreset(s.selectedPresetId)
+
+        // PDF : une seule zone mur entier + contain (page entière, pas de crop)
+        if (isPdf) {
+          w.printZones = []
+          const zone = createFullWallZone(w, preset, {
+            adjoiningThickness: adjoiningThickness(s.stand, w),
+            fit: 'contain',
+          })
+          zone.assetId = assetId
+          w.printZones.push(zone)
+          s.selectedZone = { wallId, zoneId: zone.id }
+          s.selectedWallId = wallId
+          s.activeLibraryTab = 'visuals'
+          return
+        }
+
         if (hit) {
           const zone = w.printZones.find((z) => z.id === hit.id)
           if (zone) {
@@ -650,7 +674,7 @@ export const useEditorStore = create<EditorState>()(
             return
           }
         }
-        // Pas de zone : crée un panneau centré sur le hit, ou mur entier si proche des bords
+        // Pas de zone : panneau centré, ou mur entier si drop au centre
         const len = Math.hypot(w.end[0] - w.start[0], w.end[1] - w.start[1])
         const nearFull =
           w.printZones.length === 0 &&
@@ -658,7 +682,6 @@ export const useEditorStore = create<EditorState>()(
           face.x < len * 0.85 &&
           face.y > w.height * 0.15 &&
           face.y < w.height * 0.85
-        const preset = getShowPreset(s.selectedPresetId)
         const zone = nearFull
           ? createFullWallZone(w, preset, {
               adjoiningThickness: adjoiningThickness(s.stand, w),

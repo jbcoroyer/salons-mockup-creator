@@ -95,6 +95,13 @@ describe('bug3+4: printableArea + mur entier = face visible', () => {
     expect(zone.width).toBeLessThan(wallLength(wall))
     expect(zone.x).toBeGreaterThanOrEqual(0)
   })
+
+  it('createFullWallZone accepte fit contain (PDF)', () => {
+    const wall = wallStub({ start: [0, 0], end: [400, 0], height: 250 })
+    const zone = createFullWallZone(wall, vivAsia2027, { fit: 'contain' })
+    expect(zone.fit).toBe('contain')
+    expect(zone.kind).toBe('full')
+  })
 })
 
 describe('createRectZone kind panel', () => {
