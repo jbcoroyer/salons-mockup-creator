@@ -1,3 +1,4 @@
+import { useCallback, useEffect, useState } from 'react'
 import { Text } from '@react-three/drei'
 import { getShowPreset, type OpenSide, type Wall } from '@/presets'
 import { useEditorStore } from '@/store/editorStore'
@@ -5,7 +6,7 @@ import { useEditorStore } from '@/store/editorStore'
 /**
  * Partie haute d’après guide VIV Asia 2027 § signalétique :
  * - caissons « France » H 100 cm
- * - corniche filante H 30 cm + dalle LED nom 120×25
+ * - corniche filante H 30 cm + dalle LED nom (largeur dynamique)
  * - écart 20 cm mur / structure
  * - tubes / bandes BBR verticales (proportions drapeau)
  * - logo 50×50 sur cloison de séparation
@@ -14,11 +15,67 @@ import { useEditorStore } from '@/store/editorStore'
 const CORNICE_H = 30
 const FASCIA_H = 100
 const GAP_TO_WALL = 20
-const NAME_PLATE = { w: 120, h: 25 }
+/** Hauteur fixe ; largeur mini (= défaut court) — grandit avec le texte. */
+const NAME_PLATE = { minW: 80, h: 25, padX: 12 }
 const LOGO = 50
 
 /** Police locale bandeau / dalle / totem (offline, pas de fetch CDN). */
 const FASCIA_FONT = '/fonts/fascia.ttf'
+const FASCIA_FONT_FAMILY = 'FasciaStand'
+
+let fasciaFontLoad: Promise<void> | null = null
+
+function ensureFasciaFont(): Promise<void> {
+  if (typeof document === 'undefined') return Promise.resolve()
+  if (!fasciaFontLoad) {
+    const face = new FontFace(FASCIA_FONT_FAMILY, `url(${FASCIA_FONT})`)
+    fasciaFontLoad = face
+      .load()
+      .then((loaded) => {
+        document.fonts.add(loaded)
+      })
+      .catch(() => {
+        /* fallback métriques navigateur si police indisponible */
+      })
+  }
+  return fasciaFontLoad
+}
+
+/**
+ * Largeur monde (cm) du libellé dalle — canvas + letterSpacing Troika.
+ * Exposée pour tests / réutilisation.
+ */
+export function measureFasciaTextWidth(
+  text: string,
+  fontSize: number,
+  letterSpacing = 0.04,
+): number {
+  if (!text || fontSize <= 0) return 0
+  if (typeof document === 'undefined') {
+    // Heuristique SSR / Vitest sans canvas font
+    return text.length * fontSize * 0.62 + letterSpacing * fontSize * Math.max(0, text.length - 1)
+  }
+  const canvas = document.createElement('canvas')
+  const ctx = canvas.getContext('2d')
+  if (!ctx) {
+    return text.length * fontSize * 0.62
+  }
+  ctx.font = `bold ${fontSize}px "${FASCIA_FONT_FAMILY}", sans-serif`
+  const base = ctx.measureText(text).width
+  const tracking =
+    letterSpacing * fontSize * Math.max(0, text.length - 1)
+  return base + tracking
+}
+
+/** Largeur dalle LED = texte + padding, bornée [min, max]. */
+export function nameLedPlateWidth(
+  textWidth: number,
+  maxW: number,
+  minW = NAME_PLATE.minW,
+  padX = NAME_PLATE.padX,
+): number {
+  return Math.min(maxW, Math.max(minW, textWidth + padX * 2))
+}
 
 /** Bleu / blanc / rouge officiels (approx. guide). */
 const BBR = ['#0055a4', '#ffffff', '#ef4135'] as const
@@ -105,6 +162,7 @@ function FaceText({
   maxWidth,
   letterSpacing = 0,
   fontWeight = 'bold',
+  onSync,
 }: {
   children: string
   position: [number, number, number]
@@ -114,6 +172,9 @@ function FaceText({
   maxWidth?: number
   letterSpacing?: number
   fontWeight?: number | string
+  onSync?: (troika: {
+    textRenderInfo?: { blockBounds?: [number, number, number, number] }
+  }) => void
 }) {
   // Regarder vers ±X : l’axe de lecture de Troika part à l’envers → scaleX -1
   const yaw = faceSign > 0 ? -Math.PI / 2 : Math.PI / 2
@@ -134,6 +195,7 @@ function FaceText({
       overflowWrap="normal"
       depthOffset={-2}
       outlineWidth={0}
+      onSync={onSync}
     >
       {children}
     </Text>
@@ -195,9 +257,6 @@ function FranceFascia({
   const faceLocalX = fasciaLocalX + aisle * (fasciaDepth / 2 + 0.35)
   const corniceFaceX = aisle * (wall.thickness + gap + 2)
 
-  const plateH = Math.min(NAME_PLATE.h, corniceH - 4)
-  const plateW = Math.min(NAME_PLATE.w, fasciaLen * 0.5)
-
   return (
     <group position={[midX, 0, midZ]} rotation={[0, rotationY, 0]}>
       <mesh position={[fasciaLocalX, fasciaY, 0]} castShadow>
@@ -225,9 +284,91 @@ function FranceFascia({
         maxWidth={fasciaLen * 0.5}
       />
 
-      {/* Dalle LED nom exposant 120×25 */}
+      <NameLedPlate
+        companyName={companyName}
+        corniceFaceX={corniceFaceX}
+        aisle={aisle}
+        wallHeight={wall.height}
+        corniceH={corniceH}
+        maxPlateW={Math.max(NAME_PLATE.minW, fasciaLen * 0.85)}
+      />
+
+      <FasciaLights
+        y={corniceTop + fasciaH - 2}
+        fasciaLocalX={fasciaLocalX}
+        fasciaLen={fasciaLen}
+        aisle={aisle}
+      />
+    </group>
+  )
+}
+
+/**
+ * Dalle LED « Nom sur la dalle » : largeur = mesure texte (canvas puis refine Troika).
+ */
+function NameLedPlate({
+  companyName,
+  corniceFaceX,
+  aisle,
+  wallHeight,
+  corniceH,
+  maxPlateW,
+}: {
+  companyName: string
+  corniceFaceX: number
+  aisle: number
+  wallHeight: number
+  corniceH: number
+  maxPlateW: number
+}) {
+  const plateH = Math.min(NAME_PLATE.h, corniceH - 4)
+  const fontSize = Math.min(14, plateH * 0.55)
+  const letterSpacing = 0.04
+  const label = companyName.trim().toUpperCase() || 'STUDIO'
+
+  const [plateW, setPlateW] = useState(() =>
+    nameLedPlateWidth(
+      measureFasciaTextWidth(label, fontSize, letterSpacing),
+      maxPlateW,
+    ),
+  )
+
+  useEffect(() => {
+    let cancelled = false
+    void ensureFasciaFont().then(() => {
+      if (cancelled) return
+      const next = nameLedPlateWidth(
+        measureFasciaTextWidth(label, fontSize, letterSpacing),
+        maxPlateW,
+      )
+      setPlateW((prev) => (Math.abs(prev - next) > 0.5 ? next : prev))
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [label, fontSize, maxPlateW])
+
+  const onSync = useCallback(
+    (troika: {
+      textRenderInfo?: { blockBounds?: [number, number, number, number] }
+    }) => {
+      const b = troika.textRenderInfo?.blockBounds
+      if (!b) return
+      const next = nameLedPlateWidth(b[2] - b[0], maxPlateW)
+      setPlateW((prev) => (Math.abs(prev - next) > 0.5 ? next : prev))
+    },
+    [maxPlateW],
+  )
+
+  return (
+    <group>
       <mesh
-        position={[corniceFaceX + aisle * 2.2, wall.height + corniceH / 2, 0]}
+        key={`led-plate-${plateW.toFixed(1)}`}
+        position={[
+          corniceFaceX + aisle * 2.2,
+          wallHeight + corniceH / 2,
+          0,
+        ]}
         castShadow
       >
         <boxGeometry args={[4, plateH, plateW]} />
@@ -241,24 +382,18 @@ function FranceFascia({
       <FaceText
         position={[
           corniceFaceX + aisle * 4.8,
-          wall.height + corniceH / 2,
+          wallHeight + corniceH / 2,
           0,
         ]}
         faceSign={aisle}
-        fontSize={Math.min(14, plateH * 0.55)}
+        fontSize={fontSize}
         color="#1a2740"
-        maxWidth={plateW - 8}
-        letterSpacing={0.04}
+        maxWidth={maxPlateW - NAME_PLATE.padX}
+        letterSpacing={letterSpacing}
+        onSync={onSync}
       >
-        {companyName.toUpperCase()}
+        {label}
       </FaceText>
-
-      <FasciaLights
-        y={corniceTop + fasciaH - 2}
-        fasciaLocalX={fasciaLocalX}
-        fasciaLen={fasciaLen}
-        aisle={aisle}
-      />
     </group>
   )
 }
