@@ -129,6 +129,15 @@ function findWall(stand: Stand, wallId: string) {
   return stand.walls.find((w) => w.id === wallId)
 }
 
+/** Épaisseur du mur adjacent au coin fermé (partie cachée). */
+function adjoiningThickness(stand: Stand, wall: NonNullable<ReturnType<typeof findWall>>): number {
+  if (!wall?.side) return 0
+  const others = stand.walls.filter((w) => w.id !== wall.id && w.side)
+  if (others.length === 0) return 0
+  // L / U : un seul joint typique — prendre l’épaisseur max des autres
+  return Math.max(...others.map((w) => w.thickness), 0)
+}
+
 /** Champs suivis par l’historique undo/redo. */
 export type EditorHistorySlice = Pick<
   EditorState,
@@ -174,7 +183,14 @@ export const useEditorStore = create<EditorState>()(
 
     setBfFootprint: (widthCm: number, depthCm: number) =>
       set((s) => {
-        s.stand = refitWallsToFootprint(s.stand, widthCm, depthCm, s.openCorner)
+        const preset = getShowPreset(s.selectedPresetId)
+        s.stand = refitWallsToFootprint(
+          s.stand,
+          widthCm,
+          depthCm,
+          s.openCorner,
+          preset,
+        )
         s.areaM2 = areaFromFootprint(widthCm, depthCm)
       }),
 
@@ -194,7 +210,7 @@ export const useEditorStore = create<EditorState>()(
         })
         s.stand = {
           ...next,
-          walls: transferZonesBySide(next.walls, prevWalls),
+          walls: transferZonesBySide(next.walls, prevWalls, preset),
         }
         s.selectedWallId = null
         s.selectedZone = null
@@ -205,7 +221,14 @@ export const useEditorStore = create<EditorState>()(
         if (!Number.isFinite(m2) || m2 < 1) return
         s.areaM2 = Math.round(m2 * 10) / 10
         const { widthCm, depthCm } = footprintFromAreaM2(s.areaM2)
-        s.stand = refitWallsToFootprint(s.stand, widthCm, depthCm, s.openCorner)
+        const preset = getShowPreset(s.selectedPresetId)
+        s.stand = refitWallsToFootprint(
+          s.stand,
+          widthCm,
+          depthCm,
+          s.openCorner,
+          preset,
+        )
       }),
 
     setCustomAreaM2: (m2) =>
@@ -216,17 +239,26 @@ export const useEditorStore = create<EditorState>()(
           widthCm: s.stand.widthAxis,
           depthCm: s.stand.depthAxis,
         })
-        s.stand = refitWallsToFootprint(s.stand, widthCm, depthCm, s.openCorner)
+        const preset = getShowPreset(s.selectedPresetId)
+        s.stand = refitWallsToFootprint(
+          s.stand,
+          widthCm,
+          depthCm,
+          s.openCorner,
+          preset,
+        )
       }),
 
     setFloorWidth: (cm) =>
       set((s) => {
         if (!Number.isFinite(cm) || cm < 50) return
+        const preset = getShowPreset(s.selectedPresetId)
         s.stand = refitWallsToFootprint(
           s.stand,
           cm,
           s.stand.depthAxis,
           s.openCorner,
+          preset,
         )
         s.areaM2 = areaFromFootprint(cm, s.stand.depthAxis)
       }),
@@ -234,11 +266,13 @@ export const useEditorStore = create<EditorState>()(
     setFloorDepth: (cm) =>
       set((s) => {
         if (!Number.isFinite(cm) || cm < 50) return
+        const preset = getShowPreset(s.selectedPresetId)
         s.stand = refitWallsToFootprint(
           s.stand,
           s.stand.widthAxis,
           cm,
           s.openCorner,
+          preset,
         )
         s.areaM2 = areaFromFootprint(s.stand.widthAxis, cm)
       }),
@@ -476,9 +510,6 @@ export const useEditorStore = create<EditorState>()(
 
     removeAsset: (id) => {
       const prev = get().assets[id]
-      if (prev?.displayUrl.startsWith('blob:')) {
-        URL.revokeObjectURL(prev.displayUrl)
-      }
       set((s) => {
         delete s.assets[id]
         for (const wall of s.stand.walls) {
@@ -487,7 +518,25 @@ export const useEditorStore = create<EditorState>()(
           }
         }
       })
-      void projectRepository.deleteAsset(id)
+      void projectRepository.deleteAsset(id).catch(() => {
+        /* IDB indisponible (tests / offline) */
+      })
+      // GC différé : laisse l’historique undo restaurer le blob URL
+      if (prev?.displayUrl.startsWith('blob:')) {
+        const url = prev.displayUrl
+        const schedule =
+          typeof globalThis.setTimeout === 'function'
+            ? globalThis.setTimeout.bind(globalThis)
+            : (fn: () => void, ms: number) => {
+                /* no-op fallback */
+                void ms
+                fn()
+              }
+        schedule(() => {
+          const stillLive = Boolean(useEditorStore.getState().assets[id])
+          if (!stillLive) URL.revokeObjectURL(url)
+        }, 60_000)
+      }
     },
 
     selectZone: (sel) =>
@@ -503,7 +552,11 @@ export const useEditorStore = create<EditorState>()(
       set((s) => {
         const wall = findWall(s.stand, wallId)
         if (!wall) return
-        const zone = createFullWallZone(wall)
+        const preset = getShowPreset(s.selectedPresetId)
+        const adjoining = adjoiningThickness(s.stand, wall)
+        const zone = createFullWallZone(wall, preset, {
+          adjoiningThickness: adjoining,
+        })
         wall.printZones.push(zone)
         s.selectedZone = { wallId, zoneId: zone.id }
         s.selectedWallId = wallId
@@ -513,7 +566,8 @@ export const useEditorStore = create<EditorState>()(
       set((s) => {
         const wall = findWall(s.stand, wallId)
         if (!wall) return
-        const zone = createRectZone(wall)
+        const preset = getShowPreset(s.selectedPresetId)
+        const zone = createRectZone(wall, undefined, preset)
         wall.printZones.push(zone)
         s.selectedZone = { wallId, zoneId: zone.id }
         s.selectedWallId = wallId
@@ -604,15 +658,22 @@ export const useEditorStore = create<EditorState>()(
           face.x < len * 0.85 &&
           face.y > w.height * 0.15 &&
           face.y < w.height * 0.85
+        const preset = getShowPreset(s.selectedPresetId)
         const zone = nearFull
-          ? createFullWallZone(w)
-          : createRectZone(w, {
-              x: face.x - 60,
-              y: face.y - 75,
-              width: 120,
-              height: 150,
-              label: 'Visuel',
+          ? createFullWallZone(w, preset, {
+              adjoiningThickness: adjoiningThickness(s.stand, w),
             })
+          : createRectZone(
+              w,
+              {
+                x: face.x - 60,
+                y: face.y - 75,
+                width: 120,
+                height: 150,
+                label: 'Visuel',
+              },
+              preset,
+            )
         zone.assetId = assetId
         w.printZones.push(zone)
         s.selectedZone = { wallId, zoneId: zone.id }
