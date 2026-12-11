@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { immer } from 'zustand/middleware/immer'
+import { temporal } from 'zundo'
 import {
   getShowPreset,
   vivAsia2027,
@@ -117,8 +118,26 @@ function findWall(stand: Stand, wallId: string) {
   return stand.walls.find((w) => w.id === wallId)
 }
 
+/** Champs suivis par l’historique undo/redo. */
+export type EditorHistorySlice = Pick<
+  EditorState,
+  | 'stand'
+  | 'assets'
+  | 'areaM2'
+  | 'openCorner'
+  | 'selectedPresetId'
+  | 'projectName'
+  | 'showUpperStructure'
+  | 'showBleedOverlay'
+>
+
+function clearHistory() {
+  useEditorStore.temporal.getState().clear()
+}
+
 export const useEditorStore = create<EditorState>()(
-  immer((set, get) => ({
+  temporal(
+    immer((set, get) => ({
     projectId: crypto.randomUUID(),
     projectName: 'Stand IDENA',
     projectCreatedAt: Date.now(),
@@ -314,7 +333,7 @@ export const useEditorStore = create<EditorState>()(
         s.persistenceStatus = status
       }),
 
-    hydrateFromSnapshot: (snapshot, assets) =>
+    hydrateFromSnapshot: (snapshot, assets) => {
       set((s) => {
         s.projectId = snapshot.id
         s.projectName = snapshot.name
@@ -331,9 +350,11 @@ export const useEditorStore = create<EditorState>()(
         s.selectedWallId = null
         s.selectedZone = null
         s.hoveredWallId = null
-      }),
+      })
+      clearHistory()
+    },
 
-    resetToNewProject: (id, createdAt) =>
+    resetToNewProject: (id, createdAt) => {
       set((s) => {
         s.projectId = id
         s.projectName = 'Stand IDENA'
@@ -351,7 +372,9 @@ export const useEditorStore = create<EditorState>()(
         s.showUpperStructure = true
         s.showBleedOverlay = false
         s.activeLibraryTab = 'structure'
-      }),
+      })
+      clearHistory()
+    },
 
     toggleGrid: () =>
       set((s) => {
@@ -530,4 +553,18 @@ export const useEditorStore = create<EditorState>()(
       })
     },
   })),
+    {
+      limit: 80,
+      partialize: (s): EditorHistorySlice => ({
+        stand: s.stand,
+        assets: s.assets,
+        areaM2: s.areaM2,
+        openCorner: s.openCorner,
+        selectedPresetId: s.selectedPresetId,
+        projectName: s.projectName,
+        showUpperStructure: s.showUpperStructure,
+        showBleedOverlay: s.showBleedOverlay,
+      }),
+    },
+  ),
 )

@@ -1,5 +1,6 @@
 import { Box, Cloud, Grid3x3, Redo2, Save, Undo2 } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
+import { useStore } from 'zustand'
 import { getShowPreset } from '@/presets'
 import { OPEN_CORNER_OPTIONS } from '@/lib/standGeometry'
 import { saveCurrentProject } from '@/lib/persistence'
@@ -19,6 +20,40 @@ export function Toolbar() {
   const preset = getShowPreset(selectedPresetId)
   const cornerLabel =
     OPEN_CORNER_OPTIONS.find((o) => o.id === openCorner)?.label ?? ''
+
+  const temporal = useStore(useEditorStore.temporal)
+  const canUndo = temporal.pastStates.length > 0
+  const canRedo = temporal.futureStates.length > 0
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const meta = e.metaKey || e.ctrlKey
+      if (!meta) return
+      const target = e.target as HTMLElement | null
+      const tag = target?.tagName
+      if (
+        tag === 'INPUT' ||
+        tag === 'TEXTAREA' ||
+        tag === 'SELECT' ||
+        target?.isContentEditable
+      ) {
+        return
+      }
+      const key = e.key.toLowerCase()
+      if (key === 'z' && !e.shiftKey) {
+        e.preventDefault()
+        useEditorStore.temporal.getState().undo()
+      } else if (key === 'z' && e.shiftKey) {
+        e.preventDefault()
+        useEditorStore.temporal.getState().redo()
+      } else if (key === 'y') {
+        e.preventDefault()
+        useEditorStore.temporal.getState().redo()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
 
   const statusLabel =
     persistenceStatus === 'saving'
@@ -66,10 +101,18 @@ export function Toolbar() {
           {cloudStorage ? <Cloud className="h-3 w-3" aria-hidden /> : null}
           {statusLabel}
         </span>
-        <ToolbarButton label="Annuler" disabled>
+        <ToolbarButton
+          label="Annuler (⌘Z)"
+          disabled={!canUndo}
+          onClick={() => temporal.undo()}
+        >
           <Undo2 className="h-4 w-4" />
         </ToolbarButton>
-        <ToolbarButton label="Rétablir" disabled>
+        <ToolbarButton
+          label="Rétablir (⌘⇧Z)"
+          disabled={!canRedo}
+          onClick={() => temporal.redo()}
+        >
           <Redo2 className="h-4 w-4" />
         </ToolbarButton>
         <div className="mx-1 h-5 w-px bg-[var(--border)]" />
