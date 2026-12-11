@@ -23,6 +23,7 @@ import {
   anchorForWall,
   createStudioStand,
   footprintFromAreaM2,
+  footprintFromCustomAreaM2,
   placeWallOnFootprint,
   rebuildForOpenCorner,
   refitWallsToFootprint,
@@ -60,6 +61,8 @@ type EditorState = {
   setLibraryTab: (tab: LibraryTab) => void
   setShowPreset: (id: string) => void
   setAreaM2: (m2: number) => void
+  /** Surface libre hors presets BF (conserve le ratio L×P). */
+  setCustomAreaM2: (m2: number) => void
   setBfFootprint: (widthCm: number, depthCm: number) => void
   setFloorWidth: (cm: number) => void
   setFloorDepth: (cm: number) => void
@@ -196,6 +199,17 @@ export const useEditorStore = create<EditorState>()(
         if (!Number.isFinite(m2) || m2 < 1) return
         s.areaM2 = Math.round(m2 * 10) / 10
         const { widthCm, depthCm } = footprintFromAreaM2(s.areaM2)
+        s.stand = refitWallsToFootprint(s.stand, widthCm, depthCm, s.openCorner)
+      }),
+
+    setCustomAreaM2: (m2) =>
+      set((s) => {
+        if (!Number.isFinite(m2) || m2 < 1) return
+        s.areaM2 = Math.round(m2 * 10) / 10
+        const { widthCm, depthCm } = footprintFromCustomAreaM2(s.areaM2, {
+          widthCm: s.stand.widthAxis,
+          depthCm: s.stand.depthAxis,
+        })
         s.stand = refitWallsToFootprint(s.stand, widthCm, depthCm, s.openCorner)
       }),
 

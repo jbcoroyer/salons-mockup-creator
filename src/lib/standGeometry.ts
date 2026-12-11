@@ -204,6 +204,28 @@ export function matchBfFootprint(
   )
 }
 
+/**
+ * Empreinte libre (hors presets BF) : conserve le ratio L/P courant,
+ * sinon carré √m² (ex. VIV Asia 16 m² → 400 × 400).
+ */
+export function footprintFromCustomAreaM2(
+  areaM2: number,
+  current?: { widthCm: number; depthCm: number },
+): { widthCm: number; depthCm: number } {
+  const target = Math.max(areaM2, 1)
+  const areaCm2 = target * 10_000
+  const w0 = current?.widthCm ?? 0
+  const d0 = current?.depthCm ?? 0
+  if (w0 >= 50 && d0 >= 50) {
+    const aspect = w0 / d0
+    const depthCm = Math.max(50, Math.round(Math.sqrt(areaCm2 / aspect)))
+    const widthCm = Math.max(50, Math.round(depthCm * aspect))
+    return { widthCm, depthCm }
+  }
+  const side = Math.max(50, Math.round(Math.sqrt(areaCm2)))
+  return { widthCm: side, depthCm: side }
+}
+
 export function areaFromFootprint(widthCm: number, depthCm: number): number {
   return Math.round(((widthCm * depthCm) / 10_000) * 10) / 10
 }
