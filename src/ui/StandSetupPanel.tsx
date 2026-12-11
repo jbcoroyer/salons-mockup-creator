@@ -1,5 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { showPresetList } from '@/presets'
+import { getShowPreset, showPresetList } from '@/presets'
+import {
+  cotesConfirmationMessage,
+  presetNeedsCotesConfirmation,
+} from '@/lib/presetCotes'
 import {
   BF_FOOTPRINTS,
   matchBfFootprint,
@@ -36,6 +40,8 @@ export function StandSetupPanel() {
   /** Mode perso explicite (même si L×P coïncide encore avec un preset BF). */
   const [forceCustom, setForceCustom] = useState(() => !matched)
   const isCustom = forceCustom || !matched
+  const preset = getShowPreset(selectedPresetId)
+  const cotesPending = preset ? presetNeedsCotesConfirmation(preset) : false
 
   const refreshProjects = () => {
     void listSavedProjects().then(setProjects)
@@ -110,10 +116,22 @@ export function StandSetupPanel() {
             {showPresetList.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}
+                {presetNeedsCotesConfirmation(p) ? ' (cotes à confirmer)' : ''}
               </option>
             ))}
           </select>
         </Field>
+
+        {cotesPending && preset ? (
+          <p
+            role="status"
+            className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-2 text-[11px] leading-relaxed text-amber-950"
+          >
+            {cotesConfirmationMessage(preset)} Les hauteurs / épaisseurs
+            restent des valeurs de travail tant que le guide BF n’est pas
+            figé.
+          </p>
+        ) : null}
 
         <Field label="Format sol">
           <select
