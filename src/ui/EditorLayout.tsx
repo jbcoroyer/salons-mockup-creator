@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { StandScene } from '@/scene/StandScene'
 import { sceneBridge } from '@/scene/CameraBridge'
 import { ASSET_DRAG_MIME } from '@/lib/assetDrag'
@@ -9,11 +9,36 @@ import { InspectorPanel } from './InspectorPanel'
 import { LibraryPanel } from './LibraryPanel'
 import { Toolbar } from './Toolbar'
 
+function isTypingTarget(target: EventTarget | null): boolean {
+  const el = target as HTMLElement | null
+  if (!el) return false
+  const tag = el.tagName
+  return (
+    tag === 'INPUT' ||
+    tag === 'TEXTAREA' ||
+    tag === 'SELECT' ||
+    el.isContentEditable
+  )
+}
+
 export function EditorLayout() {
   const ensureAsset = useEditorStore((s) => s.ensureAsset)
   const dropAssetOnWall = useEditorStore((s) => s.dropAssetOnWall)
   const [dragDepth, setDragDepth] = useState(0)
   const [dropHint, setDropHint] = useState<string | null>(null)
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Delete' && e.key !== 'Backspace') return
+      if (isTypingTarget(e.target)) return
+      const { selectedZone } = useEditorStore.getState()
+      if (!selectedZone) return
+      e.preventDefault()
+      useEditorStore.getState().removeSelectedZone()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
 
   const onDropFiles = useCallback(
     async (e: React.DragEvent) => {

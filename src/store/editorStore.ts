@@ -97,6 +97,7 @@ type EditorState = {
   addFullWallZone: (wallId: string) => void
   addRectZone: (wallId: string) => void
   removeSelectedZone: () => void
+  removeZone: (wallId: string, zoneId: string) => void
   updateSelectedZone: (patch: Partial<PrintZone>) => void
   assignAssetToZone: (wallId: string, zoneId: string, assetId: string) => void
   /** Pose un visuel sur un mur (zone sous le hit, ou mur entier). */
@@ -494,6 +495,19 @@ export const useEditorStore = create<EditorState>()(
         if (!wall) return
         wall.printZones = wall.printZones.filter((z) => z.id !== sel.zoneId)
         s.selectedZone = null
+      }),
+
+    removeZone: (wallId, zoneId) =>
+      set((s) => {
+        const wall = findWall(s.stand, wallId)
+        if (!wall) return
+        wall.printZones = wall.printZones.filter((z) => z.id !== zoneId)
+        if (
+          s.selectedZone?.wallId === wallId &&
+          s.selectedZone.zoneId === zoneId
+        ) {
+          s.selectedZone = null
+        }
       }),
 
     updateSelectedZone: (patch) =>

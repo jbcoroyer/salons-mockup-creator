@@ -229,6 +229,7 @@ function ZoneList({ wallId }: { wallId: string }) {
   const wall = useEditorStore((s) => s.stand.walls.find((w) => w.id === wallId))
   const selectedZone = useEditorStore((s) => s.selectedZone)
   const selectZone = useEditorStore((s) => s.selectZone)
+  const removeZone = useEditorStore((s) => s.removeZone)
   if (!wall || wall.printZones.length === 0) {
     return (
       <p className="text-xs text-[var(--text-muted)]">Pas encore de zone.</p>
@@ -240,21 +241,39 @@ function ZoneList({ wallId }: { wallId: string }) {
         const active =
           selectedZone?.wallId === wallId && selectedZone.zoneId === z.id
         return (
-          <li key={z.id}>
+          <li
+            key={z.id}
+            className={[
+              'flex items-center gap-1 rounded-lg',
+              active ? 'bg-[var(--accent-soft)]' : '',
+            ].join(' ')}
+          >
             <button
               type="button"
               onClick={() => selectZone({ wallId, zoneId: z.id })}
               className={[
-                'flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs transition-colors',
+                'flex min-w-0 flex-1 items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs transition-colors',
                 active
-                  ? 'bg-[var(--accent-soft)] text-[var(--accent-text)]'
+                  ? 'text-[var(--accent-text)]'
                   : 'hover:bg-[var(--bg-hover)]',
               ].join(' ')}
             >
-              <span className="font-medium">{z.label}</span>
-              <span className="font-mono text-[10px] text-[var(--text-muted)]">
+              <span className="truncate font-medium">{z.label}</span>
+              <span className="ml-2 shrink-0 font-mono text-[10px] text-[var(--text-muted)]">
                 {Math.round(z.width)}×{Math.round(z.height)}
               </span>
+            </button>
+            <button
+              type="button"
+              title="Supprimer la zone (Suppr)"
+              aria-label={`Supprimer ${z.label}`}
+              className="mr-1 shrink-0 rounded-md p-1.5 text-[var(--text-muted)] hover:bg-[var(--danger-soft)] hover:text-[var(--danger)]"
+              onClick={(e) => {
+                e.stopPropagation()
+                removeZone(wallId, z.id)
+              }}
+            >
+              <Trash2 className="h-3.5 w-3.5" />
             </button>
           </li>
         )
