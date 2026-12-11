@@ -15,6 +15,7 @@ import {
   createRectZone,
   findZoneAt,
   localHitToFaceCm,
+  transferZonesBySide,
 } from '@/lib/printZones'
 import {
   areaFromFootprint,
@@ -145,8 +146,9 @@ export const useEditorStore = create<EditorState>()(
       set((s) => {
         const preset = getShowPreset(id)
         if (!preset) return
+        const prevWalls = s.stand.walls
         s.selectedPresetId = id
-        s.stand = createStudioStand({
+        const next = createStudioStand({
           preset,
           widthCm: s.stand.widthAxis,
           depthCm: s.stand.depthAxis,
@@ -154,6 +156,10 @@ export const useEditorStore = create<EditorState>()(
           number: s.stand.number,
           companyName: s.stand.company.name,
         })
+        s.stand = {
+          ...next,
+          walls: transferZonesBySide(next.walls, prevWalls),
+        }
         s.selectedWallId = null
         s.selectedZone = null
       }),

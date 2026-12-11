@@ -57,6 +57,73 @@ export function createFullWallZone(wall: Wall): PrintZone {
   }
 }
 
+/**
+ * Reprojette les zones d’un mur vers de nouvelles dimensions face.
+ * « Mur entier » reste plein ; le reste est mis à l’échelle puis clampé.
+ */
+export function remapPrintZones(
+  zones: PrintZone[],
+  oldLen: number,
+  oldHeight: number,
+  newLen: number,
+  newHeight: number,
+): PrintZone[] {
+  if (zones.length === 0) return []
+  const safeOldLen = Math.max(oldLen, 1)
+  const safeOldH = Math.max(oldHeight, 1)
+  const sx = newLen / safeOldLen
+  const sy = newHeight / safeOldH
+
+  return zones.map((z) => {
+    const wasFull =
+      Math.abs(z.width - safeOldLen) < 1.5 &&
+      Math.abs(z.height - safeOldH) < 1.5 &&
+      z.x < 1.5 &&
+      z.y < 1.5
+
+    if (wasFull) {
+      return {
+        ...z,
+        x: 0,
+        y: 0,
+        width: Math.max(10, newLen),
+        height: Math.max(10, newHeight),
+      }
+    }
+
+    let width = Math.min(Math.max(z.width * sx, 5), newLen)
+    let height = Math.min(Math.max(z.height * sy, 5), newHeight)
+    let x = Math.min(Math.max(z.x * sx, 0), Math.max(0, newLen - width))
+    let y = Math.min(Math.max(z.y * sy, 0), Math.max(0, newHeight - height))
+    return { ...z, x, y, width, height }
+  })
+}
+
+/** Recopie / remap les zones depuis d’anciens murs (même `side`). */
+export function transferZonesBySide(
+  nextWalls: Wall[],
+  prevWalls: Wall[],
+): Wall[] {
+  const prevBySide = new Map(
+    prevWalls.filter((w) => w.side).map((w) => [w.side!, w]),
+  )
+  return nextWalls.map((wall) => {
+    if (!wall.side) return wall
+    const prev = prevBySide.get(wall.side)
+    if (!prev || prev.printZones.length === 0) return wall
+    return {
+      ...wall,
+      printZones: remapPrintZones(
+        prev.printZones,
+        wallLength(prev),
+        prev.height,
+        wallLength(wall),
+        wall.height,
+      ),
+    }
+  })
+}
+
 export function createRectZone(
   wall: Wall,
   partial?: Partial<Pick<PrintZone, 'x' | 'y' | 'width' | 'height' | 'label'>>,

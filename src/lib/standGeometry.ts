@@ -5,6 +5,7 @@ import type {
   Wall,
   WallMaterial,
 } from '@/presets'
+import { transferZonesBySide } from '@/lib/printZones'
 
 export const SIDE_LABELS: Record<OpenSide, string> = {
   front: 'Façade',
@@ -322,6 +323,7 @@ export function refitWallsToFootprint(
 ): Stand {
   const footprint = { widthCm, depthCm }
   const forceFullBack = corner === 'none'
+  const prevWalls = stand.walls
   const walls = stand.walls.map((wall) => {
     if (!wall.side) return wall
     const isSpan = wall.side === 'back' || wall.side === 'front'
@@ -346,7 +348,7 @@ export function refitWallsToFootprint(
     widthAxis: widthCm,
     depthAxis: depthCm,
     openSides: openSidesForCorner(corner),
-    walls,
+    walls: transferZonesBySide(walls, prevWalls),
   }
 }
 
@@ -356,6 +358,7 @@ export function rebuildForOpenCorner(
   preset: ShowPreset | undefined,
 ): Stand {
   const footprint = { widthCm: stand.widthAxis, depthCm: stand.depthAxis }
+  const prevWalls = stand.walls
   const prevBySide = new Map(
     stand.walls.filter((w) => w.side).map((w) => [w.side!, w]),
   )
@@ -389,7 +392,7 @@ export function rebuildForOpenCorner(
   return {
     ...stand,
     openSides: openSidesForCorner(corner),
-    walls,
+    walls: transferZonesBySide(walls, prevWalls),
   }
 }
 
