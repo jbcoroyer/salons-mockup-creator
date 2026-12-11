@@ -7,46 +7,53 @@ import {
 import type { ReactNode } from 'react'
 import { useEditorStore, type LibraryTab } from '@/store/editorStore'
 import { ElementsPanel } from './ElementsPanel'
+import { SidePane, SideRail, type RailItem } from './SideRail'
 import { StandSetupPanel } from './StandSetupPanel'
 import { VisualsPanel } from './VisualsPanel'
 
-const TABS: { id: LibraryTab; label: string; icon: typeof LayoutGrid }[] = [
+const TABS: RailItem[] = [
   { id: 'structure', label: 'Stand', icon: SquareStack },
   { id: 'visuals', label: 'Visuels', icon: Image },
   { id: 'elements', label: 'Objets', icon: LayoutGrid },
   { id: 'furniture', label: 'Mobilier', icon: Sofa },
 ]
 
+const META: Record<
+  LibraryTab,
+  { title: string; hint: string }
+> = {
+  structure: {
+    title: 'Stand',
+    hint: 'Projet, salon, format sol et ouverture',
+  },
+  visuals: {
+    title: 'Visuels',
+    hint: 'Importe puis glisse sur un mur ou une zone',
+  },
+  elements: {
+    title: 'Objets',
+    hint: 'Glisse cadres, caissons, écrans… sur un mur',
+  },
+  furniture: {
+    title: 'Mobilier',
+    hint: 'Tables, chaises, comptoirs — bientôt',
+  },
+}
+
 export function LibraryPanel() {
   const activeLibraryTab = useEditorStore((s) => s.activeLibraryTab)
   const setLibraryTab = useEditorStore((s) => s.setLibraryTab)
+  const meta = META[activeLibraryTab]
 
   return (
-    <aside className="flex w-72 shrink-0 flex-col border-r border-[var(--border)] bg-[var(--bg-panel)]">
-      <div className="grid grid-cols-4 border-b border-[var(--border)]">
-        {TABS.map(({ id, label, icon: Icon }) => {
-          const active = activeLibraryTab === id
-          return (
-            <button
-              key={id}
-              type="button"
-              title={label}
-              onClick={() => setLibraryTab(id)}
-              className={[
-                'flex flex-col items-center gap-1 px-1 py-3 text-[10px] transition-colors',
-                active
-                  ? 'bg-[var(--bg-panel-elevated)] text-[var(--accent-text)] shadow-[var(--shadow-soft)]'
-                  : 'text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text)]',
-              ].join(' ')}
-            >
-              <Icon className="h-4 w-4" aria-hidden />
-              <span>{label}</span>
-            </button>
-          )
-        })}
-      </div>
-
-      <div className="flex flex-1 flex-col gap-3 overflow-auto p-4">
+    <aside className="flex h-full min-h-0 w-[17.5rem] shrink-0 overflow-hidden border-r border-[var(--border)] bg-[var(--bg-panel)]">
+      <SideRail
+        items={TABS}
+        activeId={activeLibraryTab}
+        onSelect={(id) => setLibraryTab(id as LibraryTab)}
+        edge="right"
+      />
+      <SidePane title={meta.title} hint={meta.hint}>
         {activeLibraryTab === 'structure' ? (
           <StandSetupPanel />
         ) : activeLibraryTab === 'visuals' ? (
@@ -54,9 +61,13 @@ export function LibraryPanel() {
         ) : activeLibraryTab === 'elements' ? (
           <ElementsPanel />
         ) : (
-          <Placeholder>Bientôt : tables, chaises, comptoirs…</Placeholder>
+          <Placeholder>
+            Mobilier en préparation
+            <br />
+            <span className="text-[11px]">Tables, chaises, comptoirs…</span>
+          </Placeholder>
         )}
-      </div>
+      </SidePane>
     </aside>
   )
 }
