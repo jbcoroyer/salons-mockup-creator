@@ -1,4 +1,5 @@
 export { StandScene } from './StandScene'
+export { StudioEnvironment, STUDIO_HDRI } from './StudioEnvironment'
 export { Ground } from './Ground'
 export { SceneGrid } from './Grid'
 export { StandModel } from './StandModel'

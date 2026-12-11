@@ -394,6 +394,7 @@ export function createStudioStand(params: {
     depthAxis: footprint.depthCm,
     openSides: openSidesForCorner(corner),
     walls,
+    placedItems: [],
     company: { name: params.companyName ?? 'Studio' },
   }
 }
@@ -428,12 +429,17 @@ export function refitWallsToFootprint(
       { forceFullSpan: isSpan },
     )
   })
+  const nextWalls = transferZonesBySide(walls, prevWalls, preset)
+  const wallIds = new Set(nextWalls.map((w) => w.id))
   return {
     ...stand,
     widthAxis: widthCm,
     depthAxis: depthCm,
     openSides: openSidesForCorner(corner),
-    walls: transferZonesBySide(walls, prevWalls, preset),
+    walls: nextWalls,
+    placedItems: (stand.placedItems ?? []).filter((it) =>
+      wallIds.has(it.attachedToWallId),
+    ),
   }
 }
 
@@ -469,10 +475,15 @@ export function rebuildForOpenCorner(
     )
   })
 
+  const nextWalls = transferZonesBySide(walls, prevWalls, preset)
+  const wallIds = new Set(nextWalls.map((w) => w.id))
   return {
     ...stand,
     openSides: openSidesForCorner(corner),
-    walls: transferZonesBySide(walls, prevWalls, preset),
+    walls: nextWalls,
+    placedItems: (stand.placedItems ?? []).filter((it) =>
+      wallIds.has(it.attachedToWallId),
+    ),
   }
 }
 

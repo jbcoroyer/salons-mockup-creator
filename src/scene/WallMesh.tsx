@@ -8,25 +8,30 @@ import { registerWallMesh } from '@/lib/wallHitRegistry'
 import { wallLength, wallRotationY } from '@/lib/printZones'
 import { useEditorStore } from '@/store/editorStore'
 import { PrintZoneMesh } from './PrintZoneMesh'
+import { WallPlacedItems } from './PlacedItemMesh'
+import { useWallPbrMaps } from './pbrTextures'
 
 type WallMeshProps = {
   wall: Wall
 }
 
-/** Mur cliquable — hover + sélection + zones d’impression. */
+/** Mur cliquable — PBR + zones + objets accrochés. */
 export function WallMesh({ wall }: WallMeshProps) {
   const selectedWallId = useEditorStore((s) => s.selectedWallId)
   const selectedZone = useEditorStore((s) => s.selectedZone)
+  const selectedItemId = useEditorStore((s) => s.selectedItemId)
   const selectWall = useEditorStore((s) => s.selectWall)
   const setHoveredWall = useEditorStore((s) => s.setHoveredWall)
   const [localHover, setLocalHover] = useState(false)
   const meshRef = useRef<Mesh>(null)
 
-  const selected = selectedWallId === wall.id && !selectedZone
+  const selected =
+    selectedWallId === wall.id && !selectedZone && !selectedItemId
   const highlighted = selected || localHover
   useCursor(localHover)
 
   const length = wallLength(wall)
+  const maps = useWallPbrMaps(Math.max(length, 1), wall.height)
   useEffect(() => {
     registerWallMesh(wall.id, meshRef.current)
     return () => registerWallMesh(wall.id, null)
@@ -40,11 +45,12 @@ export function WallMesh({ wall }: WallMeshProps) {
   const midZ = (z0 + z1) / 2
   const rotationY = wallRotationY(wall)
   const base = wallMaterialColor(wall.material as WallMaterial)
-  const color = selected ? '#c4a484' : localHover ? '#e2d4c2' : base
+  const color = selected ? '#d4b89a' : localHover ? '#e8dccf' : base
 
   const onPointerDown = (e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation()
     selectWall(wall.id)
+    useEditorStore.getState().selectItem(null)
   }
 
   return (
@@ -66,17 +72,23 @@ export function WallMesh({ wall }: WallMeshProps) {
       >
         <boxGeometry args={[wall.thickness, wall.height, length]} />
         <meshStandardMaterial
+          map={maps.map}
+          roughnessMap={maps.roughnessMap}
+          normalMap={maps.normalMap}
+          normalScale={maps.normalScale}
           color={color}
-          roughness={0.82}
-          metalness={0.02}
-          emissive={highlighted ? '#8b5e3c' : '#000000'}
-          emissiveIntensity={selected ? 0.12 : localHover ? 0.06 : 0}
+          roughness={0.78}
+          metalness={0.03}
+          envMapIntensity={0.55}
+          emissive={highlighted ? '#6b5340' : '#000000'}
+          emissiveIntensity={selected ? 0.08 : localHover ? 0.04 : 0}
         />
       </mesh>
 
       {wall.printZones.map((zone) => (
         <PrintZoneMesh key={zone.id} wall={wall} zone={zone} />
       ))}
+      <WallPlacedItems wall={wall} />
     </group>
   )
 }
