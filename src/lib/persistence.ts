@@ -1,0 +1,175 @@
+import type { VisualAsset } from '@/lib/assets'
+import type { ProjectMeta, ProjectSnapshot } from '@/lib/projectTypes'
+import { projectRepository } from '@/lib/projectRepository'
+import { localKv, storage } from '@/lib/storage'
+import { STORAGE_KEYS } from '@/lib/projectTypes'
+import { useEditorStore } from '@/store/editorStore'
+import type { OpenCorner } from '@/lib/standGeometry'
+
+const AUTOSAVE_MS = 800
+
+let saveTimer: ReturnType<typeof setTimeout> | null = null
+let hydrated = false
+let saving = false
+
+export type PersistenceStatus = 'idle' | 'saving' | 'saved' | 'error' | 'loading'
+
+function newProjectId(): string {
+  return crypto.randomUUID()
+}
+
+export function buildSnapshotFromStore(): ProjectSnapshot {
+  const s = useEditorStore.getState()
+  const now = Date.now()
+  return {
+    id: s.projectId,
+    name: s.projectName,
+    updatedAt: now,
+    createdAt: s.projectCreatedAt,
+    selectedPresetId: s.selectedPresetId,
+    areaM2: s.areaM2,
+    openCorner: s.openCorner,
+    stand: structuredClone(s.stand),
+    assetIds: Object.keys(s.assets),
+    showGrid: s.showGrid,
+    showAxes: s.showAxes,
+    showUpperStructure: s.showUpperStructure,
+    showBleedOverlay: s.showBleedOverlay,
+  }
+}
+
+export async function saveCurrentProject(): Promise<void> {
+  if (!hydrated) return
+  const snap = buildSnapshotFromStore()
+  const assets = useEditorStore.getState().assets
+  useEditorStore.getState().setPersistenceStatus('saving')
+  saving = true
+  try {
+    // Active id en cache local avant upload assets (chemin Storage)
+    await localKv.set(STORAGE_KEYS.activeProjectId, snap.id)
+    await projectRepository.saveProject(snap, assets)
+    useEditorStore.getState().setPersistenceStatus('saved')
+  } catch (err) {
+    console.warn('[persistence] save failed', err)
+    useEditorStore.getState().setPersistenceStatus('error')
+  } finally {
+    saving = false
+  }
+}
+
+export function scheduleAutosave(): void {
+  if (!hydrated) return
+  if (saveTimer) clearTimeout(saveTimer)
+  saveTimer = setTimeout(() => {
+    void saveCurrentProject()
+  }, AUTOSAVE_MS)
+}
+
+export async function listSavedProjects(): Promise<ProjectMeta[]> {
+  return projectRepository.listProjects()
+}
+
+export async function loadProjectIntoStore(id: string): Promise<boolean> {
+  useEditorStore.getState().setPersistenceStatus('loading')
+  const loaded = await projectRepository.loadProject(id)
+  if (!loaded) {
+    useEditorStore.getState().setPersistenceStatus('error')
+    return false
+  }
+  useEditorStore.getState().hydrateFromSnapshot(loaded.snapshot, loaded.assets)
+  await localKv.set(STORAGE_KEYS.activeProjectId, id)
+  useEditorStore.getState().setPersistenceStatus('saved')
+  return true
+}
+
+export async function createNewProject(): Promise<void> {
+  const id = newProjectId()
+  const now = Date.now()
+  useEditorStore.getState().resetToNewProject(id, now)
+  await saveCurrentProject()
+}
+
+/**
+ * Au démarrage : restaure le projet actif (IDB puis cloud), sinon crée un projet.
+ */
+export async function hydrateEditor(): Promise<void> {
+  useEditorStore.getState().setPersistenceStatus('loading')
+  try {
+    // Merge index cloud → local si hybrid
+    try {
+      const remoteIndex = await storage.get<string[]>(STORAGE_KEYS.projectIndex)
+      if (remoteIndex?.length) {
+        const localIndex =
+          (await localKv.get<string[]>(STORAGE_KEYS.projectIndex)) ?? []
+        const merged = [...new Set([...localIndex, ...remoteIndex])]
+        await localKv.set(STORAGE_KEYS.projectIndex, merged)
+      }
+    } catch {
+      /* offline */
+    }
+
+    const activeId =
+      (await localKv.get<string>(STORAGE_KEYS.activeProjectId)) ??
+      (await projectRepository.getActiveProjectId())
+
+    if (activeId) {
+      const ok = await loadProjectIntoStore(activeId)
+      if (ok) {
+        hydrated = true
+        return
+      }
+    }
+
+    const projects = await projectRepository.listProjects()
+    if (projects[0]) {
+      const ok = await loadProjectIntoStore(projects[0].id)
+      if (ok) {
+        hydrated = true
+        return
+      }
+    }
+
+    // Premier lancement
+    const id = newProjectId()
+    const now = Date.now()
+    useEditorStore.getState().resetToNewProject(id, now)
+    hydrated = true
+    await saveCurrentProject()
+  } catch (err) {
+    console.warn('[persistence] hydrate failed, session volatile', err)
+    const id = newProjectId()
+    useEditorStore.getState().resetToNewProject(id, Date.now())
+    hydrated = true
+    useEditorStore.getState().setPersistenceStatus('error')
+  }
+}
+
+export function startPersistence(): () => void {
+  const unsub = useEditorStore.subscribe((state, prev) => {
+    if (!hydrated || saving) return
+    // Ignore pure UI selection / hover / status
+    if (
+      state.stand === prev.stand &&
+      state.assets === prev.assets &&
+      state.areaM2 === prev.areaM2 &&
+      state.openCorner === prev.openCorner &&
+      state.selectedPresetId === prev.selectedPresetId &&
+      state.projectName === prev.projectName &&
+      state.showGrid === prev.showGrid &&
+      state.showAxes === prev.showAxes &&
+      state.showUpperStructure === prev.showUpperStructure &&
+      state.showBleedOverlay === prev.showBleedOverlay
+    ) {
+      return
+    }
+    useEditorStore.getState().setPersistenceStatus('idle')
+    scheduleAutosave()
+  })
+
+  return () => {
+    unsub()
+    if (saveTimer) clearTimeout(saveTimer)
+  }
+}
+
+export type { VisualAsset, OpenCorner }

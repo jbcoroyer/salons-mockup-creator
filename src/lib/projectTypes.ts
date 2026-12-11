@@ -1,0 +1,53 @@
+import type { OpenCorner } from '@/lib/standGeometry'
+import type { Stand } from '@/presets'
+
+/** Métadonnée légère pour la liste projets. */
+export type ProjectMeta = {
+  id: string
+  name: string
+  updatedAt: number
+  createdAt: number
+  presetId: string
+  areaM2: number
+}
+
+/** Snapshot éditeur sérialisable (sans blobs). */
+export type ProjectSnapshot = {
+  id: string
+  name: string
+  updatedAt: number
+  createdAt: number
+  selectedPresetId: string
+  areaM2: number
+  openCorner: OpenCorner
+  stand: Stand
+  assetIds: string[]
+  showGrid: boolean
+  showAxes: boolean
+  showUpperStructure: boolean
+  showBleedOverlay: boolean
+}
+
+/** Métadonnée asset (preview blob stocké à part). */
+export type StoredAssetMeta = {
+  id: string
+  name: string
+  mime: string
+  sourceKey: string
+  originalWidth: number
+  originalHeight: number
+  displayWidth: number
+  displayHeight: number
+  createdAt: number
+  /** MIME du blob preview (jpeg/png/webp). */
+  previewMime: string
+}
+
+export const STORAGE_KEYS = {
+  projectIndex: 'project:index',
+  activeProjectId: 'project:activeId',
+  projectMeta: (id: string) => `project:${id}:meta`,
+  projectData: (id: string) => `project:${id}:data`,
+  assetMeta: (id: string) => `asset:${id}:meta`,
+  assetPreview: (id: string) => `asset:${id}:preview`,
+} as const

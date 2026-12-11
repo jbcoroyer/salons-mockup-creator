@@ -1,0 +1,123 @@
+import { z } from 'zod'
+
+/** Tailles de stand courantes Business France (m²). */
+export const StandSizeSchema = z.union([
+  z.literal(9),
+  z.literal(18),
+  z.literal(27),
+  z.literal(36),
+  z.literal(54),
+  z.literal(72),
+])
+export type StandSize = z.infer<typeof StandSizeSchema>
+
+export const KitItemSchema = z.object({
+  catalogId: z.string(),
+  quantity: z.number().int().positive(),
+  note: z.string().optional(),
+})
+export type KitItem = z.infer<typeof KitItemSchema>
+
+export const WallSpecSchema = z.object({
+  height: z.number().positive().optional(),
+  thickness: z.number().positive().optional(),
+  plinth: z.number().nonnegative().optional(),
+  /** Longueur typique de la cloison de séparation (cm), si connue. */
+  length: z.number().positive().optional(),
+  setbackFromAisle: z.number().nonnegative().optional(),
+  /** Tête de cloison (cm), si connue (ex. VIV MEA). */
+  endCapLength: z.number().positive().optional(),
+  frameColor: z.string().optional(),
+})
+export type WallSpec = z.infer<typeof WallSpecSchema>
+
+export const SuperstructureSchema = z.object({
+  cornice: z.number().nonnegative().optional(),
+  gapToWall: z.number().nonnegative().optional(),
+  lightboxHeight: z.number().nonnegative().optional(),
+  branding: z.enum(['France', 'ChooseFrance', 'none']).optional(),
+})
+export type Superstructure = z.infer<typeof SuperstructureSchema>
+
+export const WallMaterialSchema = z.enum([
+  'whiteMelamine',
+  'whiteMDF',
+  'lightWood',
+  'rigidPanel',
+])
+export type WallMaterial = z.infer<typeof WallMaterialSchema>
+
+/**
+ * Règles d'un salon Pavillon France (JSON dans /presets).
+ * Les champs non documentés pour un salon donné restent optionnels.
+ */
+export const ShowPresetSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  city: z.string().min(1),
+  year: z.number().int(),
+  backWall: WallSpecSchema,
+  sideWall: WallSpecSchema,
+  maxPrintHeight: z.number().positive().optional(),
+  bleedCm: z.number().nonnegative().default(5),
+  /** Hauteur du pavillon (partie haute), si connue. */
+  pavilionHeight: z.number().positive().optional(),
+  superstructure: SuperstructureSchema.optional(),
+  carpetColor: z.string().optional(),
+  wallMaterial: WallMaterialSchema.optional(),
+  includedKit: z.record(z.string(), z.array(KitItemSchema)).default({}),
+  forbiddenItems: z.array(z.string()).default([]),
+  printNaming: z
+    .string()
+    .default('{COMPANY}_{STAND}_{EMPLACEMENT}_L{W}XHT{H}CM'),
+})
+export type ShowPreset = z.infer<typeof ShowPresetSchema>
+
+export const OpenSideSchema = z.enum(['front', 'left', 'right', 'back'])
+export type OpenSide = z.infer<typeof OpenSideSchema>
+
+/** Typologie d’implantation du stand. */
+export const StandTypeSchema = z.enum(['line', 'corner', 'peninsula', 'island'])
+export type StandType = z.infer<typeof StandTypeSchema>
+
+export const PrintZoneSchema = z.object({
+  id: z.string(),
+  face: z.enum(['front', 'back']),
+  x: z.number(),
+  y: z.number(),
+  width: z.number().positive(),
+  height: z.number().positive(),
+  label: z.string(),
+  assetId: z.string().optional(),
+  fit: z.enum(['cover', 'contain', 'stretch']).default('cover'),
+  offset: z.tuple([z.number(), z.number()]).default([0, 0]),
+  scale: z.number().positive().default(1),
+})
+export type PrintZone = z.infer<typeof PrintZoneSchema>
+
+export const WallSchema = z.object({
+  id: z.string(),
+  kind: z.enum(['back', 'side', 'storage', 'totem']),
+  side: OpenSideSchema.optional(),
+  start: z.tuple([z.number(), z.number()]),
+  end: z.tuple([z.number(), z.number()]),
+  height: z.number().positive(),
+  thickness: z.number().positive(),
+  material: z.string(),
+  printZones: z.array(PrintZoneSchema).default([]),
+})
+export type Wall = z.infer<typeof WallSchema>
+
+export const StandSchema = z.object({
+  number: z.string(),
+  widthAxis: z.number().positive(),
+  depthAxis: z.number().positive(),
+  openSides: z.array(OpenSideSchema),
+  walls: z.array(WallSchema),
+  company: z.object({
+    name: z.string(),
+    localName: z.string().optional(),
+    logoAssetId: z.string().optional(),
+  }),
+})
+export type Stand = z.infer<typeof StandSchema>

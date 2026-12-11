@@ -1,0 +1,29 @@
+{
+  "id": "viv-asia-2027",
+  "name": "VIV Asia 2027",
+  "city": "Bangkok",
+  "year": 2027,
+  "backWall": {
+    "height": 250,
+    "thickness": 8
+  },
+  "sideWall": {
+    "height": 250,
+    "thickness": 8,
+    "length": 294,
+    "setbackFromAisle": 98
+  },
+  "maxPrintHeight": 250,
+  "bleedCm": 5,
+  "superstructure": {
+    "branding": "France",
+    "cornice": 30,
+    "lightboxHeight": 100,
+    "gapToWall": 20
+  },
+  "carpetColor": "#8a8f98",
+  "wallMaterial": "rigidPanel",
+  "includedKit": {},
+  "forbiddenItems": ["rollup", "flag", "umbrella", "balloon"],
+  "printNaming": "{COMPANY}_{STAND}_{EMPLACEMENT}_L{W}XHT{H}CM"
+}

@@ -1,0 +1,484 @@
+import { Text } from '@react-three/drei'
+import { getShowPreset, type OpenSide, type Wall } from '@/presets'
+import { useEditorStore } from '@/store/editorStore'
+
+/**
+ * Partie haute d’après guide VIV Asia 2027 § signalétique :
+ * - caissons « France » H 100 cm
+ * - corniche filante H 30 cm + dalle LED nom 120×25
+ * - écart 20 cm mur / structure
+ * - tubes / bandes BBR verticales (proportions drapeau)
+ * - logo 50×50 sur cloison de séparation
+ */
+
+const CORNICE_H = 30
+const FASCIA_H = 100
+const GAP_TO_WALL = 20
+const NAME_PLATE = { w: 120, h: 25 }
+const LOGO = 50
+
+/** Bleu / blanc / rouge officiels (approx. guide). */
+const BBR = ['#0055a4', '#ffffff', '#ef4135'] as const
+
+export function Superstructure() {
+  const stand = useEditorStore((s) => s.stand)
+  const presetId = useEditorStore((s) => s.selectedPresetId)
+  const showUpper = useEditorStore((s) => s.showUpperStructure)
+  const preset = getShowPreset(presetId)
+
+  if (!showUpper || !preset) return null
+
+  const branding = preset.superstructure?.branding ?? 'France'
+  if (branding === 'none') return null
+
+  const corniceH = preset.superstructure?.cornice ?? CORNICE_H
+  const fasciaH = preset.superstructure?.lightboxHeight ?? FASCIA_H
+  const gap = preset.superstructure?.gapToWall ?? GAP_TO_WALL
+  const choose = branding === 'ChooseFrance'
+
+  const backWall = stand.walls.find((w) => w.side === 'back')
+  const sideWalls = stand.walls.filter(
+    (w) => w.side === 'left' || w.side === 'right',
+  )
+
+  return (
+    <group>
+      {stand.walls.map((wall) => (
+        <WallCornice
+          key={`c-${wall.id}`}
+          wall={wall}
+          height={corniceH}
+          aisleGap={wall.side === 'back' ? gap : 0}
+        />
+      ))}
+
+      {backWall ? (
+        <FranceFascia
+          wall={backWall}
+          corniceH={corniceH}
+          fasciaH={fasciaH}
+          gap={gap}
+          choose={choose}
+          companyName={stand.company.name}
+        />
+      ) : null}
+
+      {sideWalls.map((wall) => (
+        <SeparationLogo key={`logo-${wall.id}`} wall={wall} />
+      ))}
+    </group>
+  )
+}
+
+function wallPose(wall: Wall) {
+  const [x0, z0] = wall.start
+  const [x1, z1] = wall.end
+  const dx = x1 - x0
+  const dz = z1 - z0
+  return {
+    length: Math.hypot(dx, dz),
+    midX: (x0 + x1) / 2,
+    midZ: (z0 + z1) / 2,
+    rotationY: Math.atan2(dx, dz),
+  }
+}
+
+function aisleLocalSign(side: OpenSide | undefined): number {
+  if (side === 'back' || side === 'left') return 1
+  return -1
+}
+
+/**
+ * Texte 3D lisible depuis l’intérieur / allée ouverte.
+ * faceSign +1 = panneau sur +X local (fond / gauche) : on regarde vers +X,
+ * donc rotation -π/2 + scaleX -1 pour éviter le miroir horizontal.
+ */
+function FaceText({
+  children,
+  position,
+  faceSign,
+  fontSize,
+  color,
+  maxWidth,
+  letterSpacing = 0,
+  fontWeight = 'bold',
+}: {
+  children: string
+  position: [number, number, number]
+  faceSign: number
+  fontSize: number
+  color: string
+  maxWidth?: number
+  letterSpacing?: number
+  fontWeight?: number | string
+}) {
+  // Regarder vers ±X : l’axe de lecture de Troika part à l’envers → scaleX -1
+  const yaw = faceSign > 0 ? -Math.PI / 2 : Math.PI / 2
+  return (
+    <Text
+      position={position}
+      rotation={[0, yaw, 0]}
+      scale={[-1, 1, 1]}
+      fontSize={fontSize}
+      color={color}
+      anchorX="center"
+      anchorY="middle"
+      maxWidth={maxWidth}
+      letterSpacing={letterSpacing}
+      fontWeight={fontWeight}
+      whiteSpace="nowrap"
+      overflowWrap="normal"
+      depthOffset={-2}
+      outlineWidth={0}
+    >
+      {children}
+    </Text>
+  )
+}
+
+function WallCornice({
+  wall,
+  height,
+  aisleGap = 0,
+}: {
+  wall: Wall
+  height: number
+  aisleGap?: number
+}) {
+  const { length, midX, midZ, rotationY } = wallPose(wall)
+  if (length < 1) return null
+  const aisle = aisleLocalSign(wall.side)
+  const depth = wall.thickness + (aisleGap > 0 ? aisleGap + 4 : 0)
+  const localX =
+    aisleGap > 0 ? aisle * (wall.thickness / 2 + aisleGap / 2) : 0
+  return (
+    <group position={[midX, 0, midZ]} rotation={[0, rotationY, 0]}>
+      <mesh position={[localX, wall.height + height / 2, 0]} castShadow>
+        <boxGeometry args={[depth, height, length]} />
+        <meshStandardMaterial color="#d7c4a6" roughness={0.7} metalness={0.02} />
+      </mesh>
+    </group>
+  )
+}
+
+function FranceFascia({
+  wall,
+  corniceH,
+  fasciaH,
+  gap,
+  choose,
+  companyName,
+}: {
+  wall: Wall
+  corniceH: number
+  fasciaH: number
+  gap: number
+  choose: boolean
+  companyName: string
+}) {
+  const { length, midX, midZ, rotationY } = wallPose(wall)
+  if (length < 1) return null
+
+  const aisle = aisleLocalSign(wall.side)
+  const fasciaDepth = 16
+  const fasciaLocalX =
+    aisle * (wall.thickness / 2 + gap + fasciaDepth / 2)
+
+  const corniceTop = wall.height + corniceH
+  const fasciaY = corniceTop + fasciaH / 2
+  const fasciaLen = Math.max(length - 8, 100)
+
+  const faceLocalX = fasciaLocalX + aisle * (fasciaDepth / 2 + 0.35)
+  const corniceFaceX = aisle * (wall.thickness + gap + 2)
+
+  const plateH = Math.min(NAME_PLATE.h, corniceH - 4)
+  const plateW = Math.min(NAME_PLATE.w, fasciaLen * 0.5)
+
+  return (
+    <group position={[midX, 0, midZ]} rotation={[0, rotationY, 0]}>
+      <mesh position={[fasciaLocalX, fasciaY, 0]} castShadow>
+        <boxGeometry args={[fasciaDepth, fasciaH, fasciaLen]} />
+        <meshStandardMaterial
+          color="#f8f6f2"
+          emissive="#fff8ee"
+          emissiveIntensity={0.22}
+          roughness={0.42}
+        />
+      </mesh>
+
+      <TricolorStrip
+        fasciaLen={fasciaLen}
+        fasciaH={fasciaH}
+        y={fasciaY}
+        faceX={faceLocalX}
+      />
+
+      <LetterPlate
+        choose={choose}
+        y={fasciaY}
+        faceX={faceLocalX}
+        faceSign={aisle}
+        maxWidth={fasciaLen * 0.5}
+      />
+
+      {/* Dalle LED nom exposant 120×25 */}
+      <mesh
+        position={[corniceFaceX + aisle * 2.2, wall.height + corniceH / 2, 0]}
+        castShadow
+      >
+        <boxGeometry args={[4, plateH, plateW]} />
+        <meshStandardMaterial
+          color="#e8eef8"
+          emissive="#cfd9ec"
+          emissiveIntensity={0.55}
+          roughness={0.28}
+        />
+      </mesh>
+      <FaceText
+        position={[
+          corniceFaceX + aisle * 4.8,
+          wall.height + corniceH / 2,
+          0,
+        ]}
+        faceSign={aisle}
+        fontSize={Math.min(14, plateH * 0.55)}
+        color="#1a2740"
+        maxWidth={plateW - 8}
+        letterSpacing={0.04}
+      >
+        {companyName.toUpperCase()}
+      </FaceText>
+
+      <FasciaLights
+        y={corniceTop + fasciaH - 2}
+        fasciaLocalX={fasciaLocalX}
+        fasciaLen={fasciaLen}
+        aisle={aisle}
+      />
+    </group>
+  )
+}
+
+/**
+ * Bandes BBR verticales aux extrémités du caisson.
+ * Proportions type drapeau (~2:3 hauteur:largeur), 3 bandes d’égale largeur.
+ */
+function TricolorStrip({
+  fasciaLen,
+  fasciaH,
+  y,
+  faceX,
+}: {
+  fasciaLen: number
+  fasciaH: number
+  y: number
+  faceX: number
+}) {
+  // Drapeau ~ 2:3 → hauteur = 1.5 × largeur ; largeur ≈ 36 cm (3×12)
+  const flagW = 36
+  const flagH = Math.min(fasciaH * 0.58, flagW * 1.5)
+  const stripeW = flagW / 3
+  const depth = 2
+  const leftZ = -fasciaLen / 2 + flagW / 2 + 14
+  const rightZ = fasciaLen / 2 - flagW / 2 - 14
+
+  // Depuis l’intérieur (regard vers +X local) : gauche écran = +Z → BWR
+  return (
+    <group>
+      {[leftZ, rightZ].map((z0) => (
+        <group key={z0} position={[faceX, y, z0]}>
+          {BBR.map((color, i) => (
+            <mesh
+              key={color}
+              position={[0, 0, flagW / 2 - stripeW * (i + 0.5)]}
+            >
+              <boxGeometry args={[depth, flagH, stripeW - 0.4]} />
+              <meshStandardMaterial
+                color={color}
+                emissive={color}
+                emissiveIntensity={color === '#ffffff' ? 0.15 : 0.45}
+                roughness={0.3}
+              />
+            </mesh>
+          ))}
+        </group>
+      ))}
+    </group>
+  )
+}
+
+/** Marque France / Choose France + mini drapeau vertical (guide). */
+function LetterPlate({
+  choose,
+  y,
+  faceX,
+  faceSign,
+  maxWidth,
+}: {
+  choose: boolean
+  y: number
+  faceX: number
+  faceSign: number
+  maxWidth: number
+}) {
+  const fontSize = choose ? 15 : 24
+  const plateW = Math.min(maxWidth, choose ? 240 : 150)
+  const plateH = 44
+  // Mini drapeau vertical à droite du mot (regard intérieur : droite = -Z)
+  const flagW = 15
+  const flagH = 11
+  const stripeW = flagW / 3
+  const textZ = flagW * 0.35
+
+  return (
+    <group position={[faceX, y, 0]}>
+      <mesh>
+        <boxGeometry args={[1.5, plateH, plateW]} />
+        <meshStandardMaterial
+          color="#ffffff"
+          emissive="#fff8f0"
+          emissiveIntensity={0.15}
+          roughness={0.35}
+        />
+      </mesh>
+
+      {choose ? (
+        <FaceText
+          position={[1.4, 0, textZ]}
+          faceSign={faceSign}
+          fontSize={fontSize}
+          color="#002654"
+          maxWidth={plateW - flagW - 14}
+          letterSpacing={0.02}
+        >
+          CHOOSE FRANCE
+        </FaceText>
+      ) : (
+        <group position={[0, 0, textZ]}>
+          {/* Regard intérieur (+X) : gauche=+Z → Fran puis ce */}
+          <FaceText
+            position={[1.4, 0, 22]}
+            faceSign={faceSign}
+            fontSize={fontSize}
+            color="#002654"
+            letterSpacing={0.02}
+          >
+            Fran
+          </FaceText>
+          <FaceText
+            position={[1.4, 0, -20]}
+            faceSign={faceSign}
+            fontSize={fontSize}
+            color="#ef4135"
+            letterSpacing={0.02}
+          >
+            ce
+          </FaceText>
+        </group>
+      )}
+
+      <group position={[1.5, 0, -(plateW / 2 - flagW / 2 - 5)]}>
+        {BBR.map((color, i) => (
+          <mesh
+            key={color}
+            position={[0, 0, flagW / 2 - stripeW * (i + 0.5)]}
+          >
+            <boxGeometry args={[1.2, flagH, stripeW - 0.2]} />
+            <meshStandardMaterial
+              color={color}
+              emissive={color}
+              emissiveIntensity={color === '#ffffff' ? 0.08 : 0.35}
+              roughness={0.35}
+            />
+          </mesh>
+        ))}
+      </group>
+    </group>
+  )
+}
+
+function SeparationLogo({ wall }: { wall: Wall }) {
+  const pose = wallPose(wall)
+  if (pose.length < 1) return null
+  const side = wall.side as OpenSide | undefined
+  if (side !== 'left' && side !== 'right') return null
+
+  const [x0, z0] = wall.start
+  const [x1, z1] = wall.end
+  const len = pose.length || 1
+  const freeIsStart = z0 <= z1
+  const free = freeIsStart ? { x: x0, z: z0 } : { x: x1, z: z1 }
+  const anchored = freeIsStart ? { x: x1, z: z1 } : { x: x0, z: z0 }
+  const ux = (anchored.x - free.x) / len
+  const uz = (anchored.z - free.z) / len
+
+  const cx = free.x + ux * (LOGO / 2 + 4)
+  const cz = free.z + uz * (LOGO / 2 + 4)
+  const cy = wall.height - LOGO / 2 - 8
+
+  const aisle = aisleLocalSign(side)
+  const faceX = cx + aisle * (wall.thickness / 2 + 1.2)
+
+  return (
+    <group position={[faceX, cy, cz]} rotation={[0, pose.rotationY, 0]}>
+      <mesh castShadow>
+        <boxGeometry args={[2.5, LOGO, LOGO]} />
+        <meshStandardMaterial
+          color="#faf8f4"
+          emissive="#fff6ea"
+          emissiveIntensity={0.4}
+          roughness={0.35}
+        />
+      </mesh>
+      <FaceText
+        position={[1.6, 0, 0]}
+        faceSign={aisle}
+        fontSize={10}
+        color="#5c564c"
+        maxWidth={LOGO - 8}
+      >
+        LOGO
+      </FaceText>
+    </group>
+  )
+}
+
+function FasciaLights({
+  y,
+  fasciaLocalX,
+  fasciaLen,
+  aisle,
+}: {
+  y: number
+  fasciaLocalX: number
+  fasciaLen: number
+  aisle: number
+}) {
+  const count = Math.max(2, Math.floor(fasciaLen / 140))
+  return (
+    <group position={[fasciaLocalX, y, 0]}>
+      {Array.from({ length: count }, (_, i) => {
+        const z = -fasciaLen / 2 + (fasciaLen * (i + 1)) / (count + 1)
+        return (
+          <group key={i} position={[0, 0, z]}>
+            <mesh>
+              <boxGeometry args={[8, 4, 10]} />
+              <meshStandardMaterial
+                color="#c8bfb2"
+                roughness={0.5}
+                metalness={0.2}
+              />
+            </mesh>
+            <pointLight
+              position={[aisle * 35, -45, 0]}
+              intensity={36}
+              distance={420}
+              decay={2}
+              color="#fff1dc"
+            />
+          </group>
+        )
+      })}
+    </group>
+  )
+}

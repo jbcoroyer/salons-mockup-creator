@@ -1,0 +1,119 @@
+@import 'tailwindcss';
+
+:root {
+  color-scheme: light;
+  /* Clay clair — studio créatif */
+  --bg-app: #ebe4da;
+  --bg-panel: #f4efe8;
+  --bg-panel-elevated: #faf7f2;
+  --bg-hover: #e3d9cc;
+  --bg-input: #fffdf9;
+  --border: #d4c8b8;
+  --border-strong: #bda992;
+  --text: #2c261f;
+  --text-muted: #6e6458;
+  --accent: #8b5e3c;
+  --accent-soft: #e8d5c4;
+  --accent-text: #5c3d28;
+  --hall: #e8e2d8;
+  --danger-soft: #f3e0d8;
+  --danger: #9a4b32;
+  --shadow-soft: 0 1px 2px rgb(44 38 31 / 6%);
+  --shadow-card: 0 2px 8px rgb(44 38 31 / 6%);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family:
+    'Source Sans 3',
+    'Segoe UI',
+    ui-sans-serif,
+    system-ui,
+    sans-serif;
+  background: var(--bg-app);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+.field-input,
+input[type='number'],
+input[type='text'],
+select {
+  background: var(--bg-input);
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  padding: 0.55rem 0.7rem;
+  box-shadow: var(--shadow-soft);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.field-input:hover,
+input[type='number']:hover,
+input[type='text']:hover,
+select:hover {
+  border-color: var(--border-strong);
+}
+
+.field-input:focus,
+input[type='number']:focus,
+input[type='text']:focus,
+select:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.btn-ghost {
+  border-radius: 8px;
+  border: 1.5px solid var(--border);
+  background: var(--bg-panel-elevated);
+  color: var(--text);
+  padding: 0.45rem 0.75rem;
+  box-shadow: var(--shadow-soft);
+  transition: background 0.15s ease;
+}
+
+.btn-ghost:hover {
+  background: var(--bg-hover);
+}
+
+.btn-danger {
+  border-radius: 8px;
+  border: 1.5px solid transparent;
+  background: var(--danger-soft);
+  color: var(--danger);
+  padding: 0.5rem 0.75rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.btn-danger:hover {
+  filter: brightness(0.97);
+}
+
+.card-soft {
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg-panel-elevated);
+  box-shadow: var(--shadow-card);
+  padding: 0.85rem;
+}
