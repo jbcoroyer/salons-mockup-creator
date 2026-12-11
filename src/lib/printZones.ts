@@ -57,6 +57,73 @@ export function createFullWallZone(wall: Wall): PrintZone {
   }
 }
 
+/**
+ * Reprojette les zones d’un mur vers de nouvelles dimensions face.
+ * « Mur entier » reste plein ; le reste est mis à l’échelle puis clampé.
+ */
+export function remapPrintZones(
+  zones: PrintZone[],
+  oldLen: number,
+  oldHeight: number,
+  newLen: number,
+  newHeight: number,
+): PrintZone[] {
+  if (zones.length === 0) return []
+  const safeOldLen = Math.max(oldLen, 1)
+  const safeOldH = Math.max(oldHeight, 1)
+  const sx = newLen / safeOldLen
+  const sy = newHeight / safeOldH
+
+  return zones.map((z) => {
+    const wasFull =
+      Math.abs(z.width - safeOldLen) < 1.5 &&
+      Math.abs(z.height - safeOldH) < 1.5 &&
+      z.x < 1.5 &&
+      z.y < 1.5
+
+    if (wasFull) {
+      return {
+        ...z,
+        x: 0,
+        y: 0,
+        width: Math.max(10, newLen),
+        height: Math.max(10, newHeight),
+      }
+    }
+
+    let width = Math.min(Math.max(z.width * sx, 5), newLen)
+    let height = Math.min(Math.max(z.height * sy, 5), newHeight)
+    let x = Math.min(Math.max(z.x * sx, 0), Math.max(0, newLen - width))
+    let y = Math.min(Math.max(z.y * sy, 0), Math.max(0, newHeight - height))
+    return { ...z, x, y, width, height }
+  })
+}
+
+/** Recopie / remap les zones depuis d’anciens murs (même `side`). */
+export function transferZonesBySide(
+  nextWalls: Wall[],
+  prevWalls: Wall[],
+): Wall[] {
+  const prevBySide = new Map(
+    prevWalls.filter((w) => w.side).map((w) => [w.side!, w]),
+  )
+  return nextWalls.map((wall) => {
+    if (!wall.side) return wall
+    const prev = prevBySide.get(wall.side)
+    if (!prev || prev.printZones.length === 0) return wall
+    return {
+      ...wall,
+      printZones: remapPrintZones(
+        prev.printZones,
+        wallLength(prev),
+        prev.height,
+        wallLength(wall),
+        wall.height,
+      ),
+    }
+  })
+}
+
 export function createRectZone(
   wall: Wall,
   partial?: Partial<Pick<PrintZone, 'x' | 'y' | 'width' | 'height' | 'label'>>,
@@ -121,9 +188,31 @@ export function findZoneAt(
   return null
 }
 
+/** Densité d’affichage zone (~20 px/cm) — plafonnée à 4096 px. */
+export const ZONE_PX_PER_CM = 20
+export const ZONE_MAX_PX = 4096
+
+export function zoneTexturePixelSize(
+  zoneWidthCm: number,
+  zoneHeightCm: number,
+  pxPerCm = ZONE_PX_PER_CM,
+  maxPx = ZONE_MAX_PX,
+): { outW: number; outH: number } {
+  let outW = Math.max(1, Math.round(zoneWidthCm * pxPerCm))
+  let outH = Math.max(1, Math.round(zoneHeightCm * pxPerCm))
+  const long = Math.max(outW, outH)
+  if (long > maxPx) {
+    const s = maxPx / long
+    outW = Math.max(1, Math.round(outW * s))
+    outH = Math.max(1, Math.round(outH * s))
+  }
+  return { outW, outH }
+}
+
 /**
  * Dessine le visuel dans un canvas zone (cover/contain + offset/zoom).
  * offset : −1…1 relatif ; scale : zoom autour du centre.
+ * Résolution ≈ 20 px/cm, plafond 4096.
  */
 export function bakeZoneCanvas(
   image: HTMLImageElement,
@@ -132,11 +221,21 @@ export function bakeZoneCanvas(
   fit: PrintZone['fit'],
   offset: [number, number],
   scale: number,
-  pixelSize = 1024,
+  pixelSize?: number,
 ): HTMLCanvasElement {
-  const zoneAspect = zoneWidthCm / zoneHeightCm
-  const outW = zoneAspect >= 1 ? pixelSize : Math.round(pixelSize * zoneAspect)
-  const outH = zoneAspect >= 1 ? Math.round(pixelSize / zoneAspect) : pixelSize
+  const { outW, outH } =
+    pixelSize != null
+      ? {
+          outW:
+            zoneWidthCm >= zoneHeightCm
+              ? pixelSize
+              : Math.round(pixelSize * (zoneWidthCm / zoneHeightCm)),
+          outH:
+            zoneWidthCm >= zoneHeightCm
+              ? Math.round(pixelSize / (zoneWidthCm / zoneHeightCm))
+              : pixelSize,
+        }
+      : zoneTexturePixelSize(zoneWidthCm, zoneHeightCm)
   const canvas = document.createElement('canvas')
   canvas.width = Math.max(1, outW)
   canvas.height = Math.max(1, outH)
@@ -149,6 +248,7 @@ export function bakeZoneCanvas(
   const imgW = image.naturalWidth
   const imgH = image.naturalHeight
   const imgAspect = imgW / imgH
+  const zoneAspect = zoneWidthCm / Math.max(zoneHeightCm, 0.01)
 
   let drawW: number
   let drawH: number

@@ -1,6 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { showPresetList } from '@/presets'
 import {
+  BF_FOOTPRINTS,
+  matchBfFootprint,
   OPEN_CORNER_OPTIONS,
   type OpenCorner,
 } from '@/lib/standGeometry'
@@ -16,16 +18,24 @@ import { NumberField } from './NumberField'
 export function StandSetupPanel() {
   const selectedPresetId = useEditorStore((s) => s.selectedPresetId)
   const areaM2 = useEditorStore((s) => s.areaM2)
+  const stand = useEditorStore((s) => s.stand)
   const openCorner = useEditorStore((s) => s.openCorner)
   const showUpperStructure = useEditorStore((s) => s.showUpperStructure)
   const projectName = useEditorStore((s) => s.projectName)
   const projectId = useEditorStore((s) => s.projectId)
   const setShowPreset = useEditorStore((s) => s.setShowPreset)
-  const setAreaM2 = useEditorStore((s) => s.setAreaM2)
+  const setBfFootprint = useEditorStore((s) => s.setBfFootprint)
+  const setCustomAreaM2 = useEditorStore((s) => s.setCustomAreaM2)
+  const setFloorWidth = useEditorStore((s) => s.setFloorWidth)
+  const setFloorDepth = useEditorStore((s) => s.setFloorDepth)
   const setOpenCorner = useEditorStore((s) => s.setOpenCorner)
   const setProjectName = useEditorStore((s) => s.setProjectName)
   const toggleUpperStructure = useEditorStore((s) => s.toggleUpperStructure)
   const [projects, setProjects] = useState<ProjectMeta[]>([])
+  const matched = matchBfFootprint(stand.widthAxis, stand.depthAxis)
+  /** Mode perso explicite (même si L×P coïncide encore avec un preset BF). */
+  const [forceCustom, setForceCustom] = useState(() => !matched)
+  const isCustom = forceCustom || !matched
 
   const refreshProjects = () => {
     void listSavedProjects().then(setProjects)
@@ -34,6 +44,10 @@ export function StandSetupPanel() {
   useEffect(() => {
     refreshProjects()
   }, [projectId])
+
+  useEffect(() => {
+    if (!matched) setForceCustom(true)
+  }, [matched])
 
   return (
     <div className="flex flex-col gap-4">
@@ -101,14 +115,79 @@ export function StandSetupPanel() {
           </select>
         </Field>
 
-        <NumberField
-          label="Surface"
-          value={areaM2}
-          onChange={setAreaM2}
-          unit="m²"
-          min={1}
-          hint="Ex. 16 — le sol change, les murs restent joints aux coins."
-        />
+        <Field label="Format sol">
+          <select
+            className="w-full text-sm"
+            value={
+              isCustom
+                ? 'custom'
+                : `${matched!.widthCm}x${matched!.depthCm}`
+            }
+            onChange={(e) => {
+              const v = e.target.value
+              if (v === 'custom') {
+                setForceCustom(true)
+                return
+              }
+              const [w, d] = v.split('x').map(Number)
+              if (w && d) {
+                setForceCustom(false)
+                setBfFootprint(w, d)
+              }
+            }}
+          >
+            <option value="custom">
+              Personnalisé
+              {!matched
+                ? ` (${stand.widthAxis}×${stand.depthAxis} · ${areaM2} m²)`
+                : ''}
+            </option>
+            {BF_FOOTPRINTS.map((f) => (
+              <option
+                key={`${f.widthCm}x${f.depthCm}`}
+                value={`${f.widthCm}x${f.depthCm}`}
+              >
+                {f.label} ({f.areaM2} m²)
+              </option>
+            ))}
+          </select>
+        </Field>
+
+        {isCustom ? (
+          <div className="flex flex-col gap-3 rounded-lg bg-[var(--bg-app)] p-2.5">
+            <p className="text-[11px] leading-relaxed text-[var(--text-muted)]">
+              Hors presets BF — ex. VIV Asia 16 m². Saisis la surface et/ou
+              L × P.
+            </p>
+            <NumberField
+              label="Surface"
+              value={areaM2}
+              onChange={setCustomAreaM2}
+              unit="m²"
+              min={1}
+              hint="Ajuste L×P en conservant le ratio actuel"
+            />
+            <NumberField
+              label="Largeur (axe)"
+              value={stand.widthAxis}
+              onChange={setFloorWidth}
+              unit="cm"
+              min={50}
+            />
+            <NumberField
+              label="Profondeur (axe)"
+              value={stand.depthAxis}
+              onChange={setFloorDepth}
+              unit="cm"
+              min={50}
+            />
+          </div>
+        ) : (
+          <p className="text-[11px] text-[var(--text-muted)]">
+            Formats Business France — défaut 6 × 3 m. Choisis Personnalisé
+            pour une surface libre (m² ou L×P).
+          </p>
+        )}
 
         <fieldset className="flex flex-col gap-2">
           <legend className="text-[11px] font-medium tracking-wide text-[var(--text-muted)]">

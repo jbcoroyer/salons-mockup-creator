@@ -17,6 +17,9 @@ const GAP_TO_WALL = 20
 const NAME_PLATE = { w: 120, h: 25 }
 const LOGO = 50
 
+/** Police locale bandeau / dalle / totem (offline, pas de fetch CDN). */
+const FASCIA_FONT = '/fonts/fascia.ttf'
+
 /** Bleu / blanc / rouge officiels (approx. guide). */
 const BBR = ['#0055a4', '#ffffff', '#ef4135'] as const
 
@@ -119,6 +122,7 @@ function FaceText({
       position={position}
       rotation={[0, yaw, 0]}
       scale={[-1, 1, 1]}
+      font={FASCIA_FONT}
       fontSize={fontSize}
       color={color}
       anchorX="center"

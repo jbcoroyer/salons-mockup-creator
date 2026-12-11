@@ -102,8 +102,25 @@ export class ProjectRepository {
     void snapshot
   }
 
-  async saveAsset(asset: VisualAsset): Promise<void> {
-    const previewBlob = await displayUrlToBlob(asset.displayUrl)
+  async saveAsset(
+    asset: VisualAsset,
+    options?: { originalFile?: Blob; forcePreview?: boolean },
+  ): Promise<void> {
+    const metaKey = STORAGE_KEYS.assetMeta(asset.id)
+    const previewKey = STORAGE_KEYS.assetPreview(asset.id)
+    const originalKey = STORAGE_KEYS.assetOriginal(asset.id)
+    const existingMeta = await this.db.get<StoredAssetMeta>(metaKey)
+    const existingPreview = await this.db.get<Blob>(previewKey)
+
+    const force =
+      Boolean(options?.forcePreview) ||
+      existingMeta?.needsReoptimize === true ||
+      !existingPreview
+
+    const finalPreview = force
+      ? await displayUrlToBlob(asset.displayUrl)
+      : existingPreview
+
     const meta: StoredAssetMeta = {
       id: asset.id,
       name: asset.name,
@@ -113,11 +130,16 @@ export class ProjectRepository {
       originalHeight: asset.originalHeight,
       displayWidth: asset.displayWidth,
       displayHeight: asset.displayHeight,
-      createdAt: asset.createdAt,
-      previewMime: previewBlob.type || 'image/jpeg',
+      createdAt: existingMeta?.createdAt ?? asset.createdAt,
+      previewMime: finalPreview.type || 'image/jpeg',
+      needsReoptimize: asset.needsReoptimize ?? false,
     }
-    await this.db.set(STORAGE_KEYS.assetMeta(asset.id), meta)
-    await this.db.set(STORAGE_KEYS.assetPreview(asset.id), previewBlob)
+    await this.db.set(metaKey, meta)
+    await this.db.set(previewKey, finalPreview)
+
+    if (options?.originalFile) {
+      await this.db.set(originalKey, options.originalFile)
+    }
   }
 
   async loadAsset(id: string): Promise<VisualAsset | null> {
@@ -125,6 +147,9 @@ export class ProjectRepository {
     const blob = await this.db.get<Blob>(STORAGE_KEYS.assetPreview(id))
     if (!meta || !blob) return null
     const displayUrl = URL.createObjectURL(blob)
+    const { isDisplayUrlBlack } = await import('@/lib/assets')
+    const black =
+      meta.needsReoptimize === true || (await isDisplayUrlBlack(displayUrl))
     return {
       id: meta.id,
       name: meta.name,
@@ -136,12 +161,18 @@ export class ProjectRepository {
       displayWidth: meta.displayWidth,
       displayHeight: meta.displayHeight,
       createdAt: meta.createdAt,
+      needsReoptimize: black,
     }
+  }
+
+  async loadAssetOriginal(id: string): Promise<Blob | null> {
+    return (await this.db.get<Blob>(STORAGE_KEYS.assetOriginal(id))) ?? null
   }
 
   async deleteAsset(id: string): Promise<void> {
     await this.db.delete(STORAGE_KEYS.assetMeta(id))
     await this.db.delete(STORAGE_KEYS.assetPreview(id))
+    await this.db.delete(STORAGE_KEYS.assetOriginal(id))
   }
 }
 

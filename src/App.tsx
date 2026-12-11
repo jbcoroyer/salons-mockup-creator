@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { EditorLayout } from '@/ui'
+import { EditorLayout } from '@/ui/EditorLayout'
 import { hydrateEditor, startPersistence } from '@/lib/persistence'
 
 export default function App() {

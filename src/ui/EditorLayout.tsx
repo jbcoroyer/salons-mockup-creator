@@ -1,19 +1,45 @@
-import { useCallback, useState } from 'react'
-import { StandScene } from '@/scene'
+import { useCallback, useEffect, useState } from 'react'
+import { StandScene } from '@/scene/StandScene'
 import { sceneBridge } from '@/scene/CameraBridge'
 import { ASSET_DRAG_MIME } from '@/lib/assetDrag'
-import { ensureVisualAsset, isAcceptedVisual } from '@/lib/assets'
+import { isAcceptedVisual } from '@/lib/assets'
 import { hitWallAtClient } from '@/lib/dropOnWall'
+import { runVisualImport } from '@/lib/runVisualImport'
 import { useEditorStore } from '@/store/editorStore'
+import { ImportProgressModal } from './ImportProgressModal'
 import { InspectorPanel } from './InspectorPanel'
 import { LibraryPanel } from './LibraryPanel'
 import { Toolbar } from './Toolbar'
 
+function isTypingTarget(target: EventTarget | null): boolean {
+  const el = target as HTMLElement | null
+  if (!el) return false
+  const tag = el.tagName
+  return (
+    tag === 'INPUT' ||
+    tag === 'TEXTAREA' ||
+    tag === 'SELECT' ||
+    el.isContentEditable
+  )
+}
+
 export function EditorLayout() {
-  const ensureAsset = useEditorStore((s) => s.ensureAsset)
   const dropAssetOnWall = useEditorStore((s) => s.dropAssetOnWall)
   const [dragDepth, setDragDepth] = useState(0)
   const [dropHint, setDropHint] = useState<string | null>(null)
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Delete' && e.key !== 'Backspace') return
+      if (isTypingTarget(e.target)) return
+      const { selectedZone } = useEditorStore.getState()
+      if (!selectedZone) return
+      e.preventDefault()
+      useEditorStore.getState().removeSelectedZone()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
 
   const onDropFiles = useCallback(
     async (e: React.DragEvent) => {
@@ -52,31 +78,32 @@ export function EditorLayout() {
           : null
 
       try {
-        const currentAssets = useEditorStore.getState().assets
-        for (const file of files) {
-          const { asset, created } = await ensureVisualAsset(file, currentAssets)
-          const stored = ensureAsset(asset)
-          // Met à jour le snapshot local pour les drops multi-fichiers
-          if (created) currentAssets[stored.id] = stored
+        let lastCreated = false
+        await runVisualImport(files, ({ asset, created }) => {
+          lastCreated = created
           if (hit) {
-            dropAssetOnWall(hit.wallId, stored.id, hit.localY, hit.localZ)
-            setDropHint(
-              created ? 'Visuel importé et posé' : 'Visuel posé (déjà en bibliothèque)',
-            )
-          } else {
-            setDropHint(
-              created
-                ? 'Importé — sélectionne une zone ou dépose sur un mur'
-                : 'Déjà en bibliothèque — dépose sur un mur',
-            )
+            dropAssetOnWall(hit.wallId, asset.id, hit.localY, hit.localZ)
           }
+        })
+        if (hit) {
+          setDropHint(
+            lastCreated
+              ? 'Visuel importé et posé'
+              : 'Visuel posé (déjà en bibliothèque)',
+          )
+        } else {
+          setDropHint(
+            lastCreated
+              ? 'Importé — sélectionne une zone ou dépose sur un mur'
+              : 'Déjà en bibliothèque — dépose sur un mur',
+          )
         }
       } catch (err) {
         setDropHint(err instanceof Error ? err.message : 'Import impossible')
       }
       window.setTimeout(() => setDropHint(null), 2400)
     },
-    [dropAssetOnWall, ensureAsset],
+    [dropAssetOnWall],
   )
 
   return (
@@ -126,6 +153,7 @@ export function EditorLayout() {
         </main>
         <InspectorPanel />
       </div>
+      <ImportProgressModal />
     </div>
   )
 }

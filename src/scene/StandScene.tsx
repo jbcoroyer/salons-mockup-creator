@@ -1,18 +1,53 @@
 import { Canvas } from '@react-three/fiber'
 import { ContactShadows, OrbitControls } from '@react-three/drei'
-import { Suspense } from 'react'
+import { Suspense, useMemo } from 'react'
 import { useEditorStore } from '@/store/editorStore'
+import type { OpenCorner } from '@/lib/standGeometry'
 import { CameraBridge } from './CameraBridge'
 import { Ground } from './Ground'
 import { SceneGrid } from './Grid'
 import { StandModel } from './StandModel'
 import { Superstructure } from './Superstructure'
 
+/** Hauteur d’œil DA / visiteur (cm). */
+export const EYE_HEIGHT_CM = 165
+
+/**
+ * Position caméra côté allée (face visiteur) selon le coin ouvert.
+ * Regarde vers le coin fermé / murs de fond.
+ */
+export function aisleCameraPosition(
+  corner: OpenCorner,
+  widthCm: number,
+  depthCm: number,
+  extra = 0,
+): [number, number, number] {
+  const reach = Math.max(widthCm, depthCm) * 0.75 + 280 + extra
+  const y = EYE_HEIGHT_CM
+  switch (corner) {
+    case 'front-left':
+      return [-reach * 0.55, y, -reach * 0.85]
+    case 'back-right':
+      return [reach * 0.55, y, reach * 0.85]
+    case 'back-left':
+      return [-reach * 0.55, y, reach * 0.85]
+    case 'none':
+      // Façade ouverte : face allée avant
+      return [0, y, -reach]
+    case 'front-right':
+    default:
+      return [reach * 0.55, y, -reach * 0.85]
+  }
+}
+
 function SceneContents() {
   const showGrid = useEditorStore((s) => s.showGrid)
   const showAxes = useEditorStore((s) => s.showAxes)
   const stand = useEditorStore((s) => s.stand)
-  const targetY = Math.max(70, ...stand.walls.map((w) => w.height * 0.4), 70)
+  const targetY = Math.min(
+    EYE_HEIGHT_CM,
+    Math.max(90, ...stand.walls.map((w) => w.height * 0.35), 90),
+  )
 
   return (
     <>
@@ -62,16 +97,26 @@ function SceneContents() {
 
 export function StandScene() {
   const stand = useEditorStore((s) => s.stand)
+  const openCorner = useEditorStore((s) => s.openCorner)
   const showUpper = useEditorStore((s) => s.showUpperStructure)
   const extra = showUpper ? 140 : 0
-  const camDist = Math.max(stand.widthAxis, stand.depthAxis) * 0.95 + 240 + extra
+  const camPos = useMemo(
+    () =>
+      aisleCameraPosition(
+        openCorner,
+        stand.widthAxis,
+        stand.depthAxis,
+        extra,
+      ),
+    [openCorner, stand.widthAxis, stand.depthAxis, extra],
+  )
 
   return (
     <div className="h-full w-full">
       <Canvas
         shadows
         camera={{
-          position: [camDist, camDist * 0.68, camDist],
+          position: camPos,
           fov: 40,
           near: 1,
           far: 12000,

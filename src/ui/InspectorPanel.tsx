@@ -1,12 +1,36 @@
 import { Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import type { OpenSide } from '@/presets'
-import { SIDE_LABELS, wallDisplayLength } from '@/lib/standGeometry'
+import type { OpenSide, Wall } from '@/presets'
+import {
+  SIDE_LABELS,
+  wallAxisLength,
+  wallDisplayLength,
+  wallNetLength,
+} from '@/lib/standGeometry'
 import { useEditorStore } from '@/store/editorStore'
 import { NumberField } from './NumberField'
 import { ZoneInspector } from './ZoneInspector'
 
 const ADDABLE: OpenSide[] = ['back', 'left', 'right', 'front']
+
+/** Zones ou visuels présents → confirmation avant suppression. */
+function requestRemoveWall(wall: Wall, removeWall: (id: string) => void) {
+  const zones = wall.printZones.length
+  const visuals = wall.printZones.filter((z) => z.assetId).length
+  if (zones === 0) {
+    removeWall(wall.id)
+    return
+  }
+  const label = wall.side ? SIDE_LABELS[wall.side] : 'ce mur'
+  const detail =
+    visuals > 0
+      ? `${zones} zone${zones > 1 ? 's' : ''} dont ${visuals} avec visuel`
+      : `${zones} zone${zones > 1 ? 's' : ''} d’impression`
+  const ok = window.confirm(
+    `Supprimer ${label} ?\n${detail} seront perdues.`,
+  )
+  if (ok) removeWall(wall.id)
+}
 
 export function InspectorPanel() {
   const stand = useEditorStore((s) => s.stand)
@@ -20,7 +44,7 @@ export function InspectorPanel() {
   const setSelectedWallThickness = useEditorStore(
     (s) => s.setSelectedWallThickness,
   )
-  const removeSelectedWall = useEditorStore((s) => s.removeSelectedWall)
+  const removeWall = useEditorStore((s) => s.removeWall)
   const addWall = useEditorStore((s) => s.addWall)
   const selectWall = useEditorStore((s) => s.selectWall)
 
@@ -55,19 +79,24 @@ export function InspectorPanel() {
             <span className="text-[var(--text-muted)]">Surface </span>
             <span className="font-mono font-medium">{areaM2} m²</span>
           </div>
+          <p className="text-[11px] leading-relaxed text-[var(--text-muted)]">
+            Cotes BF « entre axes » : l’axe du mur suit la ligne du plan.
+          </p>
           <NumberField
-            label="Largeur"
+            label="Largeur (axe)"
             value={stand.widthAxis}
             onChange={setFloorWidth}
             unit="cm"
             min={50}
+            hint="Empreinte sol / axes"
           />
           <NumberField
-            label="Profondeur"
+            label="Profondeur (axe)"
             value={stand.depthAxis}
             onChange={setFloorDepth}
             unit="cm"
             min={50}
+            hint="Empreinte sol / axes"
           />
         </section>
 
@@ -80,12 +109,12 @@ export function InspectorPanel() {
               const active = wall.id === selectedWallId
               const label = wall.side ? SIDE_LABELS[wall.side] : wall.id
               return (
-                <li key={wall.id}>
+                <li key={wall.id} className="flex items-center gap-1">
                   <button
                     type="button"
                     onClick={() => selectWall(wall.id)}
                     className={[
-                      'flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-sm transition-colors',
+                      'flex min-w-0 flex-1 items-center justify-between rounded-lg px-2.5 py-2 text-left text-sm transition-colors',
                       active
                         ? 'bg-[var(--accent-soft)] text-[var(--accent-text)]'
                         : 'hover:bg-[var(--bg-hover)]',
@@ -93,8 +122,20 @@ export function InspectorPanel() {
                   >
                     <span className="font-medium">{label}</span>
                     <span className="font-mono text-xs text-[var(--text-muted)]">
-                      {Math.round(wallDisplayLength(wall))} × {wall.height}
+                      {Math.round(wallNetLength(wall))} × {wall.height}
                     </span>
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-ghost shrink-0 p-2 text-[var(--text-muted)] hover:text-red-600"
+                    title={`Supprimer ${label}`}
+                    aria-label={`Supprimer ${label}`}
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      requestRemoveWall(wall, removeWall)
+                    }}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" aria-hidden />
                   </button>
                 </li>
               )
@@ -128,6 +169,20 @@ export function InspectorPanel() {
                 Redimensionne ce mur — le sol ne bouge pas
               </p>
             </div>
+            <div className="grid grid-cols-2 gap-2 rounded-lg bg-[var(--bg-app)] px-2.5 py-2 text-xs">
+              <div>
+                <span className="text-[var(--text-muted)]">Cote axe </span>
+                <span className="font-mono font-medium">
+                  {Math.round(wallAxisLength(selected, stand))} cm
+                </span>
+              </div>
+              <div>
+                <span className="text-[var(--text-muted)]">Cote nette </span>
+                <span className="font-mono font-medium">
+                  {Math.round(wallNetLength(selected))} cm
+                </span>
+              </div>
+            </div>
             {lengthLocked ? (
               <p className="rounded-lg bg-[var(--bg-app)] px-2.5 py-2 text-xs text-[var(--text-muted)]">
                 Longueur liée au sol ({Math.round(wallDisplayLength(selected))}{' '}
@@ -135,12 +190,12 @@ export function InspectorPanel() {
               </p>
             ) : (
               <NumberField
-                label="Longueur"
+                label="Longueur nette (face)"
                 value={wallDisplayLength(selected)}
                 onChange={setSelectedWallLength}
                 unit="cm"
                 min={10}
-                hint="Pousse depuis le coin — les murs restent collés."
+                hint="Face visible — l’axe reste sur la ligne du plan."
               />
             )}
             <NumberField
@@ -176,7 +231,7 @@ export function InspectorPanel() {
             <button
               type="button"
               className="btn-danger mt-1 inline-flex items-center justify-center gap-2"
-              onClick={removeSelectedWall}
+              onClick={() => requestRemoveWall(selected, removeWall)}
             >
               <Trash2 className="h-3.5 w-3.5" aria-hidden />
               Retirer ce mur

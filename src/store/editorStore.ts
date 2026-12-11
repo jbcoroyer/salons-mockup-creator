@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { immer } from 'zustand/middleware/immer'
+import { temporal } from 'zundo'
 import {
   getShowPreset,
   vivAsia2027,
@@ -15,12 +16,14 @@ import {
   createRectZone,
   findZoneAt,
   localHitToFaceCm,
+  transferZonesBySide,
 } from '@/lib/printZones'
 import {
   areaFromFootprint,
   anchorForWall,
   createStudioStand,
   footprintFromAreaM2,
+  footprintFromCustomAreaM2,
   placeWallOnFootprint,
   rebuildForOpenCorner,
   refitWallsToFootprint,
@@ -58,6 +61,9 @@ type EditorState = {
   setLibraryTab: (tab: LibraryTab) => void
   setShowPreset: (id: string) => void
   setAreaM2: (m2: number) => void
+  /** Surface libre hors presets BF (conserve le ratio L×P). */
+  setCustomAreaM2: (m2: number) => void
+  setBfFootprint: (widthCm: number, depthCm: number) => void
   setFloorWidth: (cm: number) => void
   setFloorDepth: (cm: number) => void
   setOpenCorner: (corner: OpenCorner) => void
@@ -67,6 +73,8 @@ type EditorState = {
   setSelectedWallHeight: (cm: number) => void
   setSelectedWallThickness: (cm: number) => void
   removeSelectedWall: () => void
+  /** Retire un mur (et ses zones) ; ouvre le côté côté plan. */
+  removeWall: (id: string) => void
   addWall: (side: OpenSide) => void
   clearSelection: () => void
   setCompanyName: (name: string) => void
@@ -85,12 +93,16 @@ type EditorState = {
   addAsset: (asset: VisualAsset) => void
   /** Ajoute seulement si `sourceKey` inconnu ; renvoie l’asset à utiliser. */
   ensureAsset: (asset: VisualAsset) => VisualAsset
+  /** Remplace un asset (réoptimisation) en conservant l’id. */
+  replaceAsset: (asset: VisualAsset) => void
   removeAsset: (id: string) => void
   findAssetBySourceKey: (sourceKey: string) => VisualAsset | undefined
+  markAssetNeedsReoptimize: (id: string, value?: boolean) => void
   selectZone: (sel: ZoneSelection) => void
   addFullWallZone: (wallId: string) => void
   addRectZone: (wallId: string) => void
   removeSelectedZone: () => void
+  removeZone: (wallId: string, zoneId: string) => void
   updateSelectedZone: (patch: Partial<PrintZone>) => void
   assignAssetToZone: (wallId: string, zoneId: string, assetId: string) => void
   /** Pose un visuel sur un mur (zone sous le hit, ou mur entier). */
@@ -105,7 +117,8 @@ type EditorState = {
 function buildInitialStand(): Stand {
   return createStudioStand({
     preset: vivAsia2027,
-    areaM2: 16,
+    widthCm: 600,
+    depthCm: 300,
     openCorner: 'front-right',
     number: '0419-1',
     companyName: 'IDENA',
@@ -116,15 +129,33 @@ function findWall(stand: Stand, wallId: string) {
   return stand.walls.find((w) => w.id === wallId)
 }
 
+/** Champs suivis par l’historique undo/redo. */
+export type EditorHistorySlice = Pick<
+  EditorState,
+  | 'stand'
+  | 'assets'
+  | 'areaM2'
+  | 'openCorner'
+  | 'selectedPresetId'
+  | 'projectName'
+  | 'showUpperStructure'
+  | 'showBleedOverlay'
+>
+
+function clearHistory() {
+  useEditorStore.temporal.getState().clear()
+}
+
 export const useEditorStore = create<EditorState>()(
-  immer((set, get) => ({
+  temporal(
+    immer((set, get) => ({
     projectId: crypto.randomUUID(),
     projectName: 'Stand IDENA',
     projectCreatedAt: Date.now(),
     persistenceStatus: 'idle',
     activeLibraryTab: 'structure',
     selectedPresetId: vivAsia2027.id,
-    areaM2: 16,
+    areaM2: 18,
     openCorner: 'front-right',
     stand: buildInitialStand(),
     selectedWallId: null,
@@ -141,12 +172,19 @@ export const useEditorStore = create<EditorState>()(
         s.activeLibraryTab = tab
       }),
 
+    setBfFootprint: (widthCm: number, depthCm: number) =>
+      set((s) => {
+        s.stand = refitWallsToFootprint(s.stand, widthCm, depthCm, s.openCorner)
+        s.areaM2 = areaFromFootprint(widthCm, depthCm)
+      }),
+
     setShowPreset: (id) =>
       set((s) => {
         const preset = getShowPreset(id)
         if (!preset) return
+        const prevWalls = s.stand.walls
         s.selectedPresetId = id
-        s.stand = createStudioStand({
+        const next = createStudioStand({
           preset,
           widthCm: s.stand.widthAxis,
           depthCm: s.stand.depthAxis,
@@ -154,6 +192,10 @@ export const useEditorStore = create<EditorState>()(
           number: s.stand.number,
           companyName: s.stand.company.name,
         })
+        s.stand = {
+          ...next,
+          walls: transferZonesBySide(next.walls, prevWalls),
+        }
         s.selectedWallId = null
         s.selectedZone = null
       }),
@@ -163,6 +205,17 @@ export const useEditorStore = create<EditorState>()(
         if (!Number.isFinite(m2) || m2 < 1) return
         s.areaM2 = Math.round(m2 * 10) / 10
         const { widthCm, depthCm } = footprintFromAreaM2(s.areaM2)
+        s.stand = refitWallsToFootprint(s.stand, widthCm, depthCm, s.openCorner)
+      }),
+
+    setCustomAreaM2: (m2) =>
+      set((s) => {
+        if (!Number.isFinite(m2) || m2 < 1) return
+        s.areaM2 = Math.round(m2 * 10) / 10
+        const { widthCm, depthCm } = footprintFromCustomAreaM2(s.areaM2, {
+          widthCm: s.stand.widthAxis,
+          depthCm: s.stand.depthAxis,
+        })
         s.stand = refitWallsToFootprint(s.stand, widthCm, depthCm, s.openCorner)
       }),
 
@@ -265,19 +318,22 @@ export const useEditorStore = create<EditorState>()(
         wall.thickness = cm
       }),
 
-    removeSelectedWall: () =>
+    removeWall: (id) =>
       set((s) => {
-        const id = s.selectedWallId
-        if (!id) return
         const wall = s.stand.walls.find((w) => w.id === id)
         if (!wall) return
         s.stand.walls = s.stand.walls.filter((w) => w.id !== id)
         if (wall.side && !s.stand.openSides.includes(wall.side)) {
           s.stand.openSides.push(wall.side)
         }
-        s.selectedWallId = null
+        if (s.selectedWallId === id) s.selectedWallId = null
         if (s.selectedZone?.wallId === id) s.selectedZone = null
       }),
+
+    removeSelectedWall: () => {
+      const id = get().selectedWallId
+      if (id) get().removeWall(id)
+    },
 
     addWall: (side) =>
       set((s) => {
@@ -308,7 +364,7 @@ export const useEditorStore = create<EditorState>()(
         s.persistenceStatus = status
       }),
 
-    hydrateFromSnapshot: (snapshot, assets) =>
+    hydrateFromSnapshot: (snapshot, assets) => {
       set((s) => {
         s.projectId = snapshot.id
         s.projectName = snapshot.name
@@ -325,15 +381,17 @@ export const useEditorStore = create<EditorState>()(
         s.selectedWallId = null
         s.selectedZone = null
         s.hoveredWallId = null
-      }),
+      })
+      clearHistory()
+    },
 
-    resetToNewProject: (id, createdAt) =>
+    resetToNewProject: (id, createdAt) => {
       set((s) => {
         s.projectId = id
         s.projectName = 'Stand IDENA'
         s.projectCreatedAt = createdAt
         s.selectedPresetId = vivAsia2027.id
-        s.areaM2 = 16
+        s.areaM2 = 18
         s.openCorner = 'front-right'
         s.stand = buildInitialStand()
         s.assets = {}
@@ -345,7 +403,9 @@ export const useEditorStore = create<EditorState>()(
         s.showUpperStructure = true
         s.showBleedOverlay = false
         s.activeLibraryTab = 'structure'
-      }),
+      })
+      clearHistory()
+    },
 
     toggleGrid: () =>
       set((s) => {
@@ -380,12 +440,36 @@ export const useEditorStore = create<EditorState>()(
       const existing = Object.values(get().assets).find(
         (a) => a.sourceKey === asset.sourceKey,
       )
-      if (existing) return existing
+      if (existing && !existing.needsReoptimize && existing.id === asset.id) {
+        return existing
+      }
+      if (existing && !existing.needsReoptimize && asset.id !== existing.id) {
+        return existing
+      }
+      // Réoptimisation ou nouvel id : upsert
       set((s) => {
-        s.assets[asset.id] = asset
+        if (existing && existing.id !== asset.id) {
+          delete s.assets[existing.id]
+        }
+        s.assets[asset.id] = { ...asset, needsReoptimize: false }
       })
       return asset
     },
+
+    replaceAsset: (asset) =>
+      set((s) => {
+        const prev = s.assets[asset.id]
+        if (prev?.displayUrl.startsWith('blob:') && prev.displayUrl !== asset.displayUrl) {
+          URL.revokeObjectURL(prev.displayUrl)
+        }
+        s.assets[asset.id] = { ...asset, needsReoptimize: false }
+      }),
+
+    markAssetNeedsReoptimize: (id, value = true) =>
+      set((s) => {
+        const a = s.assets[id]
+        if (a) a.needsReoptimize = value
+      }),
 
     findAssetBySourceKey: (sourceKey) =>
       Object.values(get().assets).find((a) => a.sourceKey === sourceKey),
@@ -443,6 +527,19 @@ export const useEditorStore = create<EditorState>()(
         if (!wall) return
         wall.printZones = wall.printZones.filter((z) => z.id !== sel.zoneId)
         s.selectedZone = null
+      }),
+
+    removeZone: (wallId, zoneId) =>
+      set((s) => {
+        const wall = findWall(s.stand, wallId)
+        if (!wall) return
+        wall.printZones = wall.printZones.filter((z) => z.id !== zoneId)
+        if (
+          s.selectedZone?.wallId === wallId &&
+          s.selectedZone.zoneId === zoneId
+        ) {
+          s.selectedZone = null
+        }
       }),
 
     updateSelectedZone: (patch) =>
@@ -524,4 +621,18 @@ export const useEditorStore = create<EditorState>()(
       })
     },
   })),
+    {
+      limit: 80,
+      partialize: (s): EditorHistorySlice => ({
+        stand: s.stand,
+        assets: s.assets,
+        areaM2: s.areaM2,
+        openCorner: s.openCorner,
+        selectedPresetId: s.selectedPresetId,
+        projectName: s.projectName,
+        showUpperStructure: s.showUpperStructure,
+        showBleedOverlay: s.showBleedOverlay,
+      }),
+    },
+  ),
 )

@@ -1,13 +1,16 @@
-import { ImagePlus, Trash2, Upload } from 'lucide-react'
+import { ImagePlus, RefreshCw, Trash2, Upload } from 'lucide-react'
 import { useCallback, useRef, useState } from 'react'
 import { ASSET_DRAG_MIME } from '@/lib/assetDrag'
-import { ensureVisualAsset, isAcceptedVisual } from '@/lib/assets'
+import { useImportProgress } from '@/lib/importProgress'
+import { reoptimizeAsset, runVisualImport } from '@/lib/runVisualImport'
 import { useEditorStore } from '@/store/editorStore'
 
 export function VisualsPanel() {
   const assets = useEditorStore((s) => s.assets)
-  const ensureAsset = useEditorStore((s) => s.ensureAsset)
   const removeAsset = useEditorStore((s) => s.removeAsset)
+  const markAssetNeedsReoptimize = useEditorStore(
+    (s) => s.markAssetNeedsReoptimize,
+  )
   const stand = useEditorStore((s) => s.stand)
   const selectedWallId = useEditorStore((s) => s.selectedWallId)
   const selectedZone = useEditorStore((s) => s.selectedZone)
@@ -16,45 +19,56 @@ export function VisualsPanel() {
   const assignAssetToZone = useEditorStore((s) => s.assignAssetToZone)
   const showBleedOverlay = useEditorStore((s) => s.showBleedOverlay)
   const toggleBleedOverlay = useEditorStore((s) => s.toggleBleedOverlay)
+  const importOpen = useImportProgress((s) => s.open)
 
-  const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [dragOver, setDragOver] = useState(false)
+  const [reoptId, setReoptId] = useState<string | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
+  const reoptInputRef = useRef<HTMLInputElement>(null)
 
   const list = Object.values(assets).sort((a, b) => b.createdAt - a.createdAt)
   const wallId = selectedZone?.wallId ?? selectedWallId
 
   const ingestFiles = useCallback(
     async (files: FileList | File[]) => {
-      const arr = [...files].filter(isAcceptedVisual)
-      if (arr.length === 0) {
-        setError('PNG, JPG ou PDF (1ʳᵉ page)')
-        return
-      }
-      setBusy(true)
       setError(null)
       try {
-        const snapshot = { ...useEditorStore.getState().assets }
-        for (const file of arr) {
-          const { asset } = await ensureVisualAsset(file, snapshot)
-          const stored = ensureAsset(asset)
-          snapshot[stored.id] = stored
-          if (selectedZone) {
-            assignAssetToZone(
-              selectedZone.wallId,
-              selectedZone.zoneId,
-              stored.id,
-            )
+        await runVisualImport(files, ({ asset }) => {
+          const sel = useEditorStore.getState().selectedZone
+          if (sel) {
+            useEditorStore
+              .getState()
+              .assignAssetToZone(sel.wallId, sel.zoneId, asset.id)
           }
-        }
+        })
       } catch (e) {
         setError(e instanceof Error ? e.message : 'Import impossible')
-      } finally {
-        setBusy(false)
       }
     },
-    [ensureAsset, assignAssetToZone, selectedZone],
+    [],
+  )
+
+  const handleReoptimize = useCallback(
+    async (assetId: string, file?: File) => {
+      setError(null)
+      setReoptId(assetId)
+      try {
+        await reoptimizeAsset(assetId, file)
+        setReoptId(null)
+      } catch (e) {
+        const msg = e instanceof Error ? e.message : 'Réoptimisation impossible'
+        if (msg.includes('Choisis')) {
+          setError(msg)
+          reoptInputRef.current?.click()
+          // reoptId conservé pour le file picker
+        } else {
+          setError(msg)
+          setReoptId(null)
+        }
+      }
+    },
+    [],
   )
 
   return (
@@ -86,12 +100,12 @@ export function VisualsPanel() {
       >
         <Upload className="h-6 w-6 text-[var(--accent)]" aria-hidden />
         <p className="text-sm text-[var(--text)]">
-          {busy ? 'Import…' : 'Dépose PNG / JPG / PDF'}
+          {importOpen ? 'Import…' : 'Dépose PNG / JPG / PDF'}
         </p>
         <button
           type="button"
           className="btn-ghost text-xs"
-          disabled={busy}
+          disabled={importOpen}
           onClick={() => inputRef.current?.click()}
         >
           Choisir un fichier
@@ -105,6 +119,18 @@ export function VisualsPanel() {
           onChange={(e) => {
             if (e.target.files) void ingestFiles(e.target.files)
             e.target.value = ''
+          }}
+        />
+        <input
+          ref={reoptInputRef}
+          type="file"
+          accept="image/png,image/jpeg,image/webp,application/pdf,.png,.jpg,.jpeg,.webp,.pdf"
+          className="hidden"
+          onChange={(e) => {
+            const f = e.target.files?.[0]
+            const id = reoptId
+            e.target.value = ''
+            if (f && id) void handleReoptimize(id, f).finally(() => setReoptId(null))
           }}
         />
       </div>
@@ -177,14 +203,47 @@ export function VisualsPanel() {
                 <img
                   src={asset.displayUrl}
                   alt=""
-                  className="pointer-events-none h-12 w-12 shrink-0 rounded-md object-cover"
+                  className={[
+                    'pointer-events-none h-12 w-12 shrink-0 rounded-md object-cover',
+                    asset.needsReoptimize ? 'ring-2 ring-[var(--danger)]' : '',
+                  ].join(' ')}
+                  onLoad={(e) => {
+                    if (asset.needsReoptimize) return
+                    const img = e.currentTarget
+                    // Vignette noire détectée → proposer réoptimisation
+                    const c = document.createElement('canvas')
+                    c.width = 8
+                    c.height = 8
+                    const ctx = c.getContext('2d')
+                    if (!ctx) return
+                    ctx.drawImage(img, 0, 0, 8, 8)
+                    const d = ctx.getImageData(0, 0, 8, 8).data
+                    let dark = 0
+                    for (let i = 0; i < d.length; i += 4) {
+                      if (d[i]! < 14 && d[i + 1]! < 14 && d[i + 2]! < 14) dark += 1
+                    }
+                    if (dark > 48) markAssetNeedsReoptimize(asset.id, true)
+                  }}
                 />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-xs font-medium">{asset.name}</p>
                   <p className="text-[10px] text-[var(--text-muted)]">
                     {asset.originalWidth}×{asset.originalHeight}px
+                    {asset.displayWidth
+                      ? ` · aff. ${asset.displayWidth}×${asset.displayHeight}`
+                      : ''}
                   </p>
-                  {selectedZone ? (
+                  {asset.needsReoptimize ? (
+                    <button
+                      type="button"
+                      className="mt-1 inline-flex items-center gap-1 text-[10px] font-medium text-[var(--danger)] hover:underline"
+                      disabled={importOpen}
+                      onClick={() => void handleReoptimize(asset.id)}
+                    >
+                      <RefreshCw className="h-3 w-3" aria-hidden />
+                      Réoptimiser
+                    </button>
+                  ) : selectedZone ? (
                     <button
                       type="button"
                       className="mt-1 text-[10px] font-medium text-[var(--accent-text)] hover:underline"
@@ -200,6 +259,15 @@ export function VisualsPanel() {
                     </button>
                   ) : null}
                 </div>
+                <button
+                  type="button"
+                  title="Réoptimiser"
+                  className="rounded-md p-1.5 text-[var(--text-muted)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent-text)]"
+                  disabled={importOpen}
+                  onClick={() => void handleReoptimize(asset.id)}
+                >
+                  <RefreshCw className="h-3.5 w-3.5" />
+                </button>
                 <button
                   type="button"
                   title="Retirer"
@@ -229,6 +297,7 @@ function ZoneList({ wallId }: { wallId: string }) {
   const wall = useEditorStore((s) => s.stand.walls.find((w) => w.id === wallId))
   const selectedZone = useEditorStore((s) => s.selectedZone)
   const selectZone = useEditorStore((s) => s.selectZone)
+  const removeZone = useEditorStore((s) => s.removeZone)
   if (!wall || wall.printZones.length === 0) {
     return (
       <p className="text-xs text-[var(--text-muted)]">Pas encore de zone.</p>
@@ -240,21 +309,39 @@ function ZoneList({ wallId }: { wallId: string }) {
         const active =
           selectedZone?.wallId === wallId && selectedZone.zoneId === z.id
         return (
-          <li key={z.id}>
+          <li
+            key={z.id}
+            className={[
+              'flex items-center gap-1 rounded-lg',
+              active ? 'bg-[var(--accent-soft)]' : '',
+            ].join(' ')}
+          >
             <button
               type="button"
               onClick={() => selectZone({ wallId, zoneId: z.id })}
               className={[
-                'flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs transition-colors',
+                'flex min-w-0 flex-1 items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs transition-colors',
                 active
-                  ? 'bg-[var(--accent-soft)] text-[var(--accent-text)]'
+                  ? 'text-[var(--accent-text)]'
                   : 'hover:bg-[var(--bg-hover)]',
               ].join(' ')}
             >
-              <span className="font-medium">{z.label}</span>
-              <span className="font-mono text-[10px] text-[var(--text-muted)]">
+              <span className="truncate font-medium">{z.label}</span>
+              <span className="ml-2 shrink-0 font-mono text-[10px] text-[var(--text-muted)]">
                 {Math.round(z.width)}×{Math.round(z.height)}
               </span>
+            </button>
+            <button
+              type="button"
+              title="Supprimer la zone (Suppr)"
+              aria-label={`Supprimer ${z.label}`}
+              className="mr-1 shrink-0 rounded-md p-1.5 text-[var(--text-muted)] hover:bg-[var(--danger-soft)] hover:text-[var(--danger)]"
+              onClick={(e) => {
+                e.stopPropagation()
+                removeZone(wallId, z.id)
+              }}
+            >
+              <Trash2 className="h-3.5 w-3.5" />
             </button>
           </li>
         )
