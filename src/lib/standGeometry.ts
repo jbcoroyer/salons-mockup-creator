@@ -169,7 +169,8 @@ export function wallLength(wall: Wall): number {
 
 /**
  * Place un mur : face extérieure = bord du sol, axe décalé de thickness/2 vers l’intérieur.
- * Au coin ancré, on prolonge le mur de `thickness` pour chevaucher le mur perpendiculaire.
+ * Chevauchement au coin = uniquement vers l’intérieur du sol (pas de débord extérieur).
+ * `length` = longueur de face visible (ex. 400 cm), pas l’axe géométrique prolongé.
  */
 export function placeWallOnFootprint(
   side: OpenSide,
@@ -181,8 +182,6 @@ export function placeWallOnFootprint(
   const halfW = footprint.widthCm / 2
   const halfD = footprint.depthCm / 2
   const { height, thickness, material } = dims
-  // Chevauchement au coin = épaisseur, pour un joint plein
-  const join = thickness
 
   if (side === 'back' || side === 'front') {
     const maxLen = footprint.widthCm
@@ -194,15 +193,15 @@ export function placeWallOnFootprint(
       side === 'back' ? halfD - thickness / 2 : -halfD + thickness / 2
     let x0: number
     let x1: number
-    if (options?.forceFullSpan) {
-      // U : bord à bord ; les murs latéraux chevauchent les coins
+    if (options?.forceFullSpan || length >= maxLen - 0.01) {
       x0 = -halfW
       x1 = halfW
     } else if (anchor === 'min') {
-      x0 = -halfW - join
+      // Coin gauche : face de −halfW vers +X (joint intérieur via inset des axes)
+      x0 = -halfW
       x1 = -halfW + length
     } else {
-      x1 = halfW + join
+      x1 = halfW
       x0 = halfW - length
     }
     return {
@@ -223,11 +222,14 @@ export function placeWallOnFootprint(
   const x = side === 'left' ? -halfW + thickness / 2 : halfW - thickness / 2
   let z0: number
   let z1: number
-  if (anchor === 'max') {
-    z1 = halfD + join
+  if (length >= maxLen - 0.01) {
+    z0 = -halfD
+    z1 = halfD
+  } else if (anchor === 'max') {
+    z1 = halfD
     z0 = halfD - length
   } else {
-    z0 = -halfD - join
+    z0 = -halfD
     z1 = -halfD + length
   }
   return {
@@ -327,14 +329,12 @@ export function refitWallsToFootprint(
   const walls = stand.walls.map((wall) => {
     if (!wall.side) return wall
     const isSpan = wall.side === 'back' || wall.side === 'front'
-    // Longueur « utile » = hors chevauchement de joint
-    const raw = wallLength(wall)
-    const useful = Math.max(10, raw - wall.thickness)
+    const faceLen = Math.max(10, wallLength(wall))
     return placeWallOnFootprint(
       wall.side,
       footprint,
       {
-        length: forceFullBack && isSpan ? widthCm : useful,
+        length: forceFullBack && isSpan ? widthCm : faceLen,
         height: wall.height,
         thickness: wall.thickness,
         material: wall.material,
@@ -372,14 +372,12 @@ export function rebuildForOpenCorner(
   const walls = wallsForOpenCorner(corner).map((side) => {
     const prev = prevBySide.get(side)
     const isSpan = side === 'back' || side === 'front'
-    const prevUseful = prev
-      ? Math.max(10, wallLength(prev) - prev.thickness)
-      : sideLen
+    const prevFace = prev ? Math.max(10, wallLength(prev)) : sideLen
     return placeWallOnFootprint(
       side,
       footprint,
       {
-        length: isSpan ? footprint.widthCm : prevUseful,
+        length: isSpan ? footprint.widthCm : prevFace,
         height: prev?.height ?? height,
         thickness: prev?.thickness ?? (isSpan ? backT : sideT),
         material: prev?.material ?? material,
@@ -427,7 +425,19 @@ export function restoreWallOnSide(
   }
 }
 
-/** Longueur affichée (hors joint de chevauchement). */
+/** Longueur de face visible (= géométrie, sans débord extérieur). */
 export function wallDisplayLength(wall: Wall): number {
-  return Math.max(1, Math.round((wallLength(wall) - wall.thickness) * 10) / 10)
+  return Math.max(1, Math.round(wallLength(wall) * 10) / 10)
+}
+
+/** Cote d’axe BF : ligne du plan (empreinte), indépendante de l’épaisseur. */
+export function wallAxisLength(wall: Wall, stand: Stand): number {
+  if (wall.side === 'back' || wall.side === 'front') return stand.widthAxis
+  if (wall.side === 'left' || wall.side === 'right') return stand.depthAxis
+  return wallDisplayLength(wall)
+}
+
+/** Cote nette = face visible. */
+export function wallNetLength(wall: Wall): number {
+  return wallDisplayLength(wall)
 }
