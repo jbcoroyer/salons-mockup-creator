@@ -1,9 +1,9 @@
 # Textures & HDRI (CC0)
 
-| Asset | Source | Licence |
-| --- | --- | --- |
-| `env/photo_studio_loft_hall_1k.hdr` | [Poly Haven — Photo Studio Loft Hall](https://polyhaven.com/a/photo_studio_loft_hall) | CC0 |
-| `textures/carpet/*` | [AmbientCG — Carpet001](https://ambientcg.com/a/Carpet001) 1K JPG | CC0 |
-| `textures/wall/*` | [AmbientCG — Wood087](https://ambientcg.com/a/Wood087) 1K JPG | CC0 |
+| Asset | Source | Licence | Note |
+| --- | --- | --- | --- |
+| `env/photo_studio_loft_hall_1k.hdr` | [Poly Haven — Photo Studio Loft Hall](https://polyhaven.com/a/photo_studio_loft_hall) | CC0 | 1K self-host |
+| `textures/wall/*` | [AmbientCG — PaintedPlaster017](https://ambientcg.com/a/PaintedPlaster017) 1K | CC0 | Mélaminé / plâtre subtil (pas plywood) |
+| `textures/carpet/*` | [AmbientCG — Carpet008](https://ambientcg.com/a/Carpet008) 1K | CC0 | Moquette organique |
 
-Attribution non requise. Résolution 1K volontairement (perf web ~60 fps).
+Tiling large (~1,6–2 m) + normales adoucies pour éviter l’aspect procédural.

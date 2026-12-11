@@ -8,6 +8,7 @@ import {
   RepeatWrapping,
   SRGBColorSpace,
   type Texture,
+  type Vector2Tuple,
 } from 'three'
 
 const WALL = [
@@ -21,6 +22,14 @@ const CARPET = [
   '/textures/carpet/Roughness.jpg',
   '/textures/carpet/Normal.jpg',
 ] as const
+
+export type PbrMaps = {
+  map: Texture
+  roughnessMap: Texture
+  normalMap: Texture
+  /** Force normale douce — évite l’aspect « bruit procédural ». */
+  normalScale: Vector2Tuple
+}
 
 function configureMaps(
   color: Texture,
@@ -36,22 +45,23 @@ function configureMaps(
   for (const t of [color, roughness, normal]) {
     t.wrapS = RepeatWrapping
     t.wrapT = RepeatWrapping
+    // Tiling large = moins de répétition visible (« humain »)
     t.repeat.set(repeatU, repeatV)
-    t.anisotropy = 4
+    t.anisotropy = 8
     t.minFilter = LinearMipmapLinearFilter
     t.magFilter = LinearFilter
     t.needsUpdate = true
   }
 }
 
-/** Clone les 3 maps pour un tiling local sans polluer le cache drei. */
 function cloneTrio(
   color: Texture,
   roughness: Texture,
   normal: Texture,
   repeatU: number,
   repeatV: number,
-) {
+  normalScale: Vector2Tuple,
+): PbrMaps {
   const c = color.clone()
   const r = roughness.clone()
   const n = normal.clone()
@@ -59,16 +69,20 @@ function cloneTrio(
   r.image = roughness.image
   n.image = normal.image
   configureMaps(c, r, n, repeatU, repeatV)
-  return { map: c, roughnessMap: r, normalMap: n }
+  return { map: c, roughnessMap: r, normalMap: n, normalScale }
 }
 
-export function useWallPbrMaps(lengthCm: number, heightCm: number) {
+/**
+ * Mélaminé / plâtre peint — motif large (~2 m) pour casser le tiling automatique.
+ * Asset : AmbientCG PaintedPlaster017 (CC0).
+ */
+export function useWallPbrMaps(lengthCm: number, heightCm: number): PbrMaps {
   const [color, roughness, normal] = useTexture([...WALL])
-  // ~90 cm de motif bois (mélaminé / contreplaqué clair)
-  const u = Math.max(0.8, lengthCm / 90)
-  const v = Math.max(0.8, heightCm / 90)
+  const tile = 200 // cm
+  const u = Math.max(0.55, lengthCm / tile)
+  const v = Math.max(0.55, heightCm / tile)
   const maps = useMemo(
-    () => cloneTrio(color, roughness, normal, u, v),
+    () => cloneTrio(color, roughness, normal, u, v, [0.18, 0.18]),
     [color, roughness, normal, u, v],
   )
   useLayoutEffect(() => {
@@ -81,13 +95,17 @@ export function useWallPbrMaps(lengthCm: number, heightCm: number) {
   return maps
 }
 
-export function useCarpetPbrMaps(widthCm: number, depthCm: number) {
+/**
+ * Moquette — tile ~1,6 m, normale modérée (pas de rainures robotiques).
+ * Asset : AmbientCG Carpet008 (CC0).
+ */
+export function useCarpetPbrMaps(widthCm: number, depthCm: number): PbrMaps {
   const [color, roughness, normal] = useTexture([...CARPET])
-  // Moquette ~1 m de tile
-  const u = Math.max(1, widthCm / 100)
-  const v = Math.max(1, depthCm / 100)
+  const tile = 160
+  const u = Math.max(0.7, widthCm / tile)
+  const v = Math.max(0.7, depthCm / tile)
   const maps = useMemo(
-    () => cloneTrio(color, roughness, normal, u, v),
+    () => cloneTrio(color, roughness, normal, u, v, [0.32, 0.32]),
     [color, roughness, normal, u, v],
   )
   useLayoutEffect(() => {
@@ -100,17 +118,16 @@ export function useCarpetPbrMaps(widthCm: number, depthCm: number) {
   return maps
 }
 
-/** Sol hall : teinte unie, pas de maps lourdes. */
+/** Sol hall : micro-réflexions, pas de map qui tile. */
 export function hallFloorProps() {
   return {
-    color: '#d5cfc5',
-    roughness: 0.78,
-    metalness: 0.08,
-    envMapIntensity: 0.45,
+    color: '#d2ccc2',
+    roughness: 0.82,
+    metalness: 0.04,
+    envMapIntensity: 0.38,
   } as const
 }
 
-/** Empêche RepeatWrapping fantôme sur textures non clonées. */
 export function resetSharedWrap(tex: Texture) {
   tex.wrapS = ClampToEdgeWrapping
   tex.wrapT = ClampToEdgeWrapping
