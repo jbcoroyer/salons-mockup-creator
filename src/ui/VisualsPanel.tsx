@@ -1,12 +1,12 @@
 import { ImagePlus, Trash2, Upload } from 'lucide-react'
 import { useCallback, useRef, useState } from 'react'
 import { ASSET_DRAG_MIME } from '@/lib/assetDrag'
-import { ensureVisualAsset, isAcceptedVisual } from '@/lib/assets'
+import { useImportProgress } from '@/lib/importProgress'
+import { runVisualImport } from '@/lib/runVisualImport'
 import { useEditorStore } from '@/store/editorStore'
 
 export function VisualsPanel() {
   const assets = useEditorStore((s) => s.assets)
-  const ensureAsset = useEditorStore((s) => s.ensureAsset)
   const removeAsset = useEditorStore((s) => s.removeAsset)
   const stand = useEditorStore((s) => s.stand)
   const selectedWallId = useEditorStore((s) => s.selectedWallId)
@@ -16,8 +16,8 @@ export function VisualsPanel() {
   const assignAssetToZone = useEditorStore((s) => s.assignAssetToZone)
   const showBleedOverlay = useEditorStore((s) => s.showBleedOverlay)
   const toggleBleedOverlay = useEditorStore((s) => s.toggleBleedOverlay)
+  const importOpen = useImportProgress((s) => s.open)
 
-  const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [dragOver, setDragOver] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -27,34 +27,21 @@ export function VisualsPanel() {
 
   const ingestFiles = useCallback(
     async (files: FileList | File[]) => {
-      const arr = [...files].filter(isAcceptedVisual)
-      if (arr.length === 0) {
-        setError('PNG, JPG ou PDF (1ʳᵉ page)')
-        return
-      }
-      setBusy(true)
       setError(null)
       try {
-        const snapshot = { ...useEditorStore.getState().assets }
-        for (const file of arr) {
-          const { asset } = await ensureVisualAsset(file, snapshot)
-          const stored = ensureAsset(asset)
-          snapshot[stored.id] = stored
-          if (selectedZone) {
-            assignAssetToZone(
-              selectedZone.wallId,
-              selectedZone.zoneId,
-              stored.id,
-            )
+        await runVisualImport(files, ({ asset }) => {
+          const sel = useEditorStore.getState().selectedZone
+          if (sel) {
+            useEditorStore
+              .getState()
+              .assignAssetToZone(sel.wallId, sel.zoneId, asset.id)
           }
-        }
+        })
       } catch (e) {
         setError(e instanceof Error ? e.message : 'Import impossible')
-      } finally {
-        setBusy(false)
       }
     },
-    [ensureAsset, assignAssetToZone, selectedZone],
+    [],
   )
 
   return (
@@ -86,12 +73,12 @@ export function VisualsPanel() {
       >
         <Upload className="h-6 w-6 text-[var(--accent)]" aria-hidden />
         <p className="text-sm text-[var(--text)]">
-          {busy ? 'Import…' : 'Dépose PNG / JPG / PDF'}
+          {importOpen ? 'Import…' : 'Dépose PNG / JPG / PDF'}
         </p>
         <button
           type="button"
           className="btn-ghost text-xs"
-          disabled={busy}
+          disabled={importOpen}
           onClick={() => inputRef.current?.click()}
         >
           Choisir un fichier

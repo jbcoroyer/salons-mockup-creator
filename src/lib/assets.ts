@@ -1,4 +1,5 @@
 import * as pdfjs from 'pdfjs-dist'
+import type { ImportProgressPayload } from '@/lib/importProgress'
 
 pdfjs.GlobalWorkerOptions.workerSrc = new URL(
   'pdfjs-dist/build/pdf.worker.min.mjs',
@@ -10,6 +11,17 @@ export const MAX_DISPLAY_PX = 4096
 /** Cap raster PDF « original » (évite OOM sur plans énormes). */
 const MAX_PDF_ORIGINAL_PX = 8192
 const DISPLAY_JPEG_QUALITY = 0.94
+
+export type LoadVisualOptions = {
+  onProgress?: (payload: ImportProgressPayload) => void
+}
+
+function report(
+  onProgress: LoadVisualOptions['onProgress'],
+  payload: ImportProgressPayload,
+) {
+  onProgress?.(payload)
+}
 
 export type VisualAsset = {
   id: string
@@ -95,15 +107,35 @@ async function resizeForDisplay(
   return { url: URL.createObjectURL(blob), width, height, blob }
 }
 
-async function fromRasterFile(file: File): Promise<VisualAsset> {
+async function fromRasterFile(
+  file: File,
+  onProgress?: LoadVisualOptions['onProgress'],
+): Promise<VisualAsset> {
+  report(onProgress, {
+    phase: 'reading',
+    filePercent: 15,
+    detail: 'Lecture de l’image…',
+  })
   const objectUrl = URL.createObjectURL(file)
   try {
     const img = await loadImageFromUrl(objectUrl)
+    report(onProgress, {
+      phase: 'resize',
+      filePercent: 55,
+      detail: 'Optimisation HD…',
+    })
+    // Laisse l’UI peindre la modale avant le canvas sync
+    await new Promise((r) => setTimeout(r, 0))
     const display = await resizeForDisplay(
       img,
       img.naturalWidth,
       img.naturalHeight,
     )
+    report(onProgress, {
+      phase: 'done',
+      filePercent: 100,
+      detail: 'Image prête',
+    })
     return {
       id: uid('asset'),
       name: file.name,
@@ -126,8 +158,21 @@ async function fromRasterFile(file: File): Promise<VisualAsset> {
  * garde ces dimensions comme « original » pour le DPI, puis produit
  * une preview HD ≤ 4096 pour la scène 3D.
  */
-async function fromPdfFile(file: File): Promise<VisualAsset> {
+async function fromPdfFile(
+  file: File,
+  onProgress?: LoadVisualOptions['onProgress'],
+): Promise<VisualAsset> {
+  report(onProgress, {
+    phase: 'reading',
+    filePercent: 8,
+    detail: 'Lecture du PDF…',
+  })
   const data = await file.arrayBuffer()
+  report(onProgress, {
+    phase: 'pdf',
+    filePercent: 25,
+    detail: 'Ouverture PDF…',
+  })
   const pdf = await pdfjs.getDocument({ data }).promise
   const page = await pdf.getPage(1)
   const base = page.getViewport({ scale: 1 })
@@ -138,6 +183,13 @@ async function fromPdfFile(file: File): Promise<VisualAsset> {
   const originalViewport = page.getViewport({
     scale: Math.max(originalScale, 2),
   })
+
+  report(onProgress, {
+    phase: 'pdf',
+    filePercent: 45,
+    detail: 'Rasterisation 1ʳᵉ page…',
+  })
+  await new Promise((r) => setTimeout(r, 0))
 
   const originalCanvas = document.createElement('canvas')
   originalCanvas.width = Math.floor(originalViewport.width)
@@ -154,11 +206,24 @@ async function fromPdfFile(file: File): Promise<VisualAsset> {
   const originalWidth = originalCanvas.width
   const originalHeight = originalCanvas.height
 
+  report(onProgress, {
+    phase: 'resize',
+    filePercent: 75,
+    detail: 'Optimisation HD…',
+  })
+  await new Promise((r) => setTimeout(r, 0))
+
   const display = await resizeForDisplay(
     originalCanvas,
     originalWidth,
     originalHeight,
   )
+
+  report(onProgress, {
+    phase: 'done',
+    filePercent: 100,
+    detail: 'PDF prêt',
+  })
 
   return {
     id: uid('asset'),
@@ -196,13 +261,18 @@ export function isAcceptedVisual(file: File): boolean {
 }
 
 /** Charge un PNG/JPG/WebP/PDF (1ʳᵉ page) en asset studio. */
-export async function loadVisualAsset(file: File): Promise<VisualAsset> {
+export async function loadVisualAsset(
+  file: File,
+  options?: LoadVisualOptions,
+): Promise<VisualAsset> {
   if (!isAcceptedVisual(file)) {
     throw new Error('Formats acceptés : PNG, JPG, PDF')
   }
   const isPdf =
     file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')
-  return isPdf ? fromPdfFile(file) : fromRasterFile(file)
+  return isPdf
+    ? fromPdfFile(file, options?.onProgress)
+    : fromRasterFile(file, options?.onProgress)
 }
 
 /**
@@ -211,10 +281,18 @@ export async function loadVisualAsset(file: File): Promise<VisualAsset> {
 export async function ensureVisualAsset(
   file: File,
   assets: Record<string, VisualAsset>,
+  options?: LoadVisualOptions,
 ): Promise<{ asset: VisualAsset; created: boolean }> {
   const key = fileSourceKey(file)
   const existing = findAssetBySourceKey(assets, key)
-  if (existing) return { asset: existing, created: false }
-  const asset = await loadVisualAsset(file)
+  if (existing) {
+    report(options?.onProgress, {
+      phase: 'dedupe',
+      filePercent: 100,
+      detail: 'Déjà en bibliothèque',
+    })
+    return { asset: existing, created: false }
+  }
+  const asset = await loadVisualAsset(file, options)
   return { asset, created: true }
 }
