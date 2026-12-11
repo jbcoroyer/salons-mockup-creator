@@ -9,8 +9,20 @@ const rootDir = path.dirname(fileURLToPath(import.meta.url))
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: {
-    alias: {
-      '@': path.resolve(rootDir, 'src'),
-    },
+    alias: [
+      // Barrels : match exact seulement (ne casse pas @/ui/EditorLayout)
+      {
+        find: /^@\/ui$/,
+        replacement: path.resolve(rootDir, 'src/ui/index.ts'),
+      },
+      {
+        find: /^@\/scene$/,
+        replacement: path.resolve(rootDir, 'src/scene/index.ts'),
+      },
+      {
+        find: '@',
+        replacement: path.resolve(rootDir, 'src'),
+      },
+    ],
   },
 })

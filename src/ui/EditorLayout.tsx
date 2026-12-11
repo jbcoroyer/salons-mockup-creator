@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { StandScene } from '@/scene'
+import { StandScene } from '@/scene/StandScene'
 import { sceneBridge } from '@/scene/CameraBridge'
 import { ASSET_DRAG_MIME } from '@/lib/assetDrag'
 import { ensureVisualAsset, isAcceptedVisual } from '@/lib/assets'
