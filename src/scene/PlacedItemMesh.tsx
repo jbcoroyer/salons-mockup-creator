@@ -49,7 +49,7 @@ export function PlacedItemMesh({ item, wall }: Props) {
   const asset = useEditorStore((s) =>
     item.assetId ? s.assets[item.assetId] : undefined,
   )
-  const { camera, gl } = useThree()
+  const { camera, gl, controls } = useThree()
   const [hover, setHover] = useState(false)
   const dragRef = useRef<{
     startFaceX: number
@@ -58,21 +58,30 @@ export function PlacedItemMesh({ item, wall }: Props) {
     origY: number
   } | null>(null)
 
+  const setOrbit = (enabled: boolean) => {
+    if (controls && 'enabled' in controls) {
+      ;(controls as { enabled: boolean }).enabled = enabled
+    }
+    setOrbitControlsEnabled(enabled)
+  }
+
   const endDrag = () => {
     if (!dragRef.current) return
     dragRef.current = null
-    setOrbitControlsEnabled(true)
+    setOrbit(true)
   }
 
   useEffect(
     () => () => {
       // Restaure la caméra si le mesh disparaît en plein drag
-      if (dragRef.current) {
-        dragRef.current = null
-        setOrbitControlsEnabled(true)
+      if (!dragRef.current) return
+      dragRef.current = null
+      if (controls && 'enabled' in controls) {
+        ;(controls as { enabled: boolean }).enabled = true
       }
+      setOrbitControlsEnabled(true)
     },
-    [setOrbitControlsEnabled],
+    [controls, setOrbitControlsEnabled],
   )
 
   const selected = selectedItemId === item.id
@@ -217,7 +226,7 @@ export function PlacedItemMesh({ item, wall }: Props) {
       origY: item.y,
     }
     // OrbitControls écoute le DOM : stopPropagation R3F ne suffit pas
-    setOrbitControlsEnabled(false)
+    setOrbit(false)
 
     const onMove = (ev: PointerEvent) => {
       if (!dragRef.current) return
@@ -248,17 +257,16 @@ export function PlacedItemMesh({ item, wall }: Props) {
   }
 
   return (
-    <group position={[faceX, localY, localZ]}>
-      <mesh
-        castShadow
-        receiveShadow
-        onPointerDown={onPointerDown}
-        onPointerOver={(e) => {
-          e.stopPropagation()
-          setHover(true)
-        }}
-        onPointerOut={() => setHover(false)}
-      >
+    <group
+      position={[faceX, localY, localZ]}
+      onPointerDown={onPointerDown}
+      onPointerOver={(e) => {
+        e.stopPropagation()
+        setHover(true)
+      }}
+      onPointerOut={() => setHover(false)}
+    >
+      <mesh castShadow receiveShadow>
         <boxGeometry args={[catalog.depth, catalog.height, catalog.width]} />
         <meshStandardMaterial
           color={isScreen ? '#111111' : frameColor}
@@ -310,8 +318,11 @@ export function PlacedItemMesh({ item, wall }: Props) {
   )
 }
 
-/** Hit monde → coords face mur (x le long, y depuis sol). */
-function faceFromWorldPoint(
+/**
+ * Hit monde → coords face mur (x le long, y depuis sol).
+ * Inverse de la rotation Y Three.js du groupe WallMesh (pas sin/cos(-rot)).
+ */
+export function faceFromWorldPoint(
   point: THREE.Vector3,
   wall: Wall,
 ): { x: number; y: number } {
@@ -320,8 +331,9 @@ function faceFromWorldPoint(
   const rot = wallRotationY(wall)
   const dx = point.x - midX
   const dz = point.z - midZ
-  const sin = Math.sin(-rot)
-  const cos = Math.cos(-rot)
+  const sin = Math.sin(rot)
+  const cos = Math.cos(rot)
+  // localZ = dx·sin(rot) + dz·cos(rot)  (inverse de R_y)
   const localZ = dx * sin + dz * cos
   const len = wallLength(wall)
   return {
