@@ -1,5 +1,11 @@
 export { StandScene } from './StandScene'
 export {
+  isoCameraPosition,
+  isoOrthoZoom,
+  ISO_ELEVATION_RAD,
+} from './cameraPresets'
+export type { CameraMode } from './cameraPresets'
+export {
   StudioEnvironment,
   STUDIO_HDRI,
   HDRI_INTENSITY,

@@ -1,15 +1,18 @@
-import { Canvas } from '@react-three/fiber'
+import { Canvas, useThree } from '@react-three/fiber'
 import {
   ContactShadows,
   OrbitControls,
+  OrthographicCamera,
+  PerspectiveCamera,
   SoftShadows,
 } from '@react-three/drei'
 import { EffectComposer, Bloom, SMAA } from '@react-three/postprocessing'
-import { Suspense, useMemo } from 'react'
+import { Suspense, useEffect, useMemo } from 'react'
 import { ACESFilmicToneMapping, SRGBColorSpace } from 'three'
 import { useEditorStore } from '@/store/editorStore'
 import type { OpenCorner } from '@/lib/standGeometry'
 import { CameraBridge } from './CameraBridge'
+import { isoCameraPosition, isoOrthoZoom } from './cameraPresets'
 import { Ground } from './Ground'
 import { SceneGrid } from './Grid'
 import { StandModel } from './StandModel'
@@ -46,16 +49,94 @@ export function aisleCameraPosition(
   }
 }
 
+/** Caméra + contrôles : orbit perspective ↔ iso orthographique. */
+function CameraRig({
+  targetY,
+  orbitPos,
+  isoPos,
+  isoZoom,
+}: {
+  targetY: number
+  orbitPos: [number, number, number]
+  isoPos: [number, number, number]
+  isoZoom: number
+}) {
+  const cameraMode = useEditorStore((s) => s.cameraMode)
+  const isIso = cameraMode === 'iso'
+  const invalidate = useThree((s) => s.invalidate)
+
+  useEffect(() => {
+    invalidate()
+  }, [cameraMode, isoPos, orbitPos, isoZoom, invalidate])
+
+  return (
+    <>
+      {isIso ? (
+        <OrthographicCamera
+          key="cam-iso"
+          makeDefault
+          position={isoPos}
+          zoom={isoZoom}
+          near={1}
+          far={20000}
+        />
+      ) : (
+        <PerspectiveCamera
+          key="cam-orbit"
+          makeDefault
+          position={orbitPos}
+          fov={40}
+          near={1}
+          far={12000}
+        />
+      )}
+      <OrbitControls
+        makeDefault
+        target={[0, targetY, 0]}
+        enableRotate={!isIso}
+        maxPolarAngle={Math.PI * 0.49}
+        minDistance={isIso ? 1 : 80}
+        maxDistance={3200}
+        minZoom={0.18}
+        maxZoom={4}
+      />
+    </>
+  )
+}
+
 function SceneContents() {
   const showGrid = useEditorStore((s) => s.showGrid)
   const showAxes = useEditorStore((s) => s.showAxes)
   const stand = useEditorStore((s) => s.stand)
+  const openCorner = useEditorStore((s) => s.openCorner)
+  const showUpper = useEditorStore((s) => s.showUpperStructure)
+  const extra = showUpper ? 140 : 0
   const targetY = Math.min(
     EYE_HEIGHT_CM,
     Math.max(90, ...stand.walls.map((w) => w.height * 0.35), 90),
   )
   const shadowKey = `${stand.widthAxis}x${stand.depthAxis}:${stand.walls.length}`
   const shadowScale = Math.max(stand.widthAxis, stand.depthAxis) * 2.2
+
+  const orbitPos = useMemo(
+    () =>
+      aisleCameraPosition(
+        openCorner,
+        stand.widthAxis,
+        stand.depthAxis,
+        extra,
+      ),
+    [openCorner, stand.widthAxis, stand.depthAxis, extra],
+  )
+  const isoPos = useMemo(
+    () =>
+      isoCameraPosition(openCorner, stand.widthAxis, stand.depthAxis, extra),
+    [openCorner, stand.widthAxis, stand.depthAxis, extra],
+  )
+  const isoZoom = useMemo(
+    () => isoOrthoZoom(stand.widthAxis, stand.depthAxis),
+    [stand.widthAxis, stand.depthAxis],
+  )
 
   return (
     <>
@@ -116,12 +197,11 @@ function SceneContents() {
         <SMAA />
       </EffectComposer>
 
-      <OrbitControls
-        makeDefault
-        target={[0, targetY, 0]}
-        maxPolarAngle={Math.PI * 0.49}
-        minDistance={80}
-        maxDistance={3200}
+      <CameraRig
+        targetY={targetY}
+        orbitPos={orbitPos}
+        isoPos={isoPos}
+        isoZoom={isoZoom}
       />
     </>
   )

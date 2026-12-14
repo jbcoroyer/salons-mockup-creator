@@ -11,7 +11,7 @@ import {
 } from '@/presets'
 import { getCatalogElement } from '@/catalog/elements'
 import type { VisualAsset } from '@/lib/assets'
-import type { ProjectSnapshot } from '@/lib/projectTypes'
+import type { CameraMode, ProjectSnapshot } from '@/lib/projectTypes'
 import { projectRepository } from '@/lib/projectRepository'
 import {
   clampItemToPrintable,
@@ -68,6 +68,7 @@ type EditorState = {
   showAxes: boolean
   showUpperStructure: boolean
   showBleedOverlay: boolean
+  cameraMode: CameraMode
 
   setLibraryTab: (tab: LibraryTab) => void
   setShowPreset: (id: string) => void
@@ -94,6 +95,8 @@ type EditorState = {
   toggleAxes: () => void
   toggleUpperStructure: () => void
   toggleBleedOverlay: () => void
+  toggleCameraMode: () => void
+  setCameraMode: (mode: CameraMode) => void
   setPersistenceStatus: (status: PersistenceStatus) => void
   hydrateFromSnapshot: (
     snapshot: ProjectSnapshot,
@@ -203,6 +206,7 @@ export const useEditorStore = create<EditorState>()(
     showAxes: false,
     showUpperStructure: true,
     showBleedOverlay: false,
+    cameraMode: 'orbit',
 
     setLibraryTab: (tab) =>
       set((s) => {
@@ -457,6 +461,7 @@ export const useEditorStore = create<EditorState>()(
         s.showAxes = snapshot.showAxes
         s.showUpperStructure = snapshot.showUpperStructure
         s.showBleedOverlay = snapshot.showBleedOverlay
+        s.cameraMode = snapshot.cameraMode === 'iso' ? 'iso' : 'orbit'
         s.selectedWallId = null
         s.selectedZone = null
         s.selectedItemId = null
@@ -483,6 +488,7 @@ export const useEditorStore = create<EditorState>()(
         s.showAxes = false
         s.showUpperStructure = true
         s.showBleedOverlay = false
+        s.cameraMode = 'orbit'
         s.activeLibraryTab = 'structure'
       })
       clearHistory()
@@ -506,6 +512,16 @@ export const useEditorStore = create<EditorState>()(
     toggleBleedOverlay: () =>
       set((s) => {
         s.showBleedOverlay = !s.showBleedOverlay
+      }),
+
+    toggleCameraMode: () =>
+      set((s) => {
+        s.cameraMode = s.cameraMode === 'iso' ? 'orbit' : 'iso'
+      }),
+
+    setCameraMode: (mode) =>
+      set((s) => {
+        s.cameraMode = mode
       }),
 
     addAsset: (asset) =>
