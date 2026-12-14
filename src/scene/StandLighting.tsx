@@ -7,7 +7,7 @@ import { useEditorStore } from '@/store/editorStore'
 const LED = {
   color: '#f2f6ff',
   emissive: '#e8f0ff',
-  intensity: 1.15,
+  intensity: 0.55,
 } as const
 
 /** Bande LED fine accrochée au mur / corniche. */
@@ -102,7 +102,7 @@ function RecessedCan({
         <meshStandardMaterial
           color="#fff8f0"
           emissive="#ffe8c8"
-          emissiveIntensity={1.2}
+          emissiveIntensity={0.4}
           toneMapped={false}
           roughness={0.45}
         />
@@ -163,9 +163,9 @@ function WallLighting({
       {/* Fill invisible */}
       <pointLight
         position={[aisle * (wall.thickness / 2 + 50), wall.height * 0.48, 0]}
-        intensity={90}
-        distance={Math.max(180, len * 0.55)}
-        decay={1.7}
+        intensity={35}
+        distance={Math.max(160, len * 0.45)}
+        decay={1.85}
         color="#fff5ea"
       />
 
@@ -184,10 +184,10 @@ function WallLighting({
             <AimedSpot
               position={spotPos}
               target={tgt}
-              intensity={380}
-              angle={0.45}
-              penumbra={0.8}
-              distance={420}
+              intensity={120}
+              angle={0.42}
+              penumbra={0.85}
+              distance={360}
               color="#fff6ea"
             />
           </group>
@@ -198,10 +198,10 @@ function WallLighting({
       <AimedSpot
         position={[aisle * (wall.thickness / 2 + 70), wall.height * 0.36, 0]}
         target={[aisle * (wall.thickness / 2 + 1), wall.height * 0.22, 0]}
-        intensity={220}
-        angle={0.62}
-        penumbra={0.85}
-        distance={380}
+        intensity={70}
+        angle={0.55}
+        penumbra={0.9}
+        distance={320}
         color="#fff6ea"
       />
     </group>

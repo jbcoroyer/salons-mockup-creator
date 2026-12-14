@@ -382,11 +382,11 @@ function NameLedPlate({
         <meshStandardMaterial
           color="#eef2f8"
           emissive="#f0f5ff"
-          emissiveIntensity={1.35}
-          roughness={0.22}
-          metalness={0.18}
-          envMapIntensity={0.4}
-          toneMapped={false}
+          emissiveIntensity={0.35}
+          roughness={0.45}
+          metalness={0.12}
+          envMapIntensity={0.18}
+          toneMapped={true}
         />
       </mesh>
       <FaceText
@@ -445,7 +445,7 @@ function TricolorStrip({
               <meshStandardMaterial
                 color={color}
                 emissive={color}
-                emissiveIntensity={color === '#ffffff' ? 0.15 : 0.45}
+                emissiveIntensity={color === '#ffffff' ? 0.04 : 0.18}
                 roughness={0.3}
               />
             </mesh>
@@ -538,7 +538,7 @@ function LetterPlate({
             <meshStandardMaterial
               color={color}
               emissive={color}
-              emissiveIntensity={color === '#ffffff' ? 0.08 : 0.35}
+              emissiveIntensity={color === '#ffffff' ? 0.03 : 0.14}
               roughness={0.35}
             />
           </mesh>
@@ -629,15 +629,15 @@ function FasciaLights({
               <meshStandardMaterial
                 color="#fff8f0"
                 emissive="#ffe8c8"
-                emissiveIntensity={1.2}
-                toneMapped={false}
+                emissiveIntensity={0.35}
+                toneMapped={true}
               />
             </mesh>
             <pointLight
               position={[aisle * 6, -25, 0]}
-              intensity={280}
-              distance={320}
-              decay={1.4}
+              intensity={55}
+              distance={260}
+              decay={1.7}
               color="#fff4e8"
             />
           </group>

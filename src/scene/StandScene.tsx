@@ -152,11 +152,11 @@ function SceneContents() {
       <StudioEnvironment />
 
       {/* Fill cool hall + clé soft — niveaux bas (anti-surexpo) */}
-      <ambientLight intensity={0.1} color="#8a96a8" />
-      <hemisphereLight args={['#6a7688', '#12161c', 0.26]} />
+      <ambientLight intensity={0.05} color="#8a96a8" />
+      <hemisphereLight args={['#5a6678', '#12161c', 0.16]} />
       <directionalLight
         position={[380, 920, 280]}
-        intensity={0.38}
+        intensity={0.22}
         castShadow
         shadow-mapSize={[1536, 1536]}
         shadow-bias={-0.00012}
@@ -195,9 +195,9 @@ function SceneContents() {
       {/* Bloom sélectif LED / logos + SMAA */}
       <EffectComposer multisampling={0} enableNormalPass={false}>
         <Bloom
-          luminanceThreshold={0.92}
-          luminanceSmoothing={0.45}
-          intensity={0.12}
+          luminanceThreshold={0.97}
+          luminanceSmoothing={0.55}
+          intensity={0.04}
           mipmapBlur
         />
         <SMAA />
@@ -242,7 +242,7 @@ export function StandScene() {
         gl={{
           antialias: false,
           toneMapping: ACESFilmicToneMapping,
-          toneMappingExposure: 0.82,
+          toneMappingExposure: 0.68,
           outputColorSpace: SRGBColorSpace,
           powerPreference: 'high-performance',
         }}
