@@ -1,8 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
 import { StandScene } from '@/scene/StandScene'
 import { sceneBridge } from '@/scene/CameraBridge'
-import { ASSET_DRAG_MIME, ELEMENT_DRAG_MIME } from '@/lib/assetDrag'
+import {
+  ASSET_DRAG_MIME,
+  ELEMENT_DRAG_MIME,
+  FURNITURE_DRAG_MIME,
+} from '@/lib/assetDrag'
 import { isAcceptedVisual } from '@/lib/assets'
+import { hitFloorAtClient } from '@/lib/dropOnFloor'
 import { hitWallAtClient } from '@/lib/dropOnWall'
 import { runVisualImport } from '@/lib/runVisualImport'
 import { useEditorStore } from '@/store/editorStore'
@@ -33,8 +38,13 @@ export function EditorLayout() {
       if (isTypingTarget(e.target)) return
       const store = useEditorStore.getState()
 
-      // Cmd/Ctrl+D — dupliquer objet
+      // Cmd/Ctrl+D — dupliquer objet / mobilier
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'd') {
+        if (store.selectedFurnitureId) {
+          e.preventDefault()
+          store.duplicateSelectedFurniture()
+          return
+        }
         if (store.selectedItemId) {
           e.preventDefault()
           store.duplicateSelectedItem()
@@ -43,6 +53,11 @@ export function EditorLayout() {
       }
 
       if (e.key !== 'Delete' && e.key !== 'Backspace') return
+      if (store.selectedFurnitureId) {
+        e.preventDefault()
+        store.removeSelectedFurniture()
+        return
+      }
       if (store.selectedItemId) {
         e.preventDefault()
         store.removeSelectedItem()
@@ -57,11 +72,30 @@ export function EditorLayout() {
   }, [])
 
   const dropElementOnWall = useEditorStore((s) => s.dropElementOnWall)
+  const dropFurnitureOnFloor = useEditorStore((s) => s.dropFurnitureOnFloor)
 
   const onDropFiles = useCallback(
     async (e: React.DragEvent) => {
       e.preventDefault()
       setDragDepth(0)
+
+      // Drag mobilier catalogue → sol
+      const furnitureId = e.dataTransfer.getData(FURNITURE_DRAG_MIME)
+      if (furnitureId) {
+        const { camera, canvas } = sceneBridge
+        const hit =
+          camera && canvas
+            ? hitFloorAtClient(e.clientX, e.clientY, canvas, camera)
+            : null
+        if (hit) {
+          dropFurnitureOnFloor(furnitureId, hit.x, hit.z)
+          setDropHint('Mobilier posé au sol')
+        } else {
+          setDropHint('Vise le sol du stand')
+        }
+        window.setTimeout(() => setDropHint(null), 2400)
+        return
+      }
 
       // Drag élément catalogue → mur
       const catalogId = e.dataTransfer.getData(ELEMENT_DRAG_MIME)
@@ -138,7 +172,7 @@ export function EditorLayout() {
       }
       window.setTimeout(() => setDropHint(null), 2400)
     },
-    [dropAssetOnWall, dropElementOnWall],
+    [dropAssetOnWall, dropElementOnWall, dropFurnitureOnFloor],
   )
 
   return (

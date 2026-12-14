@@ -3,3 +3,6 @@ export const ASSET_DRAG_MIME = 'application/x-studio-asset-id'
 
 /** MIME glisser un élément catalogue (cadre, écran…) vers un mur. */
 export const ELEMENT_DRAG_MIME = 'application/x-studio-element-id'
+
+/** MIME glisser un mobilier catalogue vers le sol. */
+export const FURNITURE_DRAG_MIME = 'application/x-studio-furniture-id'

@@ -145,6 +145,24 @@ export const PlacedItemSchema = z.object({
 })
 export type PlacedItem = z.infer<typeof PlacedItemSchema>
 
+/** Mobilier posé au sol (étape 6) — centre empreinte (x,z), Y=0. */
+export const PlacedFurnitureSchema = z.object({
+  id: z.string(),
+  catalogId: z.string(),
+  /** Centre empreinte sol (cm). */
+  x: z.number(),
+  z: z.number(),
+  /** Rotation Y en multiples de 90°. */
+  rotationY: z.number().default(0),
+  width: z.number().positive().optional(),
+  depth: z.number().positive().optional(),
+  height: z.number().positive().optional(),
+  finish: PlacedItemFinishSchema.optional(),
+  locked: z.boolean().default(false),
+  hidden: z.boolean().default(false),
+})
+export type PlacedFurniture = z.infer<typeof PlacedFurnitureSchema>
+
 export const StandSchema = z.object({
   number: z.string(),
   widthAxis: z.number().positive(),
@@ -152,6 +170,7 @@ export const StandSchema = z.object({
   openSides: z.array(OpenSideSchema),
   walls: z.array(WallSchema),
   placedItems: z.array(PlacedItemSchema).default([]),
+  furniture: z.array(PlacedFurnitureSchema).default([]),
   company: z.object({
     name: z.string(),
     localName: z.string().optional(),

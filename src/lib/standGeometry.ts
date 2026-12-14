@@ -396,6 +396,7 @@ export function createStudioStand(params: {
     openSides: openSidesForCorner(corner),
     walls,
     placedItems: [],
+    furniture: [],
     company: { name: params.companyName ?? 'Studio' },
   }
 }
