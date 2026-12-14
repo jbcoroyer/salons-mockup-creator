@@ -23,8 +23,9 @@ export function PrintZoneMesh({ wall, zone }: Props) {
   const selectedZone = useEditorStore((s) => s.selectedZone)
   const selectZone = useEditorStore((s) => s.selectZone)
   const showBleed = useEditorStore((s) => s.showBleedOverlay)
-  const bleedCm =
-    useEditorStore((s) => getShowPreset(s.selectedPresetId)?.bleedCm) ?? 5
+  const bleedCm = useEditorStore(
+    (s) => getShowPreset(s.selectedPresetId)?.bleedCm ?? 5,
+  )
 
   const selected =
     selectedZone?.wallId === wall.id && selectedZone.zoneId === zone.id

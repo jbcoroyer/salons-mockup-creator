@@ -812,19 +812,39 @@ export const useEditorStore = create<EditorState>()(
         )
         if (!item || item.locked) return
         Object.assign(item, patch)
+        // N’écrire que si la valeur change — évite nouvelles refs inutiles (offset, etc.)
         if (item.scale != null) {
-          item.scale = Math.min(Math.max(item.scale, 0.2), 4)
+          const next = Math.min(Math.max(item.scale, 0.2), 4)
+          if (next !== item.scale) item.scale = next
         }
         if (item.width != null) {
-          item.width = Math.min(Math.max(item.width, 5), 600)
+          const next = Math.min(Math.max(item.width, 5), 600)
+          if (next !== item.width) item.width = next
         }
         if (item.height != null) {
-          item.height = Math.min(Math.max(item.height, 5), 600)
+          const next = Math.min(Math.max(item.height, 5), 600)
+          if (next !== item.height) item.height = next
         }
         if (item.depth != null) {
-          item.depth = Math.min(Math.max(item.depth, 0), 80)
+          const next = Math.min(Math.max(item.depth, 0), 80)
+          if (next !== item.depth) item.depth = next
         }
-        // Resize → re-clamp pour rester dans la bande imprimable
+        // Resize / move → re-clamp uniquement si position doit bouger
+        const sizeTouched =
+          patch.width != null || patch.height != null || patch.depth != null
+        if (!sizeTouched && patch.x == null && patch.y == null) {
+          // Assign visuel / fit / offset / scale : pas de re-clamp
+          if (
+            patch.assetId !== undefined ||
+            patch.fit != null ||
+            patch.offset != null ||
+            patch.scale != null ||
+            patch.finish != null ||
+            patch.rotation != null
+          ) {
+            return
+          }
+        }
         const catalog = resolvePlacedElement(item)
         const wall = findWall(s.stand, item.attachedToWallId)
         if (catalog && wall) {
@@ -836,8 +856,8 @@ export const useEditorStore = create<EditorState>()(
             item.y,
             preset,
           )
-          item.x = clamped.x
-          item.y = clamped.y
+          if (clamped.x !== item.x) item.x = clamped.x
+          if (clamped.y !== item.y) item.y = clamped.y
         }
       }),
 

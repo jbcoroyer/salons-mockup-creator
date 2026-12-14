@@ -27,6 +27,7 @@ const ORDER: ElementKind[] = [
 /** Bibliothèque Objets — catégories repliables, glisser vers un mur. */
 export function ElementsPanel() {
   const presetId = useEditorStore((s) => s.selectedPresetId)
+  // Pas de `?? []` inline : nouvelle ref à chaque getSnapshot → boucle React
   const placedItems = useEditorStore((s) => s.stand.placedItems ?? EMPTY_ITEMS)
   const walls = useEditorStore((s) => s.stand.walls)
   const selectedItemId = useEditorStore((s) => s.selectedItemId)

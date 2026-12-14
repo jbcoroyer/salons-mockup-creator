@@ -23,7 +23,17 @@ type Props = {
 
 /** Cadre / caisson / écran accroché — coords locales au groupe mur. */
 export function PlacedItemMesh({ item, wall }: Props) {
-  const catalog = resolvePlacedElement(item)
+  // Ne jamais dépendre de l’objet catalogue entier (nouvelle ref à chaque render).
+  const catalog = useMemo(
+    () => resolvePlacedElement(item),
+    [
+      item.catalogId,
+      item.width,
+      item.height,
+      item.depth,
+      item.finish,
+    ],
+  )
   const selectedItemId = useEditorStore((s) => s.selectedItemId)
   const selectItem = useEditorStore((s) => s.selectItem)
   const moveSelectedItem = useEditorStore((s) => s.moveSelectedItem)
@@ -44,6 +54,10 @@ export function PlacedItemMesh({ item, wall }: Props) {
   const w = catalog?.width ?? 1
   const h = catalog?.height ?? 1
   const d = catalog?.depth ?? 1
+  const acceptsVisual = Boolean(catalog?.acceptsVisual)
+  const acceptsVideo = Boolean(catalog?.acceptsVideo)
+  const offsetX = item.offset[0]
+  const offsetY = item.offset[1]
 
   const edgeGeo = useMemo(
     () =>
@@ -60,13 +74,11 @@ export function PlacedItemMesh({ item, wall }: Props) {
     let tex: THREE.Texture | null = null
     let video: HTMLVideoElement | null = null
 
-    if (
-      !catalog ||
-      !asset?.displayUrl ||
-      !catalog.acceptsVisual ||
-      item.hidden
-    ) {
-      setMap(null)
+    if (!catalog || !asset?.displayUrl || !acceptsVisual || item.hidden) {
+      setMap((prev) => {
+        if (prev) prev.dispose()
+        return null
+      })
       return
     }
 
@@ -74,7 +86,7 @@ export function PlacedItemMesh({ item, wall }: Props) {
       asset.mime.startsWith('video/') ||
       asset.name.toLowerCase().endsWith('.mp4')
 
-    if (isVideo && catalog.acceptsVideo) {
+    if (isVideo && acceptsVideo) {
       video = document.createElement('video')
       video.src = asset.displayUrl
       video.crossOrigin = 'anonymous'
@@ -86,7 +98,10 @@ export function PlacedItemMesh({ item, wall }: Props) {
         if (cancelled || !video) return
         tex = new THREE.VideoTexture(video)
         tex.colorSpace = THREE.SRGBColorSpace
-        setMap(tex)
+        setMap((prev) => {
+          if (prev) prev.dispose()
+          return tex
+        })
       }
       return () => {
         cancelled = true
@@ -105,36 +120,53 @@ export function PlacedItemMesh({ item, wall }: Props) {
           w,
           h,
           item.fit,
-          item.offset,
+          [offsetX, offsetY],
           item.scale,
         )
         tex = new THREE.CanvasTexture(canvas)
         tex.colorSpace = THREE.SRGBColorSpace
         tex.anisotropy = 4
         tex.needsUpdate = true
-        setMap(tex)
+        setMap((prev) => {
+          if (prev) prev.dispose()
+          return tex
+        })
       } catch {
-        setMap(null)
+        setMap((prev) => {
+          if (prev) prev.dispose()
+          return null
+        })
       }
     }
     img.onerror = () => {
-      if (!cancelled) setMap(null)
+      if (!cancelled) {
+        setMap((prev) => {
+          if (prev) prev.dispose()
+          return null
+        })
+      }
     }
     img.src = asset.displayUrl
 
     return () => {
       cancelled = true
-      tex?.dispose()
+      // dispose only if this effect's tex wasn't handed to state yet
+      if (tex) {
+        // state owns it after setMap; cleanup on next effect via prev.dispose
+      }
     }
   }, [
     catalog,
+    acceptsVisual,
+    acceptsVideo,
     asset?.displayUrl,
     asset?.mime,
     asset?.name,
     item.hidden,
     item.fit,
-    item.offset,
     item.scale,
+    offsetX,
+    offsetY,
     w,
     h,
   ])
@@ -213,7 +245,7 @@ export function PlacedItemMesh({ item, wall }: Props) {
         />
       </mesh>
 
-      {catalog.acceptsVisual ? (
+      {acceptsVisual ? (
         <mesh
           position={[aisle * (catalog.depth / 2 + 0.15), 0, 0]}
           rotation={[0, aisle > 0 ? -Math.PI / 2 : Math.PI / 2, 0]}
