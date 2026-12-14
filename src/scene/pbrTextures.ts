@@ -73,16 +73,17 @@ function cloneTrio(
 }
 
 /**
- * Mélaminé / plâtre peint — motif large (~2 m) pour casser le tiling automatique.
- * Asset : AmbientCG PaintedPlaster017 (CC0).
+ * Bois clair / mélaminé — tile large (~2,8 m) + normale très douce
+ * pour un grain lisible sans répétition « automatique ».
+ * Asset : AmbientCG Wood087 (CC0).
  */
 export function useWallPbrMaps(lengthCm: number, heightCm: number): PbrMaps {
   const [color, roughness, normal] = useTexture([...WALL])
-  const tile = 200 // cm
-  const u = Math.max(0.55, lengthCm / tile)
-  const v = Math.max(0.55, heightCm / tile)
+  const tile = 280 // cm — moins de repeats sur un mur BF
+  const u = Math.max(0.4, lengthCm / tile)
+  const v = Math.max(0.4, heightCm / tile)
   const maps = useMemo(
-    () => cloneTrio(color, roughness, normal, u, v, [0.18, 0.18]),
+    () => cloneTrio(color, roughness, normal, u, v, [0.12, 0.12]),
     [color, roughness, normal, u, v],
   )
   useLayoutEffect(() => {
