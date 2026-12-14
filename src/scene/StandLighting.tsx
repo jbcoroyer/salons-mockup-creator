@@ -163,9 +163,9 @@ function WallLighting({
       {/* Fill invisible */}
       <pointLight
         position={[aisle * (wall.thickness / 2 + 50), wall.height * 0.48, 0]}
-        intensity={180}
-        distance={Math.max(200, len * 0.65)}
-        decay={1.6}
+        intensity={90}
+        distance={Math.max(180, len * 0.55)}
+        decay={1.7}
         color="#fff5ea"
       />
 
@@ -184,10 +184,10 @@ function WallLighting({
             <AimedSpot
               position={spotPos}
               target={tgt}
-              intensity={720}
-              angle={0.48}
-              penumbra={0.75}
-              distance={480}
+              intensity={380}
+              angle={0.45}
+              penumbra={0.8}
+              distance={420}
               color="#fff6ea"
             />
           </group>
@@ -198,10 +198,10 @@ function WallLighting({
       <AimedSpot
         position={[aisle * (wall.thickness / 2 + 70), wall.height * 0.36, 0]}
         target={[aisle * (wall.thickness / 2 + 1), wall.height * 0.22, 0]}
-        intensity={420}
-        angle={0.68}
-        penumbra={0.8}
-        distance={420}
+        intensity={220}
+        angle={0.62}
+        penumbra={0.85}
+        distance={380}
         color="#fff6ea"
       />
     </group>
