@@ -59,21 +59,20 @@ function SceneContents() {
 
   return (
     <>
-      {/* Fond neutre — HDRI/Lightformers = env map seulement */}
-      <color attach="background" args={['#e2ddd4']} />
-      <fog attach="fog" args={['#e2ddd4', 2800, 5800]} />
+      {/* Fond cool-neutral — pas de crème/jaune */}
+      <color attach="background" args={['#d8dce2']} />
+      <fog attach="fog" args={['#d8dce2', 3000, 6200]} />
 
-      {/* Soft PCSS — samples modestes pour FPS */}
-      <SoftShadows size={16} samples={8} focus={0.4} />
+      <SoftShadows size={14} samples={8} focus={0.45} />
 
       <StudioEnvironment />
 
-      {/* Clé douce (ombres) — pas de purple glow */}
-      <ambientLight intensity={0.12} />
-      <hemisphereLight args={['#f5f0e8', '#a8a094', 0.26]} />
+      {/* Clé ~6500K blanc — zéro teinte ambre */}
+      <ambientLight intensity={0.18} color="#f4f6f8" />
+      <hemisphereLight args={['#eef2f6', '#9aa3ad', 0.32]} />
       <directionalLight
         position={[460, 880, 340]}
-        intensity={0.92}
+        intensity={0.78}
         castShadow
         shadow-mapSize={[1536, 1536]}
         shadow-bias={-0.00012}
@@ -83,7 +82,7 @@ function SceneContents() {
         shadow-camera-right={1100}
         shadow-camera-top={1100}
         shadow-camera-bottom={-1100}
-        color="#fff4e6"
+        color="#ffffff"
       />
 
       <Ground />
@@ -98,20 +97,20 @@ function SceneContents() {
         key={shadowKey}
         frames={1}
         position={[0, 0.12, 0]}
-        opacity={0.42}
+        opacity={0.38}
         scale={shadowScale}
-        blur={2.6}
+        blur={2.4}
         far={540}
         resolution={512}
-        color="#3f3933"
+        color="#2a3038"
       />
 
-      {/* Bloom discret (LED / caissons) + SMAA — pas de glow violet */}
+      {/* Bloom quasi off + SMAA — évite halo jaune LED */}
       <EffectComposer multisampling={0} enableNormalPass={false}>
         <Bloom
-          luminanceThreshold={0.88}
-          luminanceSmoothing={0.4}
-          intensity={0.38}
+          luminanceThreshold={1.05}
+          luminanceSmoothing={0.55}
+          intensity={0.12}
           mipmapBlur
         />
         <SMAA />
@@ -155,10 +154,10 @@ export function StandScene() {
           far: 12000,
         }}
         gl={{
-          // SMAA gère l’AA — évite le double coût
           antialias: false,
           toneMapping: ACESFilmicToneMapping,
-          toneMappingExposure: 1.08,
+          // Brief : exposure ~0.9–1.0 (pas 1.08+ avec HDRI)
+          toneMappingExposure: 0.95,
           outputColorSpace: SRGBColorSpace,
           powerPreference: 'high-performance',
         }}

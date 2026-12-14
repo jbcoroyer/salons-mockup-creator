@@ -45,7 +45,8 @@ export function WallMesh({ wall }: WallMeshProps) {
   const midZ = (z0 + z1) / 2
   const rotationY = wallRotationY(wall)
   const base = wallMaterialColor(wall.material as WallMaterial)
-  const color = selected ? '#d4b89a' : localHover ? '#e8dccf' : base
+  // Teinte cool-neutral (évite le warm / jaune sur le bois)
+  const color = selected ? '#c4b8a8' : localHover ? '#d8d2c8' : base
 
   const onPointerDown = (e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation()
@@ -77,11 +78,11 @@ export function WallMesh({ wall }: WallMeshProps) {
           normalMap={maps.normalMap}
           normalScale={maps.normalScale}
           color={color}
-          roughness={0.72}
-          metalness={0.04}
-          envMapIntensity={0.62}
-          emissive={highlighted ? '#6b5340' : '#000000'}
-          emissiveIntensity={selected ? 0.08 : localHover ? 0.04 : 0}
+          roughness={0.78}
+          metalness={0.02}
+          envMapIntensity={0.28}
+          emissive={highlighted ? '#4a4844' : '#000000'}
+          emissiveIntensity={selected ? 0.05 : localHover ? 0.025 : 0}
         />
       </mesh>
 

@@ -228,7 +228,7 @@ export function PlacedItemMesh({ item, wall }: Props) {
           roughness={isScreen ? 0.35 : 0.55}
           metalness={catalog.finish === 'alu' ? 0.55 : 0.05}
           emissive={
-            isLightbox ? '#fff6e0' : selected ? '#8b6a45' : '#000000'
+            isLightbox ? '#e8eef5' : selected ? '#6a6560' : '#000000'
           }
           emissiveIntensity={
             isLightbox ? 0.45 : selected ? 0.1 : hover ? 0.04 : 0
@@ -256,8 +256,8 @@ export function PlacedItemMesh({ item, wall }: Props) {
               color={isScreen ? '#0a0a0a' : '#ece8e1'}
               roughness={isScreen ? 0.25 : 0.7}
               metalness={0}
-              emissive={isLightbox ? '#fff6e0' : '#000000'}
-              emissiveIntensity={isLightbox ? 0.2 : 0}
+              emissive={isLightbox ? '#e8eef5' : '#000000'}
+              emissiveIntensity={isLightbox ? 0.12 : 0}
               side={THREE.FrontSide}
             />
           )}

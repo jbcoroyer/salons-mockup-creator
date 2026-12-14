@@ -132,15 +132,16 @@ export function closedCornerXZ(
 export function wallMaterialColor(material: WallMaterial | undefined): string {
   switch (material) {
     case 'whiteMelamine':
-      return '#f7f5f0'
+      return '#f2f3f5'
     case 'whiteMDF':
-      return '#f3f0ea'
+      return '#eef0f2'
     case 'lightWood':
-      return '#dcc9a8'
+      // Cool-neutral (désature le grain Wood087 warm)
+      return '#bdb8ae'
     case 'rigidPanel':
-      return '#f5f2ec'
+      return '#f0f1f3'
     default:
-      return '#f3efe8'
+      return '#eef0f2'
   }
 }
 
