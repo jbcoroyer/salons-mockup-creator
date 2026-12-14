@@ -38,6 +38,7 @@ export function buildSnapshotFromStore(): ProjectSnapshot {
     showAxes: s.showAxes,
     showUpperStructure: s.showUpperStructure,
     showBleedOverlay: s.showBleedOverlay,
+    cameraMode: s.cameraMode,
   }
 }
 
@@ -175,7 +176,8 @@ export function startPersistence(): () => void {
       state.showGrid === prev.showGrid &&
       state.showAxes === prev.showAxes &&
       state.showUpperStructure === prev.showUpperStructure &&
-      state.showBleedOverlay === prev.showBleedOverlay
+      state.showBleedOverlay === prev.showBleedOverlay &&
+      state.cameraMode === prev.cameraMode
     ) {
       return
     }

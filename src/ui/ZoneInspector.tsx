@@ -23,10 +23,10 @@ export function ZoneInspector() {
   const low = dpi ? isLowDpi(dpi.dpi) : false
 
   return (
-    <section className="card-soft flex flex-col gap-3 ring-2 ring-[var(--accent-soft)]">
+    <div className="flex min-w-0 flex-col gap-3">
       <div>
         <h3 className="text-sm font-semibold text-[var(--text)]">
-          Zone · {zone.label}
+          {zone.label}
           {zone.kind === 'panel' ? (
             <span className="ml-2 text-[10px] font-normal text-[var(--text-muted)]">
               panneau fixe
@@ -172,7 +172,7 @@ export function ZoneInspector() {
         <Trash2 className="h-3.5 w-3.5" aria-hidden />
         Supprimer la zone
       </button>
-    </section>
+    </div>
   )
 }
 

@@ -6,8 +6,10 @@ type NumberFieldProps = {
   onChange: (v: number) => void
   unit?: string
   min?: number
+  max?: number
   step?: number
   hint?: string
+  disabled?: boolean
 }
 
 /**
@@ -20,7 +22,9 @@ export function NumberField({
   onChange,
   unit,
   min = 0,
+  max,
   hint,
+  disabled,
 }: NumberFieldProps) {
   const [draft, setDraft] = useState(() => formatValue(value))
   const [focused, setFocused] = useState(false)
@@ -33,23 +37,25 @@ export function NumberField({
     const normalized = draft.trim().replace(',', '.')
     const parsed = Number(normalized)
     if (normalized !== '' && Number.isFinite(parsed) && parsed >= min) {
-      onChange(parsed)
-      setDraft(formatValue(parsed))
+      const clamped = max != null ? Math.min(parsed, max) : parsed
+      onChange(clamped)
+      setDraft(formatValue(clamped))
       return
     }
     setDraft(formatValue(value))
   }
 
   return (
-    <label className="flex flex-col gap-1.5">
+    <label className="flex min-w-0 flex-col gap-1.5">
       <span className="text-[11px] font-medium tracking-wide text-[var(--text-muted)]">
         {label}
       </span>
-      <span className="flex items-center gap-2">
+      <span className="flex min-w-0 items-center gap-2">
         <input
           type="text"
           inputMode="decimal"
-          className="field-input flex-1 text-right font-mono text-sm"
+          disabled={disabled}
+          className="field-input min-w-0 w-full flex-1 text-right font-mono text-sm disabled:opacity-50"
           value={draft}
           aria-label={label}
           onFocus={(e) => {

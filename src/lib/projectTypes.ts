@@ -1,6 +1,9 @@
 import type { OpenCorner } from '@/lib/standGeometry'
 import type { Stand } from '@/presets'
 
+/** Mode vue 3D (persisté légère). */
+export type CameraMode = 'orbit' | 'iso'
+
 /** Métadonnée légère pour la liste projets. */
 export type ProjectMeta = {
   id: string
@@ -26,6 +29,8 @@ export type ProjectSnapshot = {
   showAxes: boolean
   showUpperStructure: boolean
   showBleedOverlay: boolean
+  /** Vue caméra — optionnel pour anciens snapshots. */
+  cameraMode?: CameraMode
 }
 
 /** Métadonnée asset (preview blob stocké à part). */

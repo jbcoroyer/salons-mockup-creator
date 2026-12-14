@@ -219,9 +219,14 @@ function WallCornice({
     aisleGap > 0 ? aisle * (wall.thickness / 2 + aisleGap / 2) : 0
   return (
     <group position={[midX, 0, midZ]} rotation={[0, rotationY, 0]}>
-      <mesh position={[localX, wall.height + height / 2, 0]} castShadow>
+      <mesh position={[localX, wall.height + height / 2, 0]} castShadow receiveShadow>
         <boxGeometry args={[depth, height, length]} />
-        <meshStandardMaterial color="#d7c4a6" roughness={0.7} metalness={0.02} />
+        <meshStandardMaterial
+          color="#c4c0b6"
+          roughness={0.58}
+          metalness={0.08}
+          envMapIntensity={0.4}
+        />
       </mesh>
     </group>
   )
@@ -259,13 +264,15 @@ function FranceFascia({
 
   return (
     <group position={[midX, 0, midZ]} rotation={[0, rotationY, 0]}>
-      <mesh position={[fasciaLocalX, fasciaY, 0]} castShadow>
+      <mesh position={[fasciaLocalX, fasciaY, 0]} castShadow receiveShadow>
         <boxGeometry args={[fasciaDepth, fasciaH, fasciaLen]} />
         <meshStandardMaterial
-          color="#f8f6f2"
-          emissive="#fff8ee"
-          emissiveIntensity={0.22}
-          roughness={0.42}
+          color="#f4f5f7"
+          emissive="#e8ecf2"
+          emissiveIntensity={0.04}
+          roughness={0.38}
+          metalness={0.08}
+          envMapIntensity={0.45}
         />
       </mesh>
 
@@ -373,10 +380,13 @@ function NameLedPlate({
       >
         <boxGeometry args={[4, plateH, plateW]} />
         <meshStandardMaterial
-          color="#e8eef8"
-          emissive="#cfd9ec"
-          emissiveIntensity={0.55}
-          roughness={0.28}
+          color="#eef2f8"
+          emissive="#f0f5ff"
+          emissiveIntensity={1.35}
+          roughness={0.22}
+          metalness={0.18}
+          envMapIntensity={0.4}
+          toneMapped={false}
         />
       </mesh>
       <FaceText
@@ -475,9 +485,11 @@ function LetterPlate({
         <boxGeometry args={[1.5, plateH, plateW]} />
         <meshStandardMaterial
           color="#ffffff"
-          emissive="#fff8f0"
-          emissiveIntensity={0.15}
-          roughness={0.35}
+          emissive="#eef1f5"
+          emissiveIntensity={0.04}
+          roughness={0.36}
+          metalness={0.05}
+          envMapIntensity={0.4}
         />
       </mesh>
 
@@ -563,17 +575,19 @@ function SeparationLogo({ wall }: { wall: Wall }) {
       <mesh castShadow>
         <boxGeometry args={[2.5, LOGO, LOGO]} />
         <meshStandardMaterial
-          color="#faf8f4"
-          emissive="#fff6ea"
-          emissiveIntensity={0.4}
-          roughness={0.35}
+          color="#f2f3f5"
+          emissive="#e6eaf0"
+          emissiveIntensity={0.06}
+          roughness={0.4}
+          metalness={0.04}
+          envMapIntensity={0.35}
         />
       </mesh>
       <FaceText
         position={[1.6, 0, 0]}
         faceSign={aisle}
         fontSize={10}
-        color="#5c564c"
+        color="#4a5058"
         maxWidth={LOGO - 8}
       >
         LOGO
@@ -582,6 +596,7 @@ function SeparationLogo({ wall }: { wall: Wall }) {
   )
 }
 
+/** Spots encastrés sous le bas du caisson France (pas de mesh flottant). */
 function FasciaLights({
   y,
   fasciaLocalX,
@@ -593,27 +608,37 @@ function FasciaLights({
   fasciaLen: number
   aisle: number
 }) {
-  const count = Math.max(2, Math.floor(fasciaLen / 140))
+  const count = Math.max(2, Math.floor(fasciaLen / 160))
+  // y = corniceTop + fasciaH - 2 → bas du caisson
   return (
-    <group position={[fasciaLocalX, y, 0]}>
+    <group position={[fasciaLocalX, y - 1.5, 0]}>
       {Array.from({ length: count }, (_, i) => {
         const z = -fasciaLen / 2 + (fasciaLen * (i + 1)) / (count + 1)
         return (
-          <group key={i} position={[0, 0, z]}>
+          <group key={i} position={[aisle * 2, 0, z]}>
             <mesh>
-              <boxGeometry args={[8, 4, 10]} />
+              <cylinderGeometry args={[3, 3.4, 3, 12]} />
               <meshStandardMaterial
-                color="#c8bfb2"
+                color="#4a5058"
                 roughness={0.5}
-                metalness={0.2}
+                metalness={0.35}
+              />
+            </mesh>
+            <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.4, 0]}>
+              <circleGeometry args={[2.4, 14]} />
+              <meshStandardMaterial
+                color="#fff8f0"
+                emissive="#ffe8c8"
+                emissiveIntensity={1.2}
+                toneMapped={false}
               />
             </mesh>
             <pointLight
-              position={[aisle * 35, -45, 0]}
-              intensity={36}
-              distance={420}
-              decay={2}
-              color="#fff1dc"
+              position={[aisle * 6, -25, 0]}
+              intensity={280}
+              distance={320}
+              decay={1.4}
+              color="#fff4e8"
             />
           </group>
         )

@@ -112,12 +112,46 @@ export const WallSchema = z.object({
 })
 export type Wall = z.infer<typeof WallSchema>
 
+export const PlacedItemFinishSchema = z.enum([
+  'alu',
+  'black',
+  'white',
+  'wood',
+  'none',
+])
+
+/** Objet accroché (cadre, caisson, écran…) — coords locales face mur (cm). */
+export const PlacedItemSchema = z.object({
+  id: z.string(),
+  catalogId: z.string(),
+  attachedToWallId: z.string(),
+  /** Coin bas-gauche le long du mur (cm). */
+  x: z.number(),
+  /** Hauteur depuis le sol (cm). */
+  y: z.number(),
+  /** Rotation dans le plan du mur (degrés). */
+  rotation: z.number().default(0),
+  /** Overrides dimensions catalogue (cm) — éditables dans l’inspecteur. */
+  width: z.number().positive().optional(),
+  height: z.number().positive().optional(),
+  depth: z.number().nonnegative().optional(),
+  finish: PlacedItemFinishSchema.optional(),
+  assetId: z.string().optional(),
+  fit: z.enum(['cover', 'contain', 'stretch']).default('contain'),
+  offset: z.tuple([z.number(), z.number()]).default([0, 0]),
+  scale: z.number().positive().default(1),
+  locked: z.boolean().default(false),
+  hidden: z.boolean().default(false),
+})
+export type PlacedItem = z.infer<typeof PlacedItemSchema>
+
 export const StandSchema = z.object({
   number: z.string(),
   widthAxis: z.number().positive(),
   depthAxis: z.number().positive(),
   openSides: z.array(OpenSideSchema),
   walls: z.array(WallSchema),
+  placedItems: z.array(PlacedItemSchema).default([]),
   company: z.object({
     name: z.string(),
     localName: z.string().optional(),

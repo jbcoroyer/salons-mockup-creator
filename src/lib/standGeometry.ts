@@ -132,15 +132,16 @@ export function closedCornerXZ(
 export function wallMaterialColor(material: WallMaterial | undefined): string {
   switch (material) {
     case 'whiteMelamine':
-      return '#f7f5f0'
+      return '#f2f3f5'
     case 'whiteMDF':
-      return '#f3f0ea'
+      return '#eef0f2'
     case 'lightWood':
-      return '#dcc9a8'
+      // Cool-neutral (désature le grain Wood087 warm)
+      return '#bdb8ae'
     case 'rigidPanel':
-      return '#f5f2ec'
+      return '#f0f1f3'
     default:
-      return '#f3efe8'
+      return '#eef0f2'
   }
 }
 
@@ -394,6 +395,7 @@ export function createStudioStand(params: {
     depthAxis: footprint.depthCm,
     openSides: openSidesForCorner(corner),
     walls,
+    placedItems: [],
     company: { name: params.companyName ?? 'Studio' },
   }
 }
@@ -428,12 +430,17 @@ export function refitWallsToFootprint(
       { forceFullSpan: isSpan },
     )
   })
+  const nextWalls = transferZonesBySide(walls, prevWalls, preset)
+  const wallIds = new Set(nextWalls.map((w) => w.id))
   return {
     ...stand,
     widthAxis: widthCm,
     depthAxis: depthCm,
     openSides: openSidesForCorner(corner),
-    walls: transferZonesBySide(walls, prevWalls, preset),
+    walls: nextWalls,
+    placedItems: (stand.placedItems ?? []).filter((it) =>
+      wallIds.has(it.attachedToWallId),
+    ),
   }
 }
 
@@ -469,10 +476,15 @@ export function rebuildForOpenCorner(
     )
   })
 
+  const nextWalls = transferZonesBySide(walls, prevWalls, preset)
+  const wallIds = new Set(nextWalls.map((w) => w.id))
   return {
     ...stand,
     openSides: openSidesForCorner(corner),
-    walls: transferZonesBySide(walls, prevWalls, preset),
+    walls: nextWalls,
+    placedItems: (stand.placedItems ?? []).filter((it) =>
+      wallIds.has(it.attachedToWallId),
+    ),
   }
 }
 

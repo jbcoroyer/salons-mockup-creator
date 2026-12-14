@@ -1,4 +1,13 @@
-import { Box, Cloud, Grid3x3, HardDrive, Redo2, Save, Undo2 } from 'lucide-react'
+import {
+  Box,
+  Cloud,
+  Cuboid,
+  Grid3x3,
+  HardDrive,
+  Redo2,
+  Save,
+  Undo2,
+} from 'lucide-react'
 import { useEffect, type ReactNode } from 'react'
 import { useStore } from 'zustand'
 import { getShowPreset } from '@/presets'
@@ -11,6 +20,7 @@ import { useEditorStore } from '@/store/editorStore'
 export function Toolbar() {
   const showGrid = useEditorStore((s) => s.showGrid)
   const showAxes = useEditorStore((s) => s.showAxes)
+  const cameraMode = useEditorStore((s) => s.cameraMode)
   const selectedPresetId = useEditorStore((s) => s.selectedPresetId)
   const areaM2 = useEditorStore((s) => s.areaM2)
   const openCorner = useEditorStore((s) => s.openCorner)
@@ -18,6 +28,7 @@ export function Toolbar() {
   const persistenceStatus = useEditorStore((s) => s.persistenceStatus)
   const toggleGrid = useEditorStore((s) => s.toggleGrid)
   const toggleAxes = useEditorStore((s) => s.toggleAxes)
+  const toggleCameraMode = useEditorStore((s) => s.toggleCameraMode)
   const preset = getShowPreset(selectedPresetId)
   const cornerLabel =
     OPEN_CORNER_OPTIONS.find((o) => o.id === openCorner)?.label ?? ''
@@ -149,6 +160,17 @@ export function Toolbar() {
         </ToolbarButton>
         <ToolbarButton label="Axes" active={showAxes} onClick={toggleAxes}>
           <span className="text-[10px] font-bold leading-none">XYZ</span>
+        </ToolbarButton>
+        <ToolbarButton
+          label={
+            cameraMode === 'iso'
+              ? 'Vue isométrique (actif) — clic → orbit'
+              : 'Vue isométrique'
+          }
+          active={cameraMode === 'iso'}
+          onClick={toggleCameraMode}
+        >
+          <Cuboid className="h-4 w-4" />
         </ToolbarButton>
         <div className="mx-1 h-5 w-px bg-[var(--border)]" />
         <ToolbarButton

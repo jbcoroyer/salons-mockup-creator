@@ -5,12 +5,22 @@ import {
   getShowPreset,
   vivAsia2027,
   type OpenSide,
+  type PlacedItem,
   type PrintZone,
   type Stand,
 } from '@/presets'
+import { getCatalogElement } from '@/catalog/elements'
 import type { VisualAsset } from '@/lib/assets'
-import type { ProjectSnapshot } from '@/lib/projectTypes'
+import type { CameraMode, ProjectSnapshot } from '@/lib/projectTypes'
 import { projectRepository } from '@/lib/projectRepository'
+import {
+  clampItemToPrintable,
+  createPlacedItem,
+  hitToItemOrigin,
+  resolvePlacedElement,
+  SNAP_GRID_CM,
+  snapItemOnWall,
+} from '@/lib/placedItems'
 import {
   createFullWallZone,
   createRectZone,
@@ -52,11 +62,13 @@ type EditorState = {
   selectedWallId: string | null
   hoveredWallId: string | null
   selectedZone: ZoneSelection
+  selectedItemId: string | null
   assets: Record<string, VisualAsset>
   showGrid: boolean
   showAxes: boolean
   showUpperStructure: boolean
   showBleedOverlay: boolean
+  cameraMode: CameraMode
 
   setLibraryTab: (tab: LibraryTab) => void
   setShowPreset: (id: string) => void
@@ -83,6 +95,8 @@ type EditorState = {
   toggleAxes: () => void
   toggleUpperStructure: () => void
   toggleBleedOverlay: () => void
+  toggleCameraMode: () => void
+  setCameraMode: (mode: CameraMode) => void
   setPersistenceStatus: (status: PersistenceStatus) => void
   hydrateFromSnapshot: (
     snapshot: ProjectSnapshot,
@@ -112,6 +126,22 @@ type EditorState = {
     localY: number,
     localZ: number,
   ) => void
+
+  selectItem: (id: string | null) => void
+  /** Pose un élément catalogue sur un mur (accroché face visible). */
+  dropElementOnWall: (
+    wallId: string,
+    catalogId: string,
+    localY: number,
+    localZ: number,
+  ) => void
+  updateSelectedItem: (patch: Partial<PlacedItem>) => void
+  moveSelectedItem: (x: number, y: number, snap?: boolean) => void
+  assignAssetToSelectedItem: (assetId: string | undefined) => void
+  removeSelectedItem: () => void
+  duplicateSelectedItem: () => void
+  toggleSelectedItemLocked: () => void
+  toggleSelectedItemHidden: () => void
 }
 
 function buildInitialStand(): Stand {
@@ -170,11 +200,13 @@ export const useEditorStore = create<EditorState>()(
     selectedWallId: null,
     hoveredWallId: null,
     selectedZone: null,
+    selectedItemId: null,
     assets: {},
     showGrid: true,
     showAxes: false,
     showUpperStructure: true,
     showBleedOverlay: false,
+    cameraMode: 'orbit',
 
     setLibraryTab: (tab) =>
       set((s) => {
@@ -289,7 +321,10 @@ export const useEditorStore = create<EditorState>()(
     selectWall: (id) =>
       set((s) => {
         s.selectedWallId = id
-        if (id) s.selectedZone = null
+        if (id) {
+          s.selectedZone = null
+          s.selectedItemId = null
+        }
       }),
 
     setHoveredWall: (id) =>
@@ -362,6 +397,15 @@ export const useEditorStore = create<EditorState>()(
         }
         if (s.selectedWallId === id) s.selectedWallId = null
         if (s.selectedZone?.wallId === id) s.selectedZone = null
+        s.stand.placedItems = (s.stand.placedItems ?? []).filter(
+          (it) => it.attachedToWallId !== id,
+        )
+        if (
+          s.selectedItemId &&
+          !(s.stand.placedItems ?? []).some((it) => it.id === s.selectedItemId)
+        ) {
+          s.selectedItemId = null
+        }
       }),
 
     removeSelectedWall: () => {
@@ -375,12 +419,14 @@ export const useEditorStore = create<EditorState>()(
         s.stand = restoreWallOnSide(s.stand, side, preset, s.openCorner)
         s.selectedWallId = `wall-${side}`
         s.selectedZone = null
+        s.selectedItemId = null
       }),
 
     clearSelection: () =>
       set((s) => {
         s.selectedWallId = null
         s.selectedZone = null
+        s.selectedItemId = null
       }),
 
     setCompanyName: (name) =>
@@ -406,14 +452,19 @@ export const useEditorStore = create<EditorState>()(
         s.selectedPresetId = snapshot.selectedPresetId
         s.areaM2 = snapshot.areaM2
         s.openCorner = snapshot.openCorner
-        s.stand = snapshot.stand
+        s.stand = {
+          ...snapshot.stand,
+          placedItems: snapshot.stand.placedItems ?? [],
+        }
         s.assets = assets
         s.showGrid = snapshot.showGrid
         s.showAxes = snapshot.showAxes
         s.showUpperStructure = snapshot.showUpperStructure
         s.showBleedOverlay = snapshot.showBleedOverlay
+        s.cameraMode = snapshot.cameraMode === 'iso' ? 'iso' : 'orbit'
         s.selectedWallId = null
         s.selectedZone = null
+        s.selectedItemId = null
         s.hoveredWallId = null
       })
       clearHistory()
@@ -431,11 +482,13 @@ export const useEditorStore = create<EditorState>()(
         s.assets = {}
         s.selectedWallId = null
         s.selectedZone = null
+        s.selectedItemId = null
         s.hoveredWallId = null
         s.showGrid = true
         s.showAxes = false
         s.showUpperStructure = true
         s.showBleedOverlay = false
+        s.cameraMode = 'orbit'
         s.activeLibraryTab = 'structure'
       })
       clearHistory()
@@ -459,6 +512,16 @@ export const useEditorStore = create<EditorState>()(
     toggleBleedOverlay: () =>
       set((s) => {
         s.showBleedOverlay = !s.showBleedOverlay
+      }),
+
+    toggleCameraMode: () =>
+      set((s) => {
+        s.cameraMode = s.cameraMode === 'iso' ? 'orbit' : 'iso'
+      }),
+
+    setCameraMode: (mode) =>
+      set((s) => {
+        s.cameraMode = mode
       }),
 
     addAsset: (asset) =>
@@ -516,6 +579,9 @@ export const useEditorStore = create<EditorState>()(
           for (const zone of wall.printZones) {
             if (zone.assetId === id) delete zone.assetId
           }
+        }
+        for (const item of s.stand.placedItems ?? []) {
+          if (item.assetId === id) delete item.assetId
         }
       })
       void projectRepository.deleteAsset(id).catch(() => {
@@ -704,6 +770,229 @@ export const useEditorStore = create<EditorState>()(
         s.activeLibraryTab = 'visuals'
       })
     },
+
+    selectItem: (id) =>
+      set((s) => {
+        s.selectedItemId = id
+        if (id) {
+          const item = (s.stand.placedItems ?? []).find((it) => it.id === id)
+          if (item) {
+            s.selectedWallId = item.attachedToWallId
+            s.selectedZone = null
+            s.activeLibraryTab = 'elements'
+          }
+        }
+      }),
+
+    dropElementOnWall: (wallId, catalogId, localY, localZ) => {
+      const catalog = getCatalogElement(catalogId)
+      const state = get()
+      const wall = findWall(state.stand, wallId)
+      if (!catalog || !wall) return
+      const preset = getShowPreset(state.selectedPresetId)
+      const face = localHitToFaceCm(localY, localZ, wall)
+      const origin = hitToItemOrigin(face.x, face.y, catalog)
+      const others = (state.stand.placedItems ?? []).filter(
+        (it) => it.attachedToWallId === wallId,
+      )
+      const snapped = snapItemOnWall(
+        wall,
+        catalog,
+        origin.x,
+        origin.y,
+        others,
+        preset,
+      )
+      const clamped = clampItemToPrintable(
+        wall,
+        catalog,
+        snapped.x,
+        snapped.y,
+        preset,
+      )
+      const item = createPlacedItem(catalog, wallId, clamped.x, clamped.y)
+      set((s) => {
+        if (!s.stand.placedItems) s.stand.placedItems = []
+        s.stand.placedItems.push(item)
+        s.selectedItemId = item.id
+        s.selectedWallId = wallId
+        s.selectedZone = null
+        s.activeLibraryTab = 'elements'
+      })
+    },
+
+    updateSelectedItem: (patch) =>
+      set((s) => {
+        const item = (s.stand.placedItems ?? []).find(
+          (it) => it.id === s.selectedItemId,
+        )
+        if (!item || item.locked) return
+        Object.assign(item, patch)
+        // N’écrire que si la valeur change — évite nouvelles refs inutiles (offset, etc.)
+        if (item.scale != null) {
+          const next = Math.min(Math.max(item.scale, 0.2), 4)
+          if (next !== item.scale) item.scale = next
+        }
+        if (item.width != null) {
+          const next = Math.min(Math.max(item.width, 5), 600)
+          if (next !== item.width) item.width = next
+        }
+        if (item.height != null) {
+          const next = Math.min(Math.max(item.height, 5), 600)
+          if (next !== item.height) item.height = next
+        }
+        if (item.depth != null) {
+          const next = Math.min(Math.max(item.depth, 0), 80)
+          if (next !== item.depth) item.depth = next
+        }
+        // Resize / move → re-clamp uniquement si position doit bouger
+        const sizeTouched =
+          patch.width != null || patch.height != null || patch.depth != null
+        if (!sizeTouched && patch.x == null && patch.y == null) {
+          // Assign visuel / fit / offset / scale : pas de re-clamp
+          if (
+            patch.assetId !== undefined ||
+            patch.fit != null ||
+            patch.offset != null ||
+            patch.scale != null ||
+            patch.finish != null ||
+            patch.rotation != null
+          ) {
+            return
+          }
+        }
+        const catalog = resolvePlacedElement(item)
+        const wall = findWall(s.stand, item.attachedToWallId)
+        if (catalog && wall) {
+          const preset = getShowPreset(s.selectedPresetId)
+          const clamped = clampItemToPrintable(
+            wall,
+            catalog,
+            item.x,
+            item.y,
+            preset,
+          )
+          if (clamped.x !== item.x) item.x = clamped.x
+          if (clamped.y !== item.y) item.y = clamped.y
+        }
+      }),
+
+    moveSelectedItem: (x, y, snap = true) =>
+      set((s) => {
+        const item = (s.stand.placedItems ?? []).find(
+          (it) => it.id === s.selectedItemId,
+        )
+        if (!item || item.locked) return
+        const catalog = resolvePlacedElement(item)
+        const wall = findWall(s.stand, item.attachedToWallId)
+        if (!catalog || !wall) return
+        const preset = getShowPreset(s.selectedPresetId)
+        const others = (s.stand.placedItems ?? []).filter(
+          (it) =>
+            it.attachedToWallId === item.attachedToWallId && it.id !== item.id,
+        )
+        let nx = x
+        let ny = y
+        if (snap) {
+          const sn = snapItemOnWall(wall, catalog, x, y, others, preset)
+          nx = sn.x
+          ny = sn.y
+        }
+        const clamped = clampItemToPrintable(wall, catalog, nx, ny, preset)
+        item.x = clamped.x
+        item.y = clamped.y
+      }),
+
+    assignAssetToSelectedItem: (assetId) =>
+      set((s) => {
+        const item = (s.stand.placedItems ?? []).find(
+          (it) => it.id === s.selectedItemId,
+        )
+        if (!item || item.locked) return
+        const catalog = resolvePlacedElement(item)
+        if (!catalog?.acceptsVisual) return
+        item.assetId = assetId
+      }),
+
+    removeSelectedItem: () =>
+      set((s) => {
+        const id = s.selectedItemId
+        if (!id) return
+        const item = (s.stand.placedItems ?? []).find((it) => it.id === id)
+        if (item?.locked) return
+        s.stand.placedItems = (s.stand.placedItems ?? []).filter(
+          (it) => it.id !== id,
+        )
+        s.selectedItemId = null
+      }),
+
+    duplicateSelectedItem: () =>
+      set((s) => {
+        const src = (s.stand.placedItems ?? []).find(
+          (it) => it.id === s.selectedItemId,
+        )
+        if (!src) return
+        const catalog = resolvePlacedElement(src) ?? getCatalogElement(src.catalogId)
+        const wall = findWall(s.stand, src.attachedToWallId)
+        if (!catalog || !wall) return
+        const preset = getShowPreset(s.selectedPresetId)
+        const clone = createPlacedItem(
+          catalog,
+          src.attachedToWallId,
+          src.x + SNAP_GRID_CM,
+          src.y + SNAP_GRID_CM,
+        )
+        clone.width = src.width ?? catalog.width
+        clone.height = src.height ?? catalog.height
+        clone.depth = src.depth ?? catalog.depth
+        clone.finish = src.finish ?? catalog.finish
+        clone.assetId = src.assetId
+        clone.fit = src.fit
+        clone.offset = [...src.offset] as [number, number]
+        clone.scale = src.scale
+        clone.rotation = src.rotation
+        const others = (s.stand.placedItems ?? []).filter(
+          (it) => it.attachedToWallId === src.attachedToWallId,
+        )
+        const sn = snapItemOnWall(
+          wall,
+          catalog,
+          clone.x,
+          clone.y,
+          others,
+          preset,
+        )
+        const clamped = clampItemToPrintable(
+          wall,
+          catalog,
+          sn.x,
+          sn.y,
+          preset,
+        )
+        clone.x = clamped.x
+        clone.y = clamped.y
+        if (!s.stand.placedItems) s.stand.placedItems = []
+        s.stand.placedItems.push(clone)
+        s.selectedItemId = clone.id
+      }),
+
+    toggleSelectedItemLocked: () =>
+      set((s) => {
+        const item = (s.stand.placedItems ?? []).find(
+          (it) => it.id === s.selectedItemId,
+        )
+        if (!item) return
+        item.locked = !item.locked
+      }),
+
+    toggleSelectedItemHidden: () =>
+      set((s) => {
+        const item = (s.stand.placedItems ?? []).find(
+          (it) => it.id === s.selectedItemId,
+        )
+        if (!item) return
+        item.hidden = !item.hidden
+      }),
   })),
     {
       limit: 80,
@@ -720,3 +1009,9 @@ export const useEditorStore = create<EditorState>()(
     },
   ),
 )
+
+/** Accès debug / e2e (même instance que React) — DEV only. */
+if (typeof window !== 'undefined' && import.meta.env.DEV) {
+  ;(window as unknown as { __editorStore?: typeof useEditorStore }).__editorStore =
+    useEditorStore
+}

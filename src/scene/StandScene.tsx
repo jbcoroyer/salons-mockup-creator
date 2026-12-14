@@ -1,12 +1,25 @@
-import { Canvas } from '@react-three/fiber'
-import { ContactShadows, OrbitControls } from '@react-three/drei'
-import { Suspense, useMemo } from 'react'
+import { Canvas, useThree } from '@react-three/fiber'
+import {
+  ContactShadows,
+  OrbitControls,
+  OrthographicCamera,
+  PerspectiveCamera,
+  SoftShadows,
+} from '@react-three/drei'
+import { EffectComposer, Bloom, SMAA } from '@react-three/postprocessing'
+import { Suspense, useEffect, useMemo } from 'react'
+import { ACESFilmicToneMapping, SRGBColorSpace } from 'three'
 import { useEditorStore } from '@/store/editorStore'
 import type { OpenCorner } from '@/lib/standGeometry'
 import { CameraBridge } from './CameraBridge'
+import { isoCameraPosition, isoOrthoZoom } from './cameraPresets'
 import { Ground } from './Ground'
 import { SceneGrid } from './Grid'
 import { StandModel } from './StandModel'
+import { HallShell } from './HallShell'
+import { ScaleHuman } from './ScaleHuman'
+import { StandLighting } from './StandLighting'
+import { StudioEnvironment } from './StudioEnvironment'
 import { Superstructure } from './Superstructure'
 
 /** Hauteur d’œil DA / visiteur (cm). */
@@ -32,7 +45,6 @@ export function aisleCameraPosition(
     case 'back-left':
       return [-reach * 0.55, y, reach * 0.85]
     case 'none':
-      // Façade ouverte : face allée avant
       return [0, y, -reach]
     case 'front-right':
     default:
@@ -40,56 +52,162 @@ export function aisleCameraPosition(
   }
 }
 
+/** Caméra + contrôles : orbit perspective ↔ iso orthographique. */
+function CameraRig({
+  targetY,
+  orbitPos,
+  isoPos,
+  isoZoom,
+}: {
+  targetY: number
+  orbitPos: [number, number, number]
+  isoPos: [number, number, number]
+  isoZoom: number
+}) {
+  const cameraMode = useEditorStore((s) => s.cameraMode)
+  const isIso = cameraMode === 'iso'
+  const invalidate = useThree((s) => s.invalidate)
+
+  useEffect(() => {
+    invalidate()
+  }, [cameraMode, isoPos, orbitPos, isoZoom, invalidate])
+
+  return (
+    <>
+      {isIso ? (
+        <OrthographicCamera
+          key="cam-iso"
+          makeDefault
+          position={isoPos}
+          zoom={isoZoom}
+          near={1}
+          far={20000}
+        />
+      ) : (
+        <PerspectiveCamera
+          key="cam-orbit"
+          makeDefault
+          position={orbitPos}
+          fov={40}
+          near={1}
+          far={12000}
+        />
+      )}
+      <OrbitControls
+        makeDefault
+        target={[0, targetY, 0]}
+        enableRotate={!isIso}
+        maxPolarAngle={Math.PI * 0.49}
+        minDistance={isIso ? 1 : 80}
+        maxDistance={3200}
+        minZoom={0.18}
+        maxZoom={4}
+      />
+    </>
+  )
+}
+
 function SceneContents() {
   const showGrid = useEditorStore((s) => s.showGrid)
   const showAxes = useEditorStore((s) => s.showAxes)
   const stand = useEditorStore((s) => s.stand)
+  const openCorner = useEditorStore((s) => s.openCorner)
+  const showUpper = useEditorStore((s) => s.showUpperStructure)
+  const extra = showUpper ? 140 : 0
   const targetY = Math.min(
     EYE_HEIGHT_CM,
     Math.max(90, ...stand.walls.map((w) => w.height * 0.35), 90),
   )
+  const shadowKey = `${stand.widthAxis}x${stand.depthAxis}:${stand.walls.length}`
+  const shadowScale = Math.max(stand.widthAxis, stand.depthAxis) * 2.2
+
+  const orbitPos = useMemo(
+    () =>
+      aisleCameraPosition(
+        openCorner,
+        stand.widthAxis,
+        stand.depthAxis,
+        extra,
+      ),
+    [openCorner, stand.widthAxis, stand.depthAxis, extra],
+  )
+  const isoPos = useMemo(
+    () =>
+      isoCameraPosition(openCorner, stand.widthAxis, stand.depthAxis, extra),
+    [openCorner, stand.widthAxis, stand.depthAxis, extra],
+  )
+  const isoZoom = useMemo(
+    () => isoOrthoZoom(stand.widthAxis, stand.depthAxis),
+    [stand.widthAxis, stand.depthAxis],
+  )
 
   return (
     <>
-      <color attach="background" args={['#e8e2d8']} />
-      <fog attach="fog" args={['#e8e2d8', 2200, 5000]} />
-      <ambientLight intensity={0.55} />
+      {/* Hall sombre — décor visible puis fog */}
+      <color attach="background" args={['#0e1218']} />
+      <fog attach="fog" args={['#10151c', 2600, 8200]} />
+
+      <SoftShadows size={18} samples={10} focus={0.35} />
+
+      <StudioEnvironment />
+
+      {/* Fill cool hall + clé soft stand — scène plus éclairée (plafond warehouse) */}
+      <ambientLight intensity={0.2} color="#8a96a8" />
+      <hemisphereLight args={['#8490a2', '#12161c', 0.4]} />
       <directionalLight
-        position={[520, 820, 380]}
-        intensity={0.85}
+        position={[380, 920, 280]}
+        intensity={0.55}
         castShadow
-        shadow-mapSize={[1024, 1024]}
-        shadow-camera-far={3000}
-        shadow-camera-left={-1000}
-        shadow-camera-right={1000}
-        shadow-camera-top={1000}
-        shadow-camera-bottom={-1000}
+        shadow-mapSize={[1536, 1536]}
+        shadow-bias={-0.00012}
+        shadow-normalBias={0.7}
+        shadow-camera-far={3200}
+        shadow-camera-left={-1100}
+        shadow-camera-right={1100}
+        shadow-camera-top={1100}
+        shadow-camera-bottom={-1100}
+        color="#fff6ea"
       />
-      <hemisphereLight args={['#f7f2ea', '#cfc4b4', 0.55]} />
 
       <Ground />
+      <HallShell />
       {showGrid ? <SceneGrid /> : null}
       {showAxes ? <axesHelper args={[120]} /> : null}
 
       <StandModel />
+      <StandLighting />
       <Superstructure />
+      <ScaleHuman />
       <CameraBridge />
 
       <ContactShadows
-        position={[0, 0.15, 0]}
-        opacity={0.35}
-        scale={Math.max(stand.widthAxis, stand.depthAxis) * 2.2}
-        blur={2.4}
-        far={600}
-        color="#6a5e50"
+        key={shadowKey}
+        frames={1}
+        position={[0, 0.12, 0]}
+        opacity={0.55}
+        scale={shadowScale}
+        blur={2.2}
+        far={540}
+        resolution={512}
+        color="#0a0c10"
       />
 
-      <OrbitControls
-        makeDefault
-        target={[0, targetY, 0]}
-        maxPolarAngle={Math.PI * 0.49}
-        minDistance={80}
-        maxDistance={3200}
+      {/* Bloom sélectif LED / logos + SMAA */}
+      <EffectComposer multisampling={0} enableNormalPass={false}>
+        <Bloom
+          luminanceThreshold={0.72}
+          luminanceSmoothing={0.35}
+          intensity={0.55}
+          mipmapBlur
+        />
+        <SMAA />
+      </EffectComposer>
+
+      <CameraRig
+        targetY={targetY}
+        orbitPos={orbitPos}
+        isoPos={isoPos}
+        isoZoom={isoZoom}
       />
     </>
   )
@@ -121,7 +239,14 @@ export function StandScene() {
           near: 1,
           far: 12000,
         }}
-        gl={{ antialias: true }}
+        gl={{
+          antialias: false,
+          toneMapping: ACESFilmicToneMapping,
+          toneMappingExposure: 1.0,
+          outputColorSpace: SRGBColorSpace,
+          powerPreference: 'high-performance',
+        }}
+        dpr={[1, 1.5]}
       >
         <Suspense fallback={null}>
           <SceneContents />
