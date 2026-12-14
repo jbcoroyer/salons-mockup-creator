@@ -87,10 +87,11 @@ describe('sérialisation projet avec objets', () => {
     stand.placedItems = [item]
     const parsed = StandSchema.parse(structuredClone(stand))
     expect(parsed.placedItems).toHaveLength(1)
-    expect(parsed.placedItems[0].catalogId).toBe('logo-50x50')
-    expect(parsed.placedItems[0].attachedToWallId).toBe(wall.id)
-    expect(parsed.placedItems[0].width).toBe(cat.width)
-    expect(parsed.placedItems[0].height).toBe(cat.height)
+    const saved = parsed.placedItems[0]!
+    expect(saved.catalogId).toBe('logo-50x50')
+    expect(saved.attachedToWallId).toBe(wall.id)
+    expect(saved.width).toBe(cat.width)
+    expect(saved.height).toBe(cat.height)
   })
 
   it('resolvePlacedElement applique les overrides taille/finition', () => {

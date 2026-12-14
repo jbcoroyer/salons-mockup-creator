@@ -7,8 +7,8 @@ import {
   NoColorSpace,
   RepeatWrapping,
   SRGBColorSpace,
+  Vector2,
   type Texture,
-  type Vector2Tuple,
 } from 'three'
 
 const WALL = [
@@ -28,7 +28,7 @@ export type PbrMaps = {
   roughnessMap: Texture
   normalMap: Texture
   /** Force normale douce — évite l’aspect « bruit procédural ». */
-  normalScale: Vector2Tuple
+  normalScale: Vector2
 }
 
 function configureMaps(
@@ -60,7 +60,7 @@ function cloneTrio(
   normal: Texture,
   repeatU: number,
   repeatV: number,
-  normalScale: Vector2Tuple,
+  normalScale: [number, number],
 ): PbrMaps {
   const c = color.clone()
   const r = roughness.clone()
@@ -69,7 +69,12 @@ function cloneTrio(
   r.image = roughness.image
   n.image = normal.image
   configureMaps(c, r, n, repeatU, repeatV)
-  return { map: c, roughnessMap: r, normalMap: n, normalScale }
+  return {
+    map: c,
+    roughnessMap: r,
+    normalMap: n,
+    normalScale: new Vector2(normalScale[0], normalScale[1]),
+  }
 }
 
 /**
@@ -78,7 +83,8 @@ function cloneTrio(
  * Asset : AmbientCG Wood087 (CC0).
  */
 export function useWallPbrMaps(lengthCm: number, heightCm: number): PbrMaps {
-  const [color, roughness, normal] = useTexture([...WALL])
+  const textures = useTexture([...WALL]) as [Texture, Texture, Texture]
+  const [color, roughness, normal] = textures
   const tile = 280 // cm — moins de repeats sur un mur BF
   const u = Math.max(0.4, lengthCm / tile)
   const v = Math.max(0.4, heightCm / tile)
@@ -101,7 +107,8 @@ export function useWallPbrMaps(lengthCm: number, heightCm: number): PbrMaps {
  * Asset : AmbientCG Carpet008 (CC0).
  */
 export function useCarpetPbrMaps(widthCm: number, depthCm: number): PbrMaps {
-  const [color, roughness, normal] = useTexture([...CARPET])
+  const textures = useTexture([...CARPET]) as [Texture, Texture, Texture]
+  const [color, roughness, normal] = textures
   const tile = 160
   const u = Math.max(0.7, widthCm / tile)
   const v = Math.max(0.7, depthCm / tile)
