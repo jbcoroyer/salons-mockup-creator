@@ -1,6 +1,34 @@
 import { Component, useEffect, useState, type ErrorInfo, type ReactNode } from 'react'
 import { EditorLayout } from '@/ui/EditorLayout'
 import { hydrateEditor, startPersistence } from '@/lib/persistence'
+import { useEditorStore } from '@/store/editorStore'
+
+/** Seed scène démo GLB — `?demoFurniture=1` (captures / QA). */
+function seedDemoFurnitureIfRequested() {
+  if (typeof window === 'undefined') return
+  if (!new URLSearchParams(window.location.search).has('demoFurniture')) return
+  const store = useEditorStore.getState()
+  if ((store.stand.furniture ?? []).length > 0) return
+  const drops: [string, number, number, number?][] = [
+    ['armchair-white', -110, 55, 180],
+    ['armchair-lounge', 110, 55, 180],
+    ['table-low-55', 0, 70],
+    ['chair-white', -160, -30, 90],
+    ['plant-potted-medium', 170, -20],
+    ['plant-potted-small', -40, -100],
+    ['sofa-2places', 20, -120, 0],
+    ['counter-vitrine-led', -200, 90, 90],
+  ]
+  for (const [id, x, z, rot] of drops) {
+    store.dropFurnitureOnFloor(id, x, z)
+    if (rot != null) {
+      const last = useEditorStore.getState().selectedFurnitureId
+      if (last) {
+        useEditorStore.getState().updateSelectedFurniture({ rotationY: rot })
+      }
+    }
+  }
+}
 
 class AppErrorBoundary extends Component<
   { children: ReactNode },
@@ -49,6 +77,7 @@ export default function App() {
     void (async () => {
       await hydrateEditor()
       if (cancelled) return
+      seedDemoFurnitureIfRequested()
       stop = startPersistence()
       setReady(true)
     })()

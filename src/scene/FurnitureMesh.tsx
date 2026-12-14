@@ -1,9 +1,13 @@
-import { useCursor } from '@react-three/drei'
+import { useCursor, useGLTF } from '@react-three/drei'
 import { useThree, type ThreeEvent } from '@react-three/fiber'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { Box3, Color, Vector3, type Mesh, type Object3D } from 'three'
 import {
+  catalogFurniture,
   FURNITURE_FINISH_COLORS,
+  furnitureModelUrl,
   getCatalogFurniture,
+  type CatalogFurniture,
   type FurnitureFinish,
 } from '@/catalog/furniture'
 import { hitFloorAtClient } from '@/lib/dropOnFloor'
@@ -11,6 +15,175 @@ import type { PlacedFurniture } from '@/presets'
 import { useEditorStore } from '@/store/editorStore'
 
 const EMPTY: PlacedFurniture[] = []
+
+/** Heuristique : modèles Poly Haven / 3dassets en mètres si bbox < ~20. */
+function unitToCm(size: Vector3): number {
+  const max = Math.max(size.x, size.y, size.z)
+  return max > 0 && max < 20 ? 100 : 1
+}
+
+function prepareClone(
+  scene: Object3D,
+  finish: FurnitureFinish,
+  tint: string,
+): Object3D {
+  const clone = scene.clone(true)
+  const tintColor = new Color(tint)
+  clone.traverse((obj) => {
+    const mesh = obj as Mesh
+    if (!mesh.isMesh) return
+    mesh.castShadow = true
+    mesh.receiveShadow = true
+    const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material]
+    for (const mat of mats) {
+      if (!mat) continue
+      const m = mat as {
+        roughness?: number
+        metalness?: number
+        envMapIntensity?: number
+        color?: Color
+        map?: unknown
+        clone: () => typeof mat
+      }
+      const copy = m.clone() as typeof m
+      if (copy.roughness != null) {
+        copy.roughness = Math.min(Math.max(copy.roughness ?? 0.65, 0.45), 0.92)
+      }
+      if (copy.metalness != null && finish !== 'alu') {
+        copy.metalness = Math.min(copy.metalness ?? 0.05, 0.12)
+      }
+      if (copy.envMapIntensity != null) copy.envMapIntensity = 0.3
+      // Teinte légère si pas de map albedo (proxy-like) ou finish blanc/noir
+      if (copy.color && (finish === 'white' || finish === 'black') && !copy.map) {
+        copy.color.copy(tintColor)
+      }
+      mesh.material = copy as Mesh['material']
+    }
+  })
+  return clone
+}
+
+function fitModelToCatalog(
+  root: Object3D,
+  width: number,
+  depth: number,
+  height: number,
+): { scale: number; offset: [number, number, number] } {
+  const box = new Box3().setFromObject(root)
+  const size = new Vector3()
+  box.getSize(size)
+  const center = new Vector3()
+  box.getCenter(center)
+  if (size.y < 1e-4) {
+    return { scale: 1, offset: [0, 0, 0] }
+  }
+  const toCm = unitToCm(size)
+  const nativeW = size.x * toCm
+  const nativeH = size.y * toCm
+  const nativeD = size.z * toCm
+  // Échelle uniforme : tenir dans l’emprise catalog (cotes VIV / salon).
+  const sx = width / Math.max(nativeW, 1e-3)
+  const sy = height / Math.max(nativeH, 1e-3)
+  const sz = depth / Math.max(nativeD, 1e-3)
+  const fit = Math.min(sx, sy, sz)
+  const scale = fit * toCm
+  return {
+    scale,
+    offset: [-center.x * scale, -box.min.y * scale, -center.z * scale],
+  }
+}
+
+function FurnitureGlb({
+  url,
+  width,
+  depth,
+  height,
+  finish,
+  tint,
+}: {
+  url: string
+  width: number
+  depth: number
+  height: number
+  finish: FurnitureFinish
+  tint: string
+}) {
+  const { scene } = useGLTF(url)
+  const model = useMemo(
+    () => prepareClone(scene, finish, tint),
+    [scene, finish, tint],
+  )
+  const fit = useMemo(
+    () => fitModelToCatalog(model, width, depth, height),
+    [model, width, depth, height],
+  )
+
+  return (
+    <group scale={fit.scale} position={fit.offset}>
+      <primitive object={model} />
+    </group>
+  )
+}
+
+function FurnitureProxy({
+  cat,
+  width,
+  depth,
+  height,
+  finish,
+  color,
+}: {
+  cat: CatalogFurniture
+  width: number
+  depth: number
+  height: number
+  finish: FurnitureFinish
+  color: string
+}) {
+  const shape = cat.shape ?? 'box'
+  const mat = useMemo(
+    () => ({
+      color,
+      roughness: 0.72,
+      metalness: finish === 'alu' ? 0.35 : 0.04,
+      envMapIntensity: 0.28,
+    }),
+    [color, finish],
+  )
+
+  return (
+    <>
+      {shape === 'round' ? (
+        <mesh position={[0, height / 2, 0]} castShadow receiveShadow>
+          <cylinderGeometry args={[width / 2, width / 2, height, 24]} />
+          <meshStandardMaterial {...mat} />
+        </mesh>
+      ) : (
+        <mesh position={[0, height / 2, 0]} castShadow receiveShadow>
+          <boxGeometry args={[width, height, depth]} />
+          <meshStandardMaterial {...mat} />
+        </mesh>
+      )}
+      {cat.kind.startsWith('table') || cat.kind === 'counter' ? (
+        <mesh position={[0, height - 1.2, 0]} castShadow>
+          <boxGeometry
+            args={[
+              shape === 'round' ? width * 0.98 : width + 2,
+              2.4,
+              shape === 'round' ? width * 0.98 : depth + 2,
+            ]}
+          />
+          <meshStandardMaterial
+            color="#ebe6de"
+            roughness={0.55}
+            metalness={0.05}
+            envMapIntensity={0.22}
+          />
+        </mesh>
+      ) : null}
+    </>
+  )
+}
 
 function FurniturePiece({ item }: { item: PlacedFurniture }) {
   const selected = useEditorStore((s) => s.selectedFurnitureId === item.id)
@@ -31,16 +204,6 @@ function FurniturePiece({ item }: { item: PlacedFurniture }) {
   const cat = getCatalogFurniture(item.catalogId)
   const finish = (item.finish ?? cat?.finish ?? 'white') as FurnitureFinish
   const color = FURNITURE_FINISH_COLORS[finish]
-
-  const mat = useMemo(
-    () => ({
-      color,
-      roughness: 0.72,
-      metalness: finish === 'alu' ? 0.35 : 0.04,
-      envMapIntensity: 0.28,
-    }),
-    [color, finish],
-  )
 
   const endDrag = () => {
     if (!dragRef.current) return
@@ -65,8 +228,8 @@ function FurniturePiece({ item }: { item: PlacedFurniture }) {
   const w = item.width ?? cat.width
   const d = item.depth ?? cat.depth
   const h = item.height ?? cat.height
-  const shape = cat.shape ?? 'box'
   const rotY = ((item.rotationY ?? 0) * Math.PI) / 180
+  const modelUrl = furnitureModelUrl(cat)
 
   const onPointerDown = (e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation()
@@ -104,16 +267,16 @@ function FurniturePiece({ item }: { item: PlacedFurniture }) {
       )
     }
 
-    const finish = () => {
+    const finishDrag = () => {
       endDrag()
       window.removeEventListener('pointermove', onMove)
-      window.removeEventListener('pointerup', finish)
-      window.removeEventListener('pointercancel', finish)
+      window.removeEventListener('pointerup', finishDrag)
+      window.removeEventListener('pointercancel', finishDrag)
     }
 
     window.addEventListener('pointermove', onMove)
-    window.addEventListener('pointerup', finish)
-    window.addEventListener('pointercancel', finish)
+    window.addEventListener('pointerup', finishDrag)
+    window.addEventListener('pointercancel', finishDrag)
   }
 
   return (
@@ -127,35 +290,25 @@ function FurniturePiece({ item }: { item: PlacedFurniture }) {
       }}
       onPointerOut={() => setHover(false)}
     >
-      {shape === 'round' ? (
-        <mesh position={[0, h / 2, 0]} castShadow receiveShadow>
-          <cylinderGeometry args={[w / 2, w / 2, h, 24]} />
-          <meshStandardMaterial {...mat} />
-        </mesh>
+      {modelUrl ? (
+        <FurnitureGlb
+          url={modelUrl}
+          width={w}
+          depth={d}
+          height={h}
+          finish={finish}
+          tint={color}
+        />
       ) : (
-        <mesh position={[0, h / 2, 0]} castShadow receiveShadow>
-          <boxGeometry args={[w, h, d]} />
-          <meshStandardMaterial {...mat} />
-        </mesh>
+        <FurnitureProxy
+          cat={cat}
+          width={w}
+          depth={d}
+          height={h}
+          finish={finish}
+          color={color}
+        />
       )}
-      {/* Plateau / assise hint pour tables & chaises */}
-      {cat.kind.startsWith('table') || cat.kind === 'counter' ? (
-        <mesh position={[0, h - 1.2, 0]} castShadow>
-          <boxGeometry
-            args={[
-              shape === 'round' ? w * 0.98 : w + 2,
-              2.4,
-              shape === 'round' ? w * 0.98 : d + 2,
-            ]}
-          />
-          <meshStandardMaterial
-            color="#ebe6de"
-            roughness={0.55}
-            metalness={0.05}
-            envMapIntensity={0.22}
-          />
-        </mesh>
-      ) : null}
       {selected ? (
         <mesh position={[0, 0.4, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <ringGeometry
@@ -177,4 +330,13 @@ export function StandFurniture() {
       ))}
     </group>
   )
+}
+
+/** Précharge les GLB du catalog (évite pop-in au drop). */
+for (const url of new Set(
+  catalogFurniture
+    .map((c) => furnitureModelUrl(c))
+    .filter((u): u is string => !!u),
+)) {
+  useGLTF.preload(url)
 }

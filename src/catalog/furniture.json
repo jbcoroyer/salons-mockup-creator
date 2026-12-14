@@ -1,5 +1,5 @@
 {
-  "source": "Pavillon France VIV Asia 2027 — Guide d'aménagement (24/11/2026)",
+  "source": "Pavillon France VIV Asia 2027 — Guide d'aménagement (24/11/2026) + props contexte (CC0)",
   "items": [
     {
       "id": "counter-vitrine-led",
@@ -11,6 +11,7 @@
       "finish": "white",
       "mount": "floor",
       "kit": true,
+      "model": "counter-vitrine.glb",
       "notes": "Partie haute vitrée + LED + rangement. Logo façade 50×50 cm (forfait).",
       "cotesSource": "guide-bf"
     },
@@ -24,8 +25,23 @@
       "finish": "white",
       "mount": "floor",
       "kit": false,
+      "model": "counter-servery.glb",
       "notes": "Catalogue optionnel BF.",
       "cotesSource": "guide-bf"
+    },
+    {
+      "id": "reception-desk",
+      "label": "Banque d'accueil",
+      "kind": "counter",
+      "width": 200,
+      "depth": 70,
+      "height": 110,
+      "finish": "white",
+      "mount": "floor",
+      "kit": false,
+      "model": "reception-desk.glb",
+      "notes": "Prop contexte stand — cotes salon typiques, hors guide BF.",
+      "cotesSource": "standard-salon"
     },
     {
       "id": "table-round-80",
@@ -38,6 +54,7 @@
       "mount": "floor",
       "kit": true,
       "shape": "round",
+      "model": "table-round.glb",
       "notes": "Dotation forfaitaire 9 m² (×2 dès 18 m²).",
       "cotesSource": "guide-bf"
     },
@@ -51,6 +68,7 @@
       "finish": "white",
       "mount": "floor",
       "kit": false,
+      "model": "table-square.glb",
       "cotesSource": "guide-bf"
     },
     {
@@ -63,6 +81,7 @@
       "finish": "white",
       "mount": "floor",
       "kit": false,
+      "model": "table-rect.glb",
       "cotesSource": "guide-bf"
     },
     {
@@ -76,6 +95,7 @@
       "mount": "floor",
       "kit": false,
       "shape": "round",
+      "model": "table-high.glb",
       "cotesSource": "guide-bf"
     },
     {
@@ -89,6 +109,7 @@
       "mount": "floor",
       "kit": false,
       "shape": "round",
+      "model": "table-low.glb",
       "cotesSource": "guide-bf"
     },
     {
@@ -101,7 +122,22 @@
       "finish": "white",
       "mount": "floor",
       "kit": true,
+      "model": "chair-white.glb",
       "notes": "Forfaitaire BF (« chaises blanches ») — L×P×H non listés ; cotes salon standard.",
+      "cotesSource": "standard-salon"
+    },
+    {
+      "id": "chair-dining",
+      "label": "Chaise repas",
+      "kind": "chair",
+      "width": 45,
+      "depth": 55,
+      "height": 90,
+      "finish": "wood",
+      "mount": "floor",
+      "kit": false,
+      "model": "chair-dining.glb",
+      "notes": "Prop contexte — chaise repas bois/tissu.",
       "cotesSource": "standard-salon"
     },
     {
@@ -115,7 +151,22 @@
       "mount": "floor",
       "kit": true,
       "shape": "round",
+      "model": "stool-metal.glb",
       "notes": "Forfaitaire BF — cotes exactes non listées ; Ø36×H75 standard tabouret haut.",
+      "cotesSource": "standard-salon"
+    },
+    {
+      "id": "stool-bar",
+      "label": "Tabouret de bar",
+      "kind": "stool",
+      "width": 42,
+      "depth": 42,
+      "height": 75,
+      "finish": "wood",
+      "mount": "floor",
+      "kit": false,
+      "shape": "round",
+      "model": "stool-bar.glb",
       "cotesSource": "standard-salon"
     },
     {
@@ -128,8 +179,76 @@
       "finish": "white",
       "mount": "floor",
       "kit": false,
+      "model": "armchair-modern.glb",
       "notes": "Guide : L79 × P71 × ht assise 42 / ht dossier 76.",
       "cotesSource": "guide-bf"
+    },
+    {
+      "id": "armchair-lounge",
+      "label": "Fauteuil lounge",
+      "kind": "armchair",
+      "width": 85,
+      "depth": 90,
+      "height": 90,
+      "finish": "wood",
+      "mount": "floor",
+      "kit": false,
+      "model": "armchair-lounge.glb",
+      "notes": "Prop contexte — lounge mid-century (Poly Haven CC0).",
+      "cotesSource": "standard-salon"
+    },
+    {
+      "id": "sofa-2places",
+      "label": "Canapé 2 places",
+      "kind": "sofa",
+      "width": 160,
+      "depth": 70,
+      "height": 80,
+      "finish": "white",
+      "mount": "floor",
+      "kit": false,
+      "model": "sofa-01.glb",
+      "cotesSource": "standard-salon"
+    },
+    {
+      "id": "sofa-lounge",
+      "label": "Canapé lounge",
+      "kind": "sofa",
+      "width": 180,
+      "depth": 85,
+      "height": 75,
+      "finish": "wood",
+      "mount": "floor",
+      "kit": false,
+      "model": "sofa-02.glb",
+      "cotesSource": "standard-salon"
+    },
+    {
+      "id": "ottoman",
+      "label": "Pouff / ottoman",
+      "kind": "sofa",
+      "width": 70,
+      "depth": 55,
+      "height": 42,
+      "finish": "white",
+      "mount": "floor",
+      "kit": false,
+      "model": "ottoman-01.glb",
+      "cotesSource": "standard-salon"
+    },
+    {
+      "id": "bench-wood",
+      "label": "Banc bois",
+      "kind": "bench",
+      "width": 120,
+      "depth": 45,
+      "height": 85,
+      "finish": "wood",
+      "mount": "floor",
+      "kit": false,
+      "model": "painted-wooden-bench.glb",
+      "notes": "Utile allée / file d'attente stand.",
+      "cotesSource": "standard-salon"
     },
     {
       "id": "storage-100",
@@ -141,7 +260,34 @@
       "finish": "white",
       "mount": "floor",
       "kit": false,
+      "model": "modern-wooden-cabinet.glb",
       "cotesSource": "guide-bf"
+    },
+    {
+      "id": "storage-cabinet-tall",
+      "label": "Armoire / buffet",
+      "kind": "storage",
+      "width": 100,
+      "depth": 45,
+      "height": 160,
+      "finish": "wood",
+      "mount": "floor",
+      "kit": false,
+      "model": "storage-cabinet.glb",
+      "cotesSource": "standard-salon"
+    },
+    {
+      "id": "shelf-display",
+      "label": "Étagère présentoir",
+      "kind": "shelf",
+      "width": 100,
+      "depth": 40,
+      "height": 150,
+      "finish": "wood",
+      "mount": "floor",
+      "kit": false,
+      "model": "wooden-display-shelves-01.glb",
+      "cotesSource": "standard-salon"
     },
     {
       "id": "brochure-rack-150",
@@ -153,8 +299,23 @@
       "finish": "alu",
       "mount": "floor",
       "kit": false,
+      "model": "brochure-rack.glb",
       "notes": "Guide : ht 150 cm — largeur/profondeur non listées ; emprise 40×35 standard.",
       "cotesSource": "guide-bf-partial"
+    },
+    {
+      "id": "chalkboard-stand",
+      "label": "Chevalet / tableau",
+      "kind": "display",
+      "width": 90,
+      "depth": 60,
+      "height": 150,
+      "finish": "wood",
+      "mount": "floor",
+      "kit": false,
+      "model": "standing-chalkboard-01.glb",
+      "notes": "Signalétique temporaire / menu stand.",
+      "cotesSource": "standard-salon"
     },
     {
       "id": "waste-bin",
@@ -167,7 +328,169 @@
       "mount": "floor",
       "kit": true,
       "shape": "round",
+      "model": "bin-pedal.glb",
       "notes": "Forfaitaire BF — cotes non listées ; Ø28×H40 indicatif.",
+      "cotesSource": "standard-salon"
+    },
+    {
+      "id": "plant-potted-medium",
+      "label": "Plante en pot (moyenne)",
+      "kind": "plant",
+      "width": 55,
+      "depth": 55,
+      "height": 90,
+      "finish": "none",
+      "mount": "floor",
+      "kit": false,
+      "model": "potted-plant-02.glb",
+      "notes": "Contexte végétation stand — Poly Haven CC0.",
+      "cotesSource": "standard-salon"
+    },
+    {
+      "id": "plant-potted-small",
+      "label": "Plante en pot (petite)",
+      "kind": "plant",
+      "width": 25,
+      "depth": 25,
+      "height": 35,
+      "finish": "none",
+      "mount": "floor",
+      "kit": false,
+      "model": "potted-plant-04.glb",
+      "cotesSource": "standard-salon"
+    },
+    {
+      "id": "plant-calathea",
+      "label": "Calathea (feuillage)",
+      "kind": "plant",
+      "width": 70,
+      "depth": 50,
+      "height": 55,
+      "finish": "none",
+      "mount": "floor",
+      "kit": false,
+      "model": "calathea-orbifolia-01.glb",
+      "cotesSource": "standard-salon"
+    },
+    {
+      "id": "plant-anthurium",
+      "label": "Anthurium",
+      "kind": "plant",
+      "width": 80,
+      "depth": 60,
+      "height": 50,
+      "finish": "none",
+      "mount": "floor",
+      "kit": false,
+      "model": "anthurium-botany-01.glb",
+      "cotesSource": "standard-salon"
+    },
+    {
+      "id": "planter-clay",
+      "label": "Pot terre cuite (vide)",
+      "kind": "plant",
+      "width": 30,
+      "depth": 30,
+      "height": 25,
+      "finish": "none",
+      "mount": "floor",
+      "kit": false,
+      "model": "planter-pot-clay.glb",
+      "cotesSource": "standard-salon"
+    },
+    {
+      "id": "prop-laptop",
+      "label": "Ordinateur portable",
+      "kind": "prop",
+      "width": 40,
+      "depth": 28,
+      "height": 25,
+      "finish": "alu",
+      "mount": "floor",
+      "kit": false,
+      "model": "classic-laptop.glb",
+      "notes": "À poser sur table (emprise indicative).",
+      "cotesSource": "standard-salon"
+    },
+    {
+      "id": "prop-desk-lamp",
+      "label": "Lampe de bureau",
+      "kind": "lamp",
+      "width": 25,
+      "depth": 40,
+      "height": 55,
+      "finish": "alu",
+      "mount": "floor",
+      "kit": false,
+      "model": "desk-lamp-arm-01.glb",
+      "cotesSource": "standard-salon"
+    },
+    {
+      "id": "prop-coffee-cart",
+      "label": "Chariot café",
+      "kind": "prop",
+      "width": 120,
+      "depth": 70,
+      "height": 140,
+      "finish": "wood",
+      "mount": "floor",
+      "kit": false,
+      "model": "coffeecart-01.glb",
+      "notes": "Hospitalité / back-office stand.",
+      "cotesSource": "standard-salon"
+    },
+    {
+      "id": "prop-cardboard-box",
+      "label": "Carton",
+      "kind": "prop",
+      "width": 40,
+      "depth": 50,
+      "height": 35,
+      "finish": "none",
+      "mount": "floor",
+      "kit": false,
+      "model": "cardboard-box-01.glb",
+      "notes": "Logistique / montage.",
+      "cotesSource": "standard-salon"
+    },
+    {
+      "id": "prop-wooden-crate",
+      "label": "Caisse bois",
+      "kind": "prop",
+      "width": 70,
+      "depth": 40,
+      "height": 35,
+      "finish": "wood",
+      "mount": "floor",
+      "kit": false,
+      "model": "wooden-crate-01.glb",
+      "cotesSource": "standard-salon"
+    },
+    {
+      "id": "prop-plastic-crate",
+      "label": "Caisse plastique",
+      "kind": "prop",
+      "width": 40,
+      "depth": 50,
+      "height": 30,
+      "finish": "alu",
+      "mount": "floor",
+      "kit": false,
+      "model": "plastic-crate-01.glb",
+      "cotesSource": "standard-salon"
+    },
+    {
+      "id": "prop-hand-truck",
+      "label": "Diable / chariot",
+      "kind": "prop",
+      "width": 50,
+      "depth": 60,
+      "height": 120,
+      "finish": "alu",
+      "mount": "floor",
+      "kit": false,
+      "model": "hand-truck.glb",
+      "notes": "Entourage hall / livraison.",
       "cotesSource": "standard-salon"
     }
   ]

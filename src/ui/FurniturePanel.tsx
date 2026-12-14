@@ -20,8 +20,14 @@ const ORDER: FurnitureKind[] = [
   'chair',
   'stool',
   'armchair',
+  'sofa',
+  'bench',
   'storage',
+  'shelf',
   'display',
+  'plant',
+  'prop',
+  'lamp',
   'bin',
 ]
 
@@ -53,8 +59,8 @@ export function FurniturePanel() {
       ) : null}
 
       <p className="px-0.5 text-[11px] leading-relaxed text-[var(--text-muted)]">
-        Glisse sur le sol · snap 5 cm · rotation 90° (inspecteur). Cotes guide
-        VIV Asia 2027.
+        Glisse sur le sol · snap 5 cm · rotation 90° (inspecteur). Mobilier BF
+        (cotes VIV) + plantes / props contexte (CC0).
       </p>
 
       {ORDER.map((kind) => {

@@ -9,9 +9,15 @@ export const FurnitureKindSchema = z.enum([
   'chair',
   'stool',
   'armchair',
+  'sofa',
+  'bench',
   'storage',
+  'shelf',
   'display',
   'bin',
+  'plant',
+  'prop',
+  'lamp',
 ])
 export type FurnitureKind = z.infer<typeof FurnitureKindSchema>
 
@@ -45,6 +51,8 @@ export const CatalogFurnitureSchema = z.object({
   /** Inclus dans la dotation forfaitaire BF. */
   kit: z.boolean().default(false),
   shape: z.enum(['box', 'round']).default('box'),
+  /** Fichier GLB sous /models/furniture/ (kebab-case). */
+  model: z.string().min(1).optional(),
   notes: z.string().optional(),
   cotesSource: FurnitureCotesSourceSchema,
 })
@@ -64,6 +72,14 @@ export function getCatalogFurniture(
   return catalogFurniture.find((e) => e.id === id)
 }
 
+/** URL publique du GLB catalog, ou null si proxy géométrique. */
+export function furnitureModelUrl(
+  item: CatalogFurniture,
+): string | null {
+  if (!item.model) return null
+  return `/models/furniture/${item.model}`
+}
+
 export const FURNITURE_KIND_LABELS: Record<FurnitureKind, string> = {
   counter: 'Comptoirs',
   table: 'Tables',
@@ -72,9 +88,15 @@ export const FURNITURE_KIND_LABELS: Record<FurnitureKind, string> = {
   chair: 'Chaises',
   stool: 'Tabourets',
   armchair: 'Fauteuils',
+  sofa: 'Canapés',
+  bench: 'Bancs',
   storage: 'Rangement',
+  shelf: 'Étagères',
   display: 'Présentoirs',
   bin: 'Accessoires',
+  plant: 'Plantes',
+  prop: 'Props / logistique',
+  lamp: 'Éclairage',
 }
 
 export const FURNITURE_FINISH_COLORS: Record<FurnitureFinish, string> = {
