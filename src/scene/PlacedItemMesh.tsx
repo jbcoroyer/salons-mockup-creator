@@ -37,6 +37,9 @@ export function PlacedItemMesh({ item, wall }: Props) {
   const selectedItemId = useEditorStore((s) => s.selectedItemId)
   const selectItem = useEditorStore((s) => s.selectItem)
   const moveSelectedItem = useEditorStore((s) => s.moveSelectedItem)
+  const setOrbitControlsEnabled = useEditorStore(
+    (s) => s.setOrbitControlsEnabled,
+  )
   const asset = useEditorStore((s) =>
     item.assetId ? s.assets[item.assetId] : undefined,
   )
@@ -47,6 +50,23 @@ export function PlacedItemMesh({ item, wall }: Props) {
     origX: number
     origY: number
   } | null>(null)
+
+  const endDrag = () => {
+    if (!dragRef.current) return
+    dragRef.current = null
+    setOrbitControlsEnabled(true)
+  }
+
+  useEffect(
+    () => () => {
+      // Restaure la caméra si le mesh disparaît en plein drag
+      if (dragRef.current) {
+        dragRef.current = null
+        setOrbitControlsEnabled(true)
+      }
+    },
+    [setOrbitControlsEnabled],
+  )
 
   const selected = selectedItemId === item.id
   useCursor(hover && !item.locked)
@@ -189,6 +209,15 @@ export function PlacedItemMesh({ item, wall }: Props) {
       origX: item.x,
       origY: item.y,
     }
+    // OrbitControls écoute le DOM : stopPropagation R3F ne suffit pas
+    setOrbitControlsEnabled(false)
+    const finish = () => {
+      endDrag()
+      window.removeEventListener('pointerup', finish)
+      window.removeEventListener('pointercancel', finish)
+    }
+    window.addEventListener('pointerup', finish)
+    window.addEventListener('pointercancel', finish)
   }
 
   const onPointerMove = (e: ThreeEvent<PointerEvent>) => {
@@ -205,7 +234,7 @@ export function PlacedItemMesh({ item, wall }: Props) {
   }
 
   const onPointerUp = () => {
-    dragRef.current = null
+    endDrag()
   }
 
   return (

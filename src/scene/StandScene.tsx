@@ -66,6 +66,7 @@ function CameraRig({
   isoZoom: number
 }) {
   const cameraMode = useEditorStore((s) => s.cameraMode)
+  const orbitControlsEnabled = useEditorStore((s) => s.orbitControlsEnabled)
   const isIso = cameraMode === 'iso'
   const invalidate = useThree((s) => s.invalidate)
 
@@ -96,6 +97,7 @@ function CameraRig({
       )}
       <OrbitControls
         makeDefault
+        enabled={orbitControlsEnabled}
         target={[0, targetY, 0]}
         enableRotate={!isIso}
         maxPolarAngle={Math.PI * 0.49}

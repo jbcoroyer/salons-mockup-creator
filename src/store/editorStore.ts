@@ -79,8 +79,11 @@ type EditorState = {
   showUpperStructure: boolean
   showBleedOverlay: boolean
   cameraMode: CameraMode
+  /** false pendant le drag d’un élément scène → OrbitControls désactivé */
+  orbitControlsEnabled: boolean
 
   setLibraryTab: (tab: LibraryTab) => void
+  setOrbitControlsEnabled: (enabled: boolean) => void
   setShowPreset: (id: string) => void
   setAreaM2: (m2: number) => void
   /** Surface libre hors presets BF (conserve le ratio L×P). */
@@ -228,10 +231,16 @@ export const useEditorStore = create<EditorState>()(
     showUpperStructure: true,
     showBleedOverlay: false,
     cameraMode: 'orbit',
+    orbitControlsEnabled: true,
 
     setLibraryTab: (tab) =>
       set((s) => {
         s.activeLibraryTab = tab
+      }),
+
+    setOrbitControlsEnabled: (enabled) =>
+      set((s) => {
+        s.orbitControlsEnabled = enabled
       }),
 
     setBfFootprint: (widthCm: number, depthCm: number) =>
@@ -493,6 +502,7 @@ export const useEditorStore = create<EditorState>()(
         s.selectedFurnitureId = null
         s.furnitureCollisionWarning = null
         s.hoveredWallId = null
+        s.orbitControlsEnabled = true
       })
       clearHistory()
     },
@@ -516,6 +526,7 @@ export const useEditorStore = create<EditorState>()(
         s.showUpperStructure = true
         s.showBleedOverlay = false
         s.cameraMode = 'orbit'
+        s.orbitControlsEnabled = true
         s.activeLibraryTab = 'structure'
       })
       clearHistory()
