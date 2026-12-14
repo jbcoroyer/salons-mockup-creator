@@ -993,3 +993,9 @@ export const useEditorStore = create<EditorState>()(
     },
   ),
 )
+
+/** Accès debug / e2e (même instance que React) — DEV only. */
+if (typeof window !== 'undefined' && import.meta.env.DEV) {
+  ;(window as unknown as { __editorStore?: typeof useEditorStore }).__editorStore =
+    useEditorStore
+}

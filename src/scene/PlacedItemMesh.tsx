@@ -71,14 +71,18 @@ export function PlacedItemMesh({ item, wall }: Props) {
 
   useEffect(() => {
     let cancelled = false
-    let tex: THREE.Texture | null = null
+    let owned: THREE.Texture | null = null
     let video: HTMLVideoElement | null = null
 
-    if (!catalog || !asset?.displayUrl || !acceptsVisual || item.hidden) {
+    const clearMap = () => {
       setMap((prev) => {
         if (prev) prev.dispose()
         return null
       })
+    }
+
+    if (!asset?.displayUrl || !acceptsVisual || item.hidden) {
+      clearMap()
       return
     }
 
@@ -96,22 +100,24 @@ export function PlacedItemMesh({ item, wall }: Props) {
       void video.play().catch(() => undefined)
       video.onloadeddata = () => {
         if (cancelled || !video) return
-        tex = new THREE.VideoTexture(video)
-        tex.colorSpace = THREE.SRGBColorSpace
+        owned = new THREE.VideoTexture(video)
+        owned.colorSpace = THREE.SRGBColorSpace
         setMap((prev) => {
-          if (prev) prev.dispose()
-          return tex
+          if (prev && prev !== owned) prev.dispose()
+          return owned
         })
       }
       return () => {
         cancelled = true
         video?.pause()
-        tex?.dispose()
       }
     }
 
     const img = new Image()
     img.decoding = 'async'
+    if (!asset.displayUrl.startsWith('blob:')) {
+      img.crossOrigin = 'anonymous'
+    }
     img.onload = () => {
       if (cancelled) return
       try {
@@ -123,40 +129,27 @@ export function PlacedItemMesh({ item, wall }: Props) {
           [offsetX, offsetY],
           item.scale,
         )
-        tex = new THREE.CanvasTexture(canvas)
-        tex.colorSpace = THREE.SRGBColorSpace
-        tex.anisotropy = 4
-        tex.needsUpdate = true
+        owned = new THREE.CanvasTexture(canvas)
+        owned.colorSpace = THREE.SRGBColorSpace
+        owned.anisotropy = 4
+        owned.needsUpdate = true
         setMap((prev) => {
-          if (prev) prev.dispose()
-          return tex
+          if (prev && prev !== owned) prev.dispose()
+          return owned
         })
       } catch {
-        setMap((prev) => {
-          if (prev) prev.dispose()
-          return null
-        })
+        if (!cancelled) clearMap()
       }
     }
     img.onerror = () => {
-      if (!cancelled) {
-        setMap((prev) => {
-          if (prev) prev.dispose()
-          return null
-        })
-      }
+      if (!cancelled) clearMap()
     }
     img.src = asset.displayUrl
 
     return () => {
       cancelled = true
-      // dispose only if this effect's tex wasn't handed to state yet
-      if (tex) {
-        // state owns it after setMap; cleanup on next effect via prev.dispose
-      }
     }
   }, [
-    catalog,
     acceptsVisual,
     acceptsVideo,
     asset?.displayUrl,
@@ -247,20 +240,27 @@ export function PlacedItemMesh({ item, wall }: Props) {
 
       {acceptsVisual ? (
         <mesh
-          position={[aisle * (catalog.depth / 2 + 0.15), 0, 0]}
-          rotation={[0, aisle > 0 ? -Math.PI / 2 : Math.PI / 2, 0]}
-          scale={[-1, 1, 1]}
+          position={[aisle * (catalog.depth / 2 + 0.2), 0, 0]}
+          // Même convention que PrintZoneMesh : normale vers l’allée, pas de flip UV
+          rotation={[0, aisle > 0 ? Math.PI / 2 : -Math.PI / 2, 0]}
         >
           <planeGeometry args={[visualW, visualH]} />
-          <meshStandardMaterial
-            map={map ?? undefined}
-            color={map ? '#ffffff' : isScreen ? '#0a0a0a' : '#ece8e1'}
-            roughness={isScreen ? 0.25 : 0.7}
-            metalness={0}
-            emissive={isLightbox && map ? '#fff8ee' : '#000000'}
-            emissiveIntensity={isLightbox && map ? 0.25 : 0}
-            toneMapped={!isLightbox}
-          />
+          {map ? (
+            <meshBasicMaterial
+              map={map}
+              toneMapped={false}
+              side={THREE.FrontSide}
+            />
+          ) : (
+            <meshStandardMaterial
+              color={isScreen ? '#0a0a0a' : '#ece8e1'}
+              roughness={isScreen ? 0.25 : 0.7}
+              metalness={0}
+              emissive={isLightbox ? '#fff6e0' : '#000000'}
+              emissiveIntensity={isLightbox ? 0.2 : 0}
+              side={THREE.FrontSide}
+            />
+          )}
         </mesh>
       ) : null}
 
