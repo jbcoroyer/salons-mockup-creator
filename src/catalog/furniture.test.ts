@@ -34,4 +34,17 @@ describe('catalogue mobilier BF', () => {
       expect(it.height).toBeGreaterThan(0)
     }
   })
+
+  it('items guide BF sans GLB random (mesh procédural)', () => {
+    for (const it of catalogFurniture) {
+      expect(it.model).toBeUndefined()
+    }
+    const fauteuil = getCatalogFurniture('armchair-white')
+    expect(fauteuil?.width).toBe(79)
+    expect(fauteuil?.depth).toBe(71)
+    expect(fauteuil?.height).toBe(76)
+    const col = getCatalogFurniture('column-glass-storage')
+    expect(col?.width).toBe(50)
+    expect(col?.height).toBe(200)
+  })
 })

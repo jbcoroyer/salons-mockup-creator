@@ -3,21 +3,25 @@ import { EditorLayout } from '@/ui/EditorLayout'
 import { hydrateEditor, startPersistence } from '@/lib/persistence'
 import { useEditorStore } from '@/store/editorStore'
 
-/** Seed scène démo GLB — `?demoFurniture=1` (captures / QA). */
+/** Seed scène démo look BF — `?demoFurniture=1` (captures / QA). */
 function seedDemoFurnitureIfRequested() {
   if (typeof window === 'undefined') return
   if (!new URLSearchParams(window.location.search).has('demoFurniture')) return
   const store = useEditorStore.getState()
   if ((store.stand.furniture ?? []).length > 0) return
+  /** Dotation forfaitaire 9 m² + options catalogue guide (formes BF). */
   const drops: [string, number, number, number?][] = [
-    ['armchair-white', -110, 55, 180],
-    ['armchair-lounge', 110, 55, 180],
-    ['table-low-55', 0, 70],
-    ['chair-white', -160, -30, 90],
-    ['plant-potted-medium', 170, -20],
-    ['plant-potted-small', -40, -100],
-    ['sofa-2places', 20, -120, 0],
-    ['counter-vitrine-led', -200, 90, 90],
+    ['counter-vitrine-led', -180, 80, 90],
+    ['table-round-80', -40, -20],
+    ['chair-white', -70, 25, 200],
+    ['chair-white', -10, 25, 160],
+    ['chair-white', -40, -55, 20],
+    ['stool-high', -180, 20, 90],
+    ['waste-bin', 160, 90],
+    ['armchair-white', 90, 50, 200],
+    ['table-low-55', 90, 0],
+    ['storage-100', 160, -40, 0],
+    ['brochure-rack-150', 200, 40],
   ]
   for (const [id, x, z, rot] of drops) {
     store.dropFurnitureOnFloor(id, x, z)
