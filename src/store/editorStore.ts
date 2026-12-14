@@ -79,8 +79,11 @@ type EditorState = {
   showUpperStructure: boolean
   showBleedOverlay: boolean
   cameraMode: CameraMode
+  /** false pendant le drag d’un élément scène → OrbitControls désactivé */
+  orbitControlsEnabled: boolean
 
   setLibraryTab: (tab: LibraryTab) => void
+  setOrbitControlsEnabled: (enabled: boolean) => void
   setShowPreset: (id: string) => void
   setAreaM2: (m2: number) => void
   /** Surface libre hors presets BF (conserve le ratio L×P). */
@@ -156,6 +159,8 @@ type EditorState = {
   selectFurniture: (id: string | null) => void
   dropFurnitureOnFloor: (catalogId: string, x: number, z: number) => void
   updateSelectedFurniture: (patch: Partial<PlacedFurniture>) => void
+  /** Déplace le mobilier sélectionné sur le sol (snap + clamp). */
+  moveSelectedFurniture: (x: number, z: number) => void
   rotateSelectedFurniture: (deltaDeg?: number) => void
   removeSelectedFurniture: () => void
   duplicateSelectedFurniture: () => void
@@ -228,10 +233,16 @@ export const useEditorStore = create<EditorState>()(
     showUpperStructure: true,
     showBleedOverlay: false,
     cameraMode: 'orbit',
+    orbitControlsEnabled: true,
 
     setLibraryTab: (tab) =>
       set((s) => {
         s.activeLibraryTab = tab
+      }),
+
+    setOrbitControlsEnabled: (enabled) =>
+      set((s) => {
+        s.orbitControlsEnabled = enabled
       }),
 
     setBfFootprint: (widthCm: number, depthCm: number) =>
@@ -493,6 +504,7 @@ export const useEditorStore = create<EditorState>()(
         s.selectedFurnitureId = null
         s.furnitureCollisionWarning = null
         s.hoveredWallId = null
+        s.orbitControlsEnabled = true
       })
       clearHistory()
     },
@@ -516,6 +528,7 @@ export const useEditorStore = create<EditorState>()(
         s.showUpperStructure = true
         s.showBleedOverlay = false
         s.cameraMode = 'orbit'
+        s.orbitControlsEnabled = true
         s.activeLibraryTab = 'structure'
       })
       clearHistory()
@@ -1101,6 +1114,35 @@ export const useEditorStore = create<EditorState>()(
             item.id,
           )
         }
+      }),
+
+    moveSelectedFurniture: (x, z) =>
+      set((s) => {
+        const item = (s.stand.furniture ?? []).find(
+          (it) => it.id === s.selectedFurnitureId,
+        )
+        if (!item || item.locked) return
+        const catalog = getCatalogFurniture(item.catalogId)
+        if (!catalog) return
+        const pose = snapFurniturePose(x, z, item.rotationY ?? 0)
+        const clamped = clampFurnitureToStand(
+          pose.x,
+          pose.z,
+          s.stand.widthAxis,
+          s.stand.depthAxis,
+          catalog,
+          item,
+        )
+        item.x = clamped.x
+        item.z = clamped.z
+        s.furnitureCollisionWarning = softCollisionWarning(
+          item.x,
+          item.z,
+          catalog,
+          s.stand.furniture ?? [],
+          getCatalogFurniture,
+          item.id,
+        )
       }),
 
     rotateSelectedFurniture: (deltaDeg = 90) =>
