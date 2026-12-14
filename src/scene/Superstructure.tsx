@@ -381,11 +381,12 @@ function NameLedPlate({
         <boxGeometry args={[4, plateH, plateW]} />
         <meshStandardMaterial
           color="#eef2f8"
-          emissive="#dfe6f0"
-          emissiveIntensity={0.35}
+          emissive="#f0f5ff"
+          emissiveIntensity={1.35}
           roughness={0.22}
-          metalness={0.22}
-          envMapIntensity={0.55}
+          metalness={0.18}
+          envMapIntensity={0.4}
+          toneMapped={false}
         />
       </mesh>
       <FaceText
@@ -622,12 +623,21 @@ function FasciaLights({
               />
             </mesh>
             <pointLight
-              position={[aisle * 35, -45, 0]}
-              intensity={22}
-              distance={380}
+              position={[aisle * 28, -40, 0]}
+              intensity={32}
+              distance={360}
               decay={2}
-              color="#f5f7fa"
+              color="#fff4e8"
             />
+            <mesh position={[aisle * 2, -1, 0]}>
+              <boxGeometry args={[3, 2, 6]} />
+              <meshStandardMaterial
+                color="#fff8f0"
+                emissive="#ffe8c8"
+                emissiveIntensity={1.4}
+                toneMapped={false}
+              />
+            </mesh>
           </group>
         )
       })}

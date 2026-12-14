@@ -1,21 +1,19 @@
 import { Environment, Lightformer } from '@react-three/drei'
 
 /**
- * HDRI hall / events neutre — Poly Haven CC0, self-host 1K (perf).
- * events_hall_interior : lumière artificielle salon, pas sculpture/warehouse warm.
+ * HDRI hall dim — Poly Haven CC0, self-host 1K.
+ * Intensité basse : le stand s’éclaire surtout via LEDs / spots locaux.
  * @see https://polyhaven.com/a/events_hall_interior
  */
 export const STUDIO_HDRI = '/env/events_hall_interior_1k.hdr'
 
-/** Intensité env map basse (réflexions PBR discrètes). */
-export const HDRI_INTENSITY = 0.38
+/** Env map dim (refs : hall sombre vs stand lit). */
+export const HDRI_INTENSITY = 0.18
 
-/** Rotation Y (rad) — oriente le hall. */
 export const HDRI_ROTATION_Y = 0.4
 
 /**
- * Environnement salon neutre : HDRI local + Lightformers blancs ~6500K.
- * Capture unique (frames=1) → réflexions PBR, pas de skybox HDR.
+ * Environnement hall sombre : HDRI faible + Lightformers cool discrets.
  */
 export function StudioEnvironment() {
   return (
@@ -27,46 +25,36 @@ export function StudioEnvironment() {
       environmentIntensity={HDRI_INTENSITY}
       environmentRotation={[0, HDRI_ROTATION_Y, 0]}
     >
-      {/* Soft boxes neutres (unités ≈ cm) — pas de #ffe / cream */}
       <Lightformer
         form="rect"
-        intensity={1.6}
-        color="#f5f7fa"
-        position={[0, 520, 80]}
-        scale={[900, 120, 1]}
+        intensity={0.55}
+        color="#c8d0dc"
+        position={[0, 620, 40]}
+        scale={[1100, 80, 1]}
+        target={[0, 80, 0]}
+      />
+      <Lightformer
+        form="rect"
+        intensity={0.35}
+        color="#a8b4c4"
+        position={[480, 260, 200]}
+        scale={[160, 400, 1]}
         target={[0, 100, 0]}
       />
       <Lightformer
         form="rect"
-        intensity={0.85}
-        color="#eef1f5"
-        position={[420, 280, 260]}
-        scale={[180, 420, 1]}
-        target={[0, 120, 0]}
-      />
-      <Lightformer
-        form="rect"
-        intensity={0.75}
-        color="#e8eef5"
-        position={[-380, 220, -160]}
-        scale={[220, 360, 1]}
+        intensity={0.28}
+        color="#9eabb8"
+        position={[-420, 220, -140]}
+        scale={[180, 340, 1]}
         target={[0, 100, 0]}
       />
       <Lightformer
         form="ring"
-        intensity={0.45}
-        color="#ffffff"
-        position={[0, 160, -420]}
-        scale={520}
-      />
-      {/* Bounce sol neutre */}
-      <Lightformer
-        form="rect"
-        intensity={0.28}
-        color="#eef0f2"
-        position={[0, -20, 0]}
-        scale={[1200, 1200, 1]}
-        rotation={[Math.PI / 2, 0, 0]}
+        intensity={0.2}
+        color="#dce4ee"
+        position={[0, 140, -480]}
+        scale={480}
       />
     </Environment>
   )

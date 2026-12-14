@@ -1,28 +1,28 @@
 import { MeshReflectorMaterial } from '@react-three/drei'
 
 /**
- * Sol de hall — réflecteur subtil cool-neutral (low-res = FPS).
- * Unité : 1 = 1 cm.
+ * Sol hall poli — reflets nets type refs salon (rés raisonnable FPS).
+ * Unité : 1 = 1 cm. Moquette matte au-dessus.
  */
 export function Ground() {
   return (
     <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.05, 0]} receiveShadow>
-      <planeGeometry args={[4000, 4000]} />
+      <planeGeometry args={[5000, 5000]} />
       <MeshReflectorMaterial
-        mirror={0.12}
-        blur={[320, 100]}
-        resolution={192}
-        mixBlur={0.95}
-        mixStrength={0.14}
-        mixContrast={0.9}
-        roughness={0.92}
-        metalness={0.04}
-        depthScale={0.25}
-        minDepthThreshold={0.4}
-        maxDepthThreshold={1.2}
-        depthToBlurRatioBias={0.2}
-        color="#c8ced6"
-        reflectorOffset={0.2}
+        mirror={0.55}
+        blur={[120, 40]}
+        resolution={384}
+        mixBlur={0.55}
+        mixStrength={0.72}
+        mixContrast={1.05}
+        roughness={0.28}
+        metalness={0.35}
+        depthScale={0.55}
+        minDepthThreshold={0.3}
+        maxDepthThreshold={1.35}
+        depthToBlurRatioBias={0.15}
+        color="#2a3038"
+        reflectorOffset={0.15}
       />
     </mesh>
   )

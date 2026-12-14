@@ -16,6 +16,7 @@ import { isoCameraPosition, isoOrthoZoom } from './cameraPresets'
 import { Ground } from './Ground'
 import { SceneGrid } from './Grid'
 import { StandModel } from './StandModel'
+import { StandLighting } from './StandLighting'
 import { StudioEnvironment } from './StudioEnvironment'
 import { Superstructure } from './Superstructure'
 
@@ -140,20 +141,20 @@ function SceneContents() {
 
   return (
     <>
-      {/* Fond cool-neutral — pas de crème/jaune */}
-      <color attach="background" args={['#d8dce2']} />
-      <fog attach="fog" args={['#d8dce2', 3000, 6200]} />
+      {/* Hall sombre / froid — stand éclairé (refs photoréalistes) */}
+      <color attach="background" args={['#12161c']} />
+      <fog attach="fog" args={['#12161c', 2200, 5200]} />
 
-      <SoftShadows size={14} samples={8} focus={0.45} />
+      <SoftShadows size={18} samples={10} focus={0.35} />
 
       <StudioEnvironment />
 
-      {/* Clé ~6500K blanc — zéro teinte ambre */}
-      <ambientLight intensity={0.18} color="#f4f6f8" />
-      <hemisphereLight args={['#eef2f6', '#9aa3ad', 0.32]} />
+      {/* Ambiance cool dim + clé soft un peu warm sur le stand */}
+      <ambientLight intensity={0.06} color="#8a96a8" />
+      <hemisphereLight args={['#6a7688', '#1a1e24', 0.22]} />
       <directionalLight
-        position={[460, 880, 340]}
-        intensity={0.78}
+        position={[380, 920, 280]}
+        intensity={0.55}
         castShadow
         shadow-mapSize={[1536, 1536]}
         shadow-bias={-0.00012}
@@ -163,7 +164,7 @@ function SceneContents() {
         shadow-camera-right={1100}
         shadow-camera-top={1100}
         shadow-camera-bottom={-1100}
-        color="#ffffff"
+        color="#fff6ea"
       />
 
       <Ground />
@@ -171,6 +172,7 @@ function SceneContents() {
       {showAxes ? <axesHelper args={[120]} /> : null}
 
       <StandModel />
+      <StandLighting />
       <Superstructure />
       <CameraBridge />
 
@@ -178,20 +180,20 @@ function SceneContents() {
         key={shadowKey}
         frames={1}
         position={[0, 0.12, 0]}
-        opacity={0.38}
+        opacity={0.55}
         scale={shadowScale}
-        blur={2.4}
+        blur={2.2}
         far={540}
         resolution={512}
-        color="#2a3038"
+        color="#0a0c10"
       />
 
-      {/* Bloom quasi off + SMAA — évite halo jaune LED */}
+      {/* Bloom sélectif LED / logos + SMAA */}
       <EffectComposer multisampling={0} enableNormalPass={false}>
         <Bloom
-          luminanceThreshold={1.05}
-          luminanceSmoothing={0.55}
-          intensity={0.12}
+          luminanceThreshold={0.72}
+          luminanceSmoothing={0.35}
+          intensity={0.55}
           mipmapBlur
         />
         <SMAA />
@@ -236,8 +238,7 @@ export function StandScene() {
         gl={{
           antialias: false,
           toneMapping: ACESFilmicToneMapping,
-          // Brief : exposure ~0.9–1.0 (pas 1.08+ avec HDRI)
-          toneMappingExposure: 0.95,
+          toneMappingExposure: 0.92,
           outputColorSpace: SRGBColorSpace,
           powerPreference: 'high-performance',
         }}
