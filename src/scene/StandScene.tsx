@@ -145,18 +145,18 @@ function SceneContents() {
     <>
       {/* Hall sombre — décor visible puis fog */}
       <color attach="background" args={['#0e1218']} />
-      <fog attach="fog" args={['#10151c', 2600, 8200]} />
+      <fog attach="fog" args={['#0e1218', 2200, 7200]} />
 
       <SoftShadows size={18} samples={10} focus={0.35} />
 
       <StudioEnvironment />
 
-      {/* Fill cool hall + clé soft stand — scène plus éclairée (plafond warehouse) */}
-      <ambientLight intensity={0.2} color="#8a96a8" />
-      <hemisphereLight args={['#8490a2', '#12161c', 0.4]} />
+      {/* Fill cool hall + clé soft — niveaux bas (anti-surexpo) */}
+      <ambientLight intensity={0.05} color="#8a96a8" />
+      <hemisphereLight args={['#5a6678', '#12161c', 0.16]} />
       <directionalLight
         position={[380, 920, 280]}
-        intensity={0.55}
+        intensity={0.22}
         castShadow
         shadow-mapSize={[1536, 1536]}
         shadow-bias={-0.00012}
@@ -195,9 +195,9 @@ function SceneContents() {
       {/* Bloom sélectif LED / logos + SMAA */}
       <EffectComposer multisampling={0} enableNormalPass={false}>
         <Bloom
-          luminanceThreshold={0.72}
-          luminanceSmoothing={0.35}
-          intensity={0.55}
+          luminanceThreshold={0.97}
+          luminanceSmoothing={0.55}
+          intensity={0.04}
           mipmapBlur
         />
         <SMAA />
@@ -242,7 +242,7 @@ export function StandScene() {
         gl={{
           antialias: false,
           toneMapping: ACESFilmicToneMapping,
-          toneMappingExposure: 1.0,
+          toneMappingExposure: 0.68,
           outputColorSpace: SRGBColorSpace,
           powerPreference: 'high-performance',
         }}

@@ -7,13 +7,13 @@ import { Environment, Lightformer } from '@react-three/drei'
  */
 export const STUDIO_HDRI = '/env/events_hall_interior_1k.hdr'
 
-/** Env map dim (refs : hall sombre vs stand lit). */
-export const HDRI_INTENSITY = 0.18
+/** Env map très bas — anti-surexpo sol/fascia. */
+export const HDRI_INTENSITY = 0.08
 
 export const HDRI_ROTATION_Y = 0.4
 
 /**
- * Environnement hall sombre : HDRI faible + Lightformers cool discrets.
+ * Environnement hall sombre : HDRI faible + Lightformers discrets.
  */
 export function StudioEnvironment() {
   return (
@@ -27,7 +27,7 @@ export function StudioEnvironment() {
     >
       <Lightformer
         form="rect"
-        intensity={0.55}
+        intensity={0.18}
         color="#c8d0dc"
         position={[0, 620, 40]}
         scale={[1100, 80, 1]}
@@ -35,7 +35,7 @@ export function StudioEnvironment() {
       />
       <Lightformer
         form="rect"
-        intensity={0.35}
+        intensity={0.12}
         color="#a8b4c4"
         position={[480, 260, 200]}
         scale={[160, 400, 1]}
@@ -43,18 +43,11 @@ export function StudioEnvironment() {
       />
       <Lightformer
         form="rect"
-        intensity={0.28}
+        intensity={0.1}
         color="#9eabb8"
         position={[-420, 220, -140]}
         scale={[180, 340, 1]}
         target={[0, 100, 0]}
-      />
-      <Lightformer
-        form="ring"
-        intensity={0.2}
-        color="#dce4ee"
-        position={[0, 140, -480]}
-        scale={480}
       />
     </Environment>
   )
