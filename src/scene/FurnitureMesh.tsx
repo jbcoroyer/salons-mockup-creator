@@ -13,6 +13,10 @@ import {
 import { hitFloorAtClient } from '@/lib/dropOnFloor'
 import type { PlacedFurniture } from '@/presets'
 import { useEditorStore } from '@/store/editorStore'
+import {
+  BfFurnitureMesh,
+  usesBfProceduralMesh,
+} from './BfFurnitureMeshes'
 
 const EMPTY: PlacedFurniture[] = []
 
@@ -53,7 +57,6 @@ function prepareClone(
         copy.metalness = Math.min(copy.metalness ?? 0.05, 0.12)
       }
       if (copy.envMapIntensity != null) copy.envMapIntensity = 0.3
-      // Teinte légère si pas de map albedo (proxy-like) ou finish blanc/noir
       if (copy.color && (finish === 'white' || finish === 'black') && !copy.map) {
         copy.color.copy(tintColor)
       }
@@ -81,7 +84,6 @@ function fitModelToCatalog(
   const nativeW = size.x * toCm
   const nativeH = size.y * toCm
   const nativeD = size.z * toCm
-  // Échelle uniforme : tenir dans l’emprise catalog (cotes VIV / salon).
   const sx = width / Math.max(nativeW, 1e-3)
   const sy = height / Math.max(nativeH, 1e-3)
   const sz = depth / Math.max(nativeD, 1e-3)
@@ -164,24 +166,58 @@ function FurnitureProxy({
           <meshStandardMaterial {...mat} />
         </mesh>
       )}
-      {cat.kind.startsWith('table') || cat.kind === 'counter' ? (
-        <mesh position={[0, height - 1.2, 0]} castShadow>
-          <boxGeometry
-            args={[
-              shape === 'round' ? width * 0.98 : width + 2,
-              2.4,
-              shape === 'round' ? width * 0.98 : depth + 2,
-            ]}
-          />
-          <meshStandardMaterial
-            color="#ebe6de"
-            roughness={0.55}
-            metalness={0.05}
-            envMapIntensity={0.22}
-          />
-        </mesh>
-      ) : null}
     </>
+  )
+}
+
+function FurnitureBody({
+  cat,
+  width,
+  depth,
+  height,
+  finish,
+  color,
+}: {
+  cat: CatalogFurniture
+  width: number
+  depth: number
+  height: number
+  finish: FurnitureFinish
+  color: string
+}) {
+  if (usesBfProceduralMesh(cat)) {
+    return (
+      <BfFurnitureMesh
+        cat={cat}
+        width={width}
+        depth={depth}
+        height={height}
+        finish={finish}
+      />
+    )
+  }
+  const modelUrl = furnitureModelUrl(cat)
+  if (modelUrl) {
+    return (
+      <FurnitureGlb
+        url={modelUrl}
+        width={width}
+        depth={depth}
+        height={height}
+        finish={finish}
+        tint={color}
+      />
+    )
+  }
+  return (
+    <FurnitureProxy
+      cat={cat}
+      width={width}
+      depth={depth}
+      height={height}
+      finish={finish}
+      color={color}
+    />
   )
 }
 
@@ -301,25 +337,14 @@ function FurniturePiece({ item }: { item: PlacedFurniture }) {
       }}
       onPointerOut={() => setHover(false)}
     >
-      {modelUrl ? (
-        <FurnitureGlb
-          url={modelUrl}
-          width={w}
-          depth={d}
-          height={h}
-          finish={finish}
-          tint={color}
-        />
-      ) : (
-        <FurnitureProxy
-          cat={cat}
-          width={w}
-          depth={d}
-          height={h}
-          finish={finish}
-          color={color}
-        />
-      )}
+      <FurnitureBody
+        cat={cat}
+        width={w}
+        depth={d}
+        height={h}
+        finish={finish}
+        color={color}
+      />
       {/* Hitbox catalogue : les GLB ont souvent des géométries trop fines pour le pick */}
       {modelUrl ? (
         <mesh position={[0, h / 2, 0]} userData={{ furnitureHitTarget: true }}>
@@ -358,9 +383,10 @@ export function StandFurniture() {
   )
 }
 
-/** Précharge les GLB du catalog (évite pop-in au drop). */
+/** Précharge les GLB encore référencés (props hors BF). */
 for (const url of new Set(
   catalogFurniture
+    .filter((c) => !usesBfProceduralMesh(c))
     .map((c) => furnitureModelUrl(c))
     .filter((u): u is string => !!u),
 )) {
