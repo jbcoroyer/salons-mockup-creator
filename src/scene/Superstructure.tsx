@@ -381,11 +381,12 @@ function NameLedPlate({
         <boxGeometry args={[4, plateH, plateW]} />
         <meshStandardMaterial
           color="#eef2f8"
-          emissive="#d4dceb"
-          emissiveIntensity={0.55}
-          roughness={0.18}
-          metalness={0.28}
-          envMapIntensity={1.25}
+          emissive="#e8eef8"
+          emissiveIntensity={0.72}
+          roughness={0.16}
+          metalness={0.3}
+          envMapIntensity={1.3}
+          toneMapped={false}
         />
       </mesh>
       <FaceText

@@ -19,9 +19,9 @@ export function Carpet({ width, depth, color }: CarpetProps) {
         normalMap={maps.normalMap}
         normalScale={maps.normalScale}
         color={color}
-        roughness={0.88}
+        roughness={0.92}
         metalness={0}
-        envMapIntensity={0.22}
+        envMapIntensity={0.16}
       />
     </mesh>
   )

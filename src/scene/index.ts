@@ -1,5 +1,10 @@
 export { StandScene } from './StandScene'
-export { StudioEnvironment, STUDIO_HDRI } from './StudioEnvironment'
+export {
+  StudioEnvironment,
+  STUDIO_HDRI,
+  HDRI_INTENSITY,
+  HDRI_ROTATION_Y,
+} from './StudioEnvironment'
 export { Ground } from './Ground'
 export { SceneGrid } from './Grid'
 export { StandModel } from './StandModel'

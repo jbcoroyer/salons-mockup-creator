@@ -89,7 +89,7 @@ export function useWallPbrMaps(lengthCm: number, heightCm: number): PbrMaps {
   const u = Math.max(0.4, lengthCm / tile)
   const v = Math.max(0.4, heightCm / tile)
   const maps = useMemo(
-    () => cloneTrio(color, roughness, normal, u, v, [0.12, 0.12]),
+    () => cloneTrio(color, roughness, normal, u, v, [0.1, 0.1]),
     [color, roughness, normal, u, v],
   )
   useLayoutEffect(() => {
@@ -103,17 +103,17 @@ export function useWallPbrMaps(lengthCm: number, heightCm: number): PbrMaps {
 }
 
 /**
- * Moquette — tile ~1,6 m, normale modérée (pas de rainures robotiques).
+ * Moquette — tile ~1,8 m, normale douce (grain tissu, pas de rainures robotiques).
  * Asset : AmbientCG Carpet008 (CC0).
  */
 export function useCarpetPbrMaps(widthCm: number, depthCm: number): PbrMaps {
   const textures = useTexture([...CARPET]) as [Texture, Texture, Texture]
   const [color, roughness, normal] = textures
-  const tile = 160
-  const u = Math.max(0.7, widthCm / tile)
-  const v = Math.max(0.7, depthCm / tile)
+  const tile = 180
+  const u = Math.max(0.65, widthCm / tile)
+  const v = Math.max(0.65, depthCm / tile)
   const maps = useMemo(
-    () => cloneTrio(color, roughness, normal, u, v, [0.32, 0.32]),
+    () => cloneTrio(color, roughness, normal, u, v, [0.28, 0.28]),
     [color, roughness, normal, u, v],
   )
   useLayoutEffect(() => {
@@ -126,13 +126,13 @@ export function useCarpetPbrMaps(widthCm: number, depthCm: number): PbrMaps {
   return maps
 }
 
-/** Sol hall : micro-réflexions, pas de map qui tile. */
+/** Sol hall (fallback mat si pas de MeshReflector). */
 export function hallFloorProps() {
   return {
-    color: '#d2ccc2',
-    roughness: 0.82,
-    metalness: 0.04,
-    envMapIntensity: 0.38,
+    color: '#d0cac0',
+    roughness: 0.88,
+    metalness: 0.06,
+    envMapIntensity: 0.32,
   } as const
 }
 

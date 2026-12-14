@@ -1,5 +1,10 @@
 import { Canvas } from '@react-three/fiber'
-import { ContactShadows, OrbitControls } from '@react-three/drei'
+import {
+  ContactShadows,
+  OrbitControls,
+  SoftShadows,
+} from '@react-three/drei'
+import { EffectComposer, Bloom, SMAA } from '@react-three/postprocessing'
 import { Suspense, useMemo } from 'react'
 import { ACESFilmicToneMapping, SRGBColorSpace } from 'three'
 import { useEditorStore } from '@/store/editorStore'
@@ -58,14 +63,17 @@ function SceneContents() {
       <color attach="background" args={['#e2ddd4']} />
       <fog attach="fog" args={['#e2ddd4', 2800, 5800]} />
 
+      {/* Soft PCSS — samples modestes pour FPS */}
+      <SoftShadows size={16} samples={8} focus={0.4} />
+
       <StudioEnvironment />
 
       {/* Clé douce (ombres) — pas de purple glow */}
-      <ambientLight intensity={0.14} />
-      <hemisphereLight args={['#f5f0e8', '#a8a094', 0.28]} />
+      <ambientLight intensity={0.12} />
+      <hemisphereLight args={['#f5f0e8', '#a8a094', 0.26]} />
       <directionalLight
         position={[460, 880, 340]}
-        intensity={0.95}
+        intensity={0.92}
         castShadow
         shadow-mapSize={[1536, 1536]}
         shadow-bias={-0.00012}
@@ -90,13 +98,24 @@ function SceneContents() {
         key={shadowKey}
         frames={1}
         position={[0, 0.12, 0]}
-        opacity={0.48}
+        opacity={0.42}
         scale={shadowScale}
-        blur={2.8}
+        blur={2.6}
         far={540}
         resolution={512}
         color="#3f3933"
       />
+
+      {/* Bloom discret (LED / caissons) + SMAA — pas de glow violet */}
+      <EffectComposer multisampling={0} enableNormalPass={false}>
+        <Bloom
+          luminanceThreshold={0.88}
+          luminanceSmoothing={0.4}
+          intensity={0.38}
+          mipmapBlur
+        />
+        <SMAA />
+      </EffectComposer>
 
       <OrbitControls
         makeDefault
@@ -136,12 +155,14 @@ export function StandScene() {
           far: 12000,
         }}
         gl={{
-          antialias: true,
+          // SMAA gère l’AA — évite le double coût
+          antialias: false,
           toneMapping: ACESFilmicToneMapping,
-          toneMappingExposure: 1.05,
+          toneMappingExposure: 1.08,
           outputColorSpace: SRGBColorSpace,
+          powerPreference: 'high-performance',
         }}
-        dpr={[1, 1.75]}
+        dpr={[1, 1.5]}
       >
         <Suspense fallback={null}>
           <SceneContents />
