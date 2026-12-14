@@ -1,4 +1,4 @@
-import { Box, Frame, Layers, Square, Trash2 } from 'lucide-react'
+import { Box, Frame, Layers, Sofa as SofaIcon, Square, Trash2 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import type { OpenSide, Wall } from '@/presets'
 import {
@@ -9,6 +9,8 @@ import {
 } from '@/lib/standGeometry'
 import { resolvePlacedElement } from '@/lib/placedItems'
 import { useEditorStore } from '@/store/editorStore'
+import { getCatalogFurniture } from '@/catalog/furniture'
+import { FurnitureInspector } from './FurnitureInspector'
 import { ItemInspector } from './ItemInspector'
 import { NumberField } from './NumberField'
 import { SidePane, SideRail, type RailItem } from './SideRail'
@@ -55,6 +57,7 @@ export function InspectorPanel() {
 
   const selectedZone = useEditorStore((s) => s.selectedZone)
   const selectedItemId = useEditorStore((s) => s.selectedItemId)
+  const selectedFurnitureId = useEditorStore((s) => s.selectedFurnitureId)
   const addFullWallZone = useEditorStore((s) => s.addFullWallZone)
   const addRectZone = useEditorStore((s) => s.addRectZone)
   const selected = stand.walls.find((w) => w.id === selectedWallId) ?? null
@@ -73,9 +76,17 @@ export function InspectorPanel() {
     selectedItem != null
       ? (resolvePlacedElement(selectedItem)?.label ?? selectedItem.catalogId)
       : null
+  const selectedFurniture = (stand.furniture ?? []).find(
+    (it) => it.id === selectedFurnitureId,
+  )
+  const selectedFurnitureLabel =
+    selectedFurniture != null
+      ? (getCatalogFurniture(selectedFurniture.catalogId)?.label ??
+        selectedFurniture.catalogId)
+      : null
 
   const hasSelection = Boolean(
-    selectedItemId || selectedZone || selected,
+    selectedFurnitureId || selectedItemId || selectedZone || selected,
   )
 
   const [openPanel, setOpenPanel] = useState<PanelId>(
@@ -83,23 +94,32 @@ export function InspectorPanel() {
   )
 
   useEffect(() => {
-    if (selectedItemId || selectedZone || selectedWallId) {
+    if (
+      selectedFurnitureId ||
+      selectedItemId ||
+      selectedZone ||
+      selectedWallId
+    ) {
       setOpenPanel('selection')
     }
-  }, [selectedItemId, selectedZone, selectedWallId])
+  }, [selectedFurnitureId, selectedItemId, selectedZone, selectedWallId])
 
-  const selectionTitle = selectedItemId
-    ? 'Objet'
-    : selectedZone
-      ? 'Zone'
-      : selected
-        ? 'Mur'
-        : 'Sélection'
-  const SelectionIcon = selectedItemId
-    ? Box
-    : selectedZone
-      ? Frame
-      : Layers
+  const selectionTitle = selectedFurnitureId
+    ? 'Mobilier'
+    : selectedItemId
+      ? 'Objet'
+      : selectedZone
+        ? 'Zone'
+        : selected
+          ? 'Mur'
+          : 'Sélection'
+  const SelectionIcon = selectedFurnitureId
+    ? SofaIcon
+    : selectedItemId
+      ? Box
+      : selectedZone
+        ? Frame
+        : Layers
 
   const railItems: RailItem[] = useMemo(
     () => [
@@ -128,15 +148,17 @@ export function InspectorPanel() {
           }
         : {
             title: selectionTitle,
-            hint: selectedItemId
-              ? (selectedItemLabel ?? 'Propriétés de l’objet')
-              : selectedZone
-                ? 'Recadrage et dimensions'
-                : selected
-                  ? selected.side
-                    ? SIDE_LABELS[selected.side]
-                    : 'Propriétés du mur'
-                  : 'Sélectionne un élément dans la vue',
+            hint: selectedFurnitureId
+              ? (selectedFurnitureLabel ?? 'Propriétés mobilier')
+              : selectedItemId
+                ? (selectedItemLabel ?? 'Propriétés de l’objet')
+                : selectedZone
+                  ? 'Recadrage et dimensions'
+                  : selected
+                    ? selected.side
+                      ? SIDE_LABELS[selected.side]
+                      : 'Propriétés du mur'
+                    : 'Sélectionne un élément dans la vue',
           }
 
   return (
@@ -227,9 +249,15 @@ export function InspectorPanel() {
 
         {openPanel === 'selection' ? (
           <>
-            {selectedItemId ? <ItemInspector /> : null}
-            {selectedZone && !selectedItemId ? <ZoneInspector /> : null}
-            {selected && !selectedZone && !selectedItemId ? (
+            {selectedFurnitureId ? <FurnitureInspector /> : null}
+            {selectedItemId && !selectedFurnitureId ? <ItemInspector /> : null}
+            {selectedZone && !selectedItemId && !selectedFurnitureId ? (
+              <ZoneInspector />
+            ) : null}
+            {selected &&
+            !selectedZone &&
+            !selectedItemId &&
+            !selectedFurnitureId ? (
               <div className="flex min-w-0 flex-col gap-3">
                 <div className="grid grid-cols-2 gap-2 rounded-lg bg-[var(--bg-app)] px-2.5 py-2 text-xs">
                   <div>

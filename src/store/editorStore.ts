@@ -5,11 +5,13 @@ import {
   getShowPreset,
   vivAsia2027,
   type OpenSide,
+  type PlacedFurniture,
   type PlacedItem,
   type PrintZone,
   type Stand,
 } from '@/presets'
 import { getCatalogElement } from '@/catalog/elements'
+import { getCatalogFurniture } from '@/catalog/furniture'
 import type { VisualAsset } from '@/lib/assets'
 import type { CameraMode, ProjectSnapshot } from '@/lib/projectTypes'
 import { projectRepository } from '@/lib/projectRepository'
@@ -21,6 +23,12 @@ import {
   SNAP_GRID_CM,
   snapItemOnWall,
 } from '@/lib/placedItems'
+import {
+  clampFurnitureToStand,
+  createPlacedFurniture,
+  softCollisionWarning,
+  snapFurniturePose,
+} from '@/lib/furniturePlacement'
 import {
   createFullWallZone,
   createRectZone,
@@ -63,6 +71,8 @@ type EditorState = {
   hoveredWallId: string | null
   selectedZone: ZoneSelection
   selectedItemId: string | null
+  selectedFurnitureId: string | null
+  furnitureCollisionWarning: string | null
   assets: Record<string, VisualAsset>
   showGrid: boolean
   showAxes: boolean
@@ -142,6 +152,15 @@ type EditorState = {
   duplicateSelectedItem: () => void
   toggleSelectedItemLocked: () => void
   toggleSelectedItemHidden: () => void
+
+  selectFurniture: (id: string | null) => void
+  dropFurnitureOnFloor: (catalogId: string, x: number, z: number) => void
+  updateSelectedFurniture: (patch: Partial<PlacedFurniture>) => void
+  rotateSelectedFurniture: (deltaDeg?: number) => void
+  removeSelectedFurniture: () => void
+  duplicateSelectedFurniture: () => void
+  toggleSelectedFurnitureLocked: () => void
+  clearFurnitureWarning: () => void
 }
 
 function buildInitialStand(): Stand {
@@ -201,6 +220,8 @@ export const useEditorStore = create<EditorState>()(
     hoveredWallId: null,
     selectedZone: null,
     selectedItemId: null,
+    selectedFurnitureId: null,
+    furnitureCollisionWarning: null,
     assets: {},
     showGrid: true,
     showAxes: false,
@@ -420,6 +441,7 @@ export const useEditorStore = create<EditorState>()(
         s.selectedWallId = `wall-${side}`
         s.selectedZone = null
         s.selectedItemId = null
+        s.selectedFurnitureId = null
       }),
 
     clearSelection: () =>
@@ -427,6 +449,8 @@ export const useEditorStore = create<EditorState>()(
         s.selectedWallId = null
         s.selectedZone = null
         s.selectedItemId = null
+        s.selectedFurnitureId = null
+        s.furnitureCollisionWarning = null
       }),
 
     setCompanyName: (name) =>
@@ -455,6 +479,7 @@ export const useEditorStore = create<EditorState>()(
         s.stand = {
           ...snapshot.stand,
           placedItems: snapshot.stand.placedItems ?? [],
+          furniture: snapshot.stand.furniture ?? [],
         }
         s.assets = assets
         s.showGrid = snapshot.showGrid
@@ -465,6 +490,8 @@ export const useEditorStore = create<EditorState>()(
         s.selectedWallId = null
         s.selectedZone = null
         s.selectedItemId = null
+        s.selectedFurnitureId = null
+        s.furnitureCollisionWarning = null
         s.hoveredWallId = null
       })
       clearHistory()
@@ -779,6 +806,7 @@ export const useEditorStore = create<EditorState>()(
           if (item) {
             s.selectedWallId = item.attachedToWallId
             s.selectedZone = null
+            s.selectedFurnitureId = null
             s.activeLibraryTab = 'elements'
           }
         }
@@ -992,6 +1020,185 @@ export const useEditorStore = create<EditorState>()(
         )
         if (!item) return
         item.hidden = !item.hidden
+      }),
+
+    selectFurniture: (id) =>
+      set((s) => {
+        s.selectedFurnitureId = id
+        if (id) {
+          s.selectedItemId = null
+          s.selectedZone = null
+          s.selectedWallId = null
+          s.activeLibraryTab = 'furniture'
+        }
+      }),
+
+    dropFurnitureOnFloor: (catalogId, x, z) => {
+      const catalog = getCatalogFurniture(catalogId)
+      if (!catalog) return
+      const state = get()
+      const snapped = snapFurniturePose(x, z, 0)
+      const clamped = clampFurnitureToStand(
+        snapped.x,
+        snapped.z,
+        state.stand.widthAxis,
+        state.stand.depthAxis,
+        catalog,
+      )
+      const others = state.stand.furniture ?? []
+      const warn = softCollisionWarning(
+        clamped.x,
+        clamped.z,
+        catalog,
+        others,
+        getCatalogFurniture,
+      )
+      const item = createPlacedFurniture(catalog, clamped.x, clamped.z, 0)
+      set((s) => {
+        if (!s.stand.furniture) s.stand.furniture = []
+        s.stand.furniture.push(item)
+        s.selectedFurnitureId = item.id
+        s.selectedItemId = null
+        s.selectedZone = null
+        s.selectedWallId = null
+        s.activeLibraryTab = 'furniture'
+        s.furnitureCollisionWarning = warn
+      })
+    },
+
+    updateSelectedFurniture: (patch) =>
+      set((s) => {
+        const item = (s.stand.furniture ?? []).find(
+          (it) => it.id === s.selectedFurnitureId,
+        )
+        if (!item || item.locked) return
+        Object.assign(item, patch)
+        const catalog = getCatalogFurniture(item.catalogId)
+        if (!catalog) return
+        if (patch.x != null || patch.z != null || patch.rotationY != null) {
+          const pose = snapFurniturePose(
+            item.x,
+            item.z,
+            item.rotationY ?? 0,
+          )
+          const clamped = clampFurnitureToStand(
+            pose.x,
+            pose.z,
+            s.stand.widthAxis,
+            s.stand.depthAxis,
+            catalog,
+            item,
+          )
+          item.x = clamped.x
+          item.z = clamped.z
+          item.rotationY = pose.rotationY
+          s.furnitureCollisionWarning = softCollisionWarning(
+            item.x,
+            item.z,
+            catalog,
+            s.stand.furniture ?? [],
+            getCatalogFurniture,
+            item.id,
+          )
+        }
+      }),
+
+    rotateSelectedFurniture: (deltaDeg = 90) =>
+      set((s) => {
+        const item = (s.stand.furniture ?? []).find(
+          (it) => it.id === s.selectedFurnitureId,
+        )
+        if (!item || item.locked) return
+        const catalog = getCatalogFurniture(item.catalogId)
+        if (!catalog) return
+        const pose = snapFurniturePose(
+          item.x,
+          item.z,
+          (item.rotationY ?? 0) + deltaDeg,
+        )
+        const clamped = clampFurnitureToStand(
+          pose.x,
+          pose.z,
+          s.stand.widthAxis,
+          s.stand.depthAxis,
+          catalog,
+          { ...item, rotationY: pose.rotationY },
+        )
+        item.x = clamped.x
+        item.z = clamped.z
+        item.rotationY = pose.rotationY
+        s.furnitureCollisionWarning = softCollisionWarning(
+          item.x,
+          item.z,
+          catalog,
+          s.stand.furniture ?? [],
+          getCatalogFurniture,
+          item.id,
+        )
+      }),
+
+    removeSelectedFurniture: () =>
+      set((s) => {
+        const id = s.selectedFurnitureId
+        if (!id) return
+        s.stand.furniture = (s.stand.furniture ?? []).filter((it) => it.id !== id)
+        s.selectedFurnitureId = null
+        s.furnitureCollisionWarning = null
+      }),
+
+    duplicateSelectedFurniture: () =>
+      set((s) => {
+        const src = (s.stand.furniture ?? []).find(
+          (it) => it.id === s.selectedFurnitureId,
+        )
+        if (!src) return
+        const catalog = getCatalogFurniture(src.catalogId)
+        if (!catalog) return
+        const clone = createPlacedFurniture(
+          catalog,
+          src.x + 20,
+          src.z + 20,
+          src.rotationY ?? 0,
+        )
+        clone.width = src.width
+        clone.depth = src.depth
+        clone.height = src.height
+        clone.finish = src.finish
+        const clamped = clampFurnitureToStand(
+          clone.x,
+          clone.z,
+          s.stand.widthAxis,
+          s.stand.depthAxis,
+          catalog,
+          clone,
+        )
+        clone.x = clamped.x
+        clone.z = clamped.z
+        if (!s.stand.furniture) s.stand.furniture = []
+        s.stand.furniture.push(clone)
+        s.selectedFurnitureId = clone.id
+        s.furnitureCollisionWarning = softCollisionWarning(
+          clone.x,
+          clone.z,
+          catalog,
+          s.stand.furniture,
+          getCatalogFurniture,
+          clone.id,
+        )
+      }),
+
+    toggleSelectedFurnitureLocked: () =>
+      set((s) => {
+        const item = (s.stand.furniture ?? []).find(
+          (it) => it.id === s.selectedFurnitureId,
+        )
+        if (!item) return
+        item.locked = !item.locked
+      }),
+
+    clearFurnitureWarning: () =>
+      set((s) => {
+        s.furnitureCollisionWarning = null
       }),
   })),
     {

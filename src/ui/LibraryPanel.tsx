@@ -4,9 +4,9 @@ import {
   Sofa,
   SquareStack,
 } from 'lucide-react'
-import type { ReactNode } from 'react'
 import { useEditorStore, type LibraryTab } from '@/store/editorStore'
 import { ElementsPanel } from './ElementsPanel'
+import { FurniturePanel } from './FurniturePanel'
 import { SidePane, SideRail, type RailItem } from './SideRail'
 import { StandSetupPanel } from './StandSetupPanel'
 import { VisualsPanel } from './VisualsPanel'
@@ -36,7 +36,7 @@ const META: Record<
   },
   furniture: {
     title: 'Mobilier',
-    hint: 'Tables, chaises, comptoirs — bientôt',
+    hint: 'Glisse tables, chaises, comptoirs… sur le sol',
   },
 }
 
@@ -61,21 +61,9 @@ export function LibraryPanel() {
         ) : activeLibraryTab === 'elements' ? (
           <ElementsPanel />
         ) : (
-          <Placeholder>
-            Mobilier en préparation
-            <br />
-            <span className="text-[11px]">Tables, chaises, comptoirs…</span>
-          </Placeholder>
+          <FurniturePanel />
         )}
       </SidePane>
     </aside>
-  )
-}
-
-function Placeholder({ children }: { children: ReactNode }) {
-  return (
-    <div className="rounded-xl border border-dashed border-[var(--border)] bg-[var(--bg-app)] px-3 py-10 text-center text-sm leading-relaxed text-[var(--text-muted)]">
-      {children}
-    </div>
   )
 }

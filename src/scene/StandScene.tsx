@@ -17,6 +17,7 @@ import { Ground } from './Ground'
 import { SceneGrid } from './Grid'
 import { StandModel } from './StandModel'
 import { HallShell } from './HallShell'
+import { StandFurniture } from './FurnitureMesh'
 import { ScaleHuman } from './ScaleHuman'
 import { StandLighting } from './StandLighting'
 import { StudioEnvironment } from './StudioEnvironment'
@@ -175,6 +176,7 @@ function SceneContents() {
       {showAxes ? <axesHelper args={[120]} /> : null}
 
       <StandModel />
+      <StandFurniture />
       <StandLighting />
       <Superstructure />
       <ScaleHuman />
