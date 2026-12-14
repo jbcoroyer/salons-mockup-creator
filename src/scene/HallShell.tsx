@@ -52,7 +52,7 @@ function prepareWarehouse(root: Object3D) {
         m.envMapIntensity = 0.08
       } else if (/Emissive/i.test(n) || /Emissive/i.test(m.name ?? '')) {
         m.emissive.set('#c4d2e4')
-        m.emissiveIntensity = 1.8
+        m.emissiveIntensity = 2.6
         m.toneMapped = false
       } else {
         m.roughness = Math.max(m.roughness ?? 0.5, 0.55)
@@ -152,7 +152,7 @@ function WarehouseCeilingLights({ scale: s }: { scale: number }) {
             position={mid}
             width={stripLen}
             height={stripW}
-            intensity={14}
+            intensity={22}
             color="#d0dce8"
             rotation={[-Math.PI / 2, 0, 0]}
           />
@@ -160,13 +160,13 @@ function WarehouseCeilingLights({ scale: s }: { scale: number }) {
             <pointLight
               key={j}
               position={p}
-              intensity={55}
-              distance={1100}
-              decay={1.65}
+              intensity={85}
+              distance={1200}
+              decay={1.55}
               color="#b8c6d8"
             />
           ))}
-          <AimedSpot position={mid} target={floor} intensity={28} distance={1000} />
+          <AimedSpot position={mid} target={floor} intensity={42} distance={1100} />
         </group>
       ))}
     </group>
@@ -202,23 +202,23 @@ export function HallShell() {
 
       <pointLight
         position={[0, 720, -520]}
-        intensity={160}
-        distance={2400}
-        decay={1.55}
+        intensity={220}
+        distance={2600}
+        decay={1.45}
         color="#9eacc0"
       />
       <pointLight
         position={[480, 640, 360]}
-        intensity={110}
-        distance={1900}
-        decay={1.6}
+        intensity={150}
+        distance={2100}
+        decay={1.5}
         color="#8fa0b4"
       />
       <pointLight
         position={[-400, 600, 240]}
-        intensity={90}
-        distance={1700}
-        decay={1.6}
+        intensity={120}
+        distance={1800}
+        decay={1.5}
         color="#8898ac"
       />
     </>

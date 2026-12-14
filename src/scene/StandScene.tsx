@@ -244,7 +244,7 @@ export function StandScene() {
         gl={{
           antialias: false,
           toneMapping: ACESFilmicToneMapping,
-          toneMappingExposure: 0.78,
+          toneMappingExposure: 0.82,
           outputColorSpace: SRGBColorSpace,
           powerPreference: 'high-performance',
         }}
