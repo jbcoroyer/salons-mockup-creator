@@ -1,155 +1,229 @@
-import { useMemo } from 'react'
+import { useGLTF } from '@react-three/drei'
+import { useLayoutEffect, useMemo, useRef } from 'react'
+import type { Mesh, MeshStandardMaterial, Object3D, SpotLight } from 'three'
+import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js'
 
-const HALL = {
-  span: 2800,
-  height: 900,
-  /** Espacement poutres (cm). */
-  bay: 280,
+const WAREHOUSE_URL = '/models/warehouse.glb'
+
+/**
+ * Bounds natives (warehouse.glb) ≈ 16 × 5.02 × 46.27 (m).
+ * Scène BF : 1 u = 1 cm.
+ */
+export const WAREHOUSE_NATIVE = {
+  size: [16, 5.024, 46.27] as const,
+  center: [8, 2.488, -23.095] as const,
+  minY: -0.024,
 } as const
 
-function TrussBeam({
+/** Agrandi vs 1:1 m→cm — hall plus présent autour du stand. */
+export const WAREHOUSE_CM_SCALE = 200
+
+/**
+ * Bandes LED plafond (verts emissive y>3.2), Z natives.
+ */
+export const WAREHOUSE_LED_STRIPS_Z = [
+  -41.0, -38.5, -32.7, -30.3, -24.2, -21.8, -16.0, -13.5, -7.5, -5.0,
+] as const
+
+const LED_Y = 4.05
+const LED_X0 = 3.2
+const LED_X1 = 12.8
+
+function prepareWarehouse(root: Object3D) {
+  root.traverse((obj) => {
+    const mesh = obj as Mesh
+    if (!mesh.isMesh) return
+    mesh.castShadow = false
+    mesh.receiveShadow = true
+
+    const n = mesh.name || ''
+    if (/WetConcrete|Concrete/i.test(n)) {
+      mesh.visible = false
+      return
+    }
+
+    const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material]
+    for (const mat of mats) {
+      if (!mat || !('roughness' in mat)) continue
+      const m = mat as MeshStandardMaterial
+      if (/Wet|Concrete/i.test(m.name ?? '')) {
+        m.roughness = 0.96
+        m.metalness = 0.04
+        m.envMapIntensity = 0.08
+      } else if (/Emissive/i.test(n) || /Emissive/i.test(m.name ?? '')) {
+        m.emissive.set('#dce8f6')
+        m.emissiveIntensity = 8
+        m.toneMapped = false
+      } else {
+        m.roughness = Math.max(m.roughness ?? 0.5, 0.55)
+        m.envMapIntensity = Math.min(m.envMapIntensity ?? 0.5, 0.4)
+      }
+    }
+  })
+}
+
+function nativeToWorld(
+  nx: number,
+  ny: number,
+  nz: number,
+  s: number,
+): [number, number, number] {
+  const [cx, , cz] = WAREHOUSE_NATIVE.center
+  return [
+    (nx - cx) * s,
+    (ny - WAREHOUSE_NATIVE.minY) * s,
+    (nz - cz) * s,
+  ]
+}
+
+function AimedSpot({
   position,
-  length,
-  rotationY = 0,
+  target,
+  intensity,
+  angle = 0.9,
+  penumbra = 0.75,
+  distance = 1200,
+  color = '#b8c8dc',
 }: {
   position: [number, number, number]
-  length: number
-  rotationY?: number
+  target: [number, number, number]
+  intensity: number
+  angle?: number
+  penumbra?: number
+  distance?: number
+  color?: string
 }) {
+  const lightRef = useRef<SpotLight>(null)
+  const targetRef = useRef<Object3D>(null)
+
+  useLayoutEffect(() => {
+    const light = lightRef.current
+    const tgt = targetRef.current
+    if (!light || !tgt) return
+    light.target = tgt
+    tgt.updateMatrixWorld(true)
+    light.updateMatrixWorld(true)
+  })
+
   return (
-    <group position={position} rotation={[0, rotationY, 0]}>
-      {/* Corde supérieure / inférieure */}
-      <mesh position={[0, 12, 0]} castShadow={false}>
-        <boxGeometry args={[length, 6, 8]} />
-        <meshStandardMaterial color="#2e343c" roughness={0.65} metalness={0.55} />
-      </mesh>
-      <mesh position={[0, -12, 0]} castShadow={false}>
-        <boxGeometry args={[length, 6, 8]} />
-        <meshStandardMaterial color="#2e343c" roughness={0.65} metalness={0.55} />
-      </mesh>
-      {/* Diagonales simplifiées */}
-      {Array.from({ length: Math.max(2, Math.floor(length / 120)) }, (_, i) => {
-        const x = -length / 2 + ((i + 0.5) / Math.max(2, Math.floor(length / 120))) * length
-        return (
-          <mesh key={i} position={[x, 0, 0]} rotation={[0, 0, i % 2 === 0 ? 0.55 : -0.55]}>
-            <boxGeometry args={[4, 28, 4]} />
-            <meshStandardMaterial color="#3a424c" roughness={0.6} metalness={0.5} />
-          </mesh>
-        )
-      })}
-    </group>
+    <>
+      <spotLight
+        ref={lightRef}
+        position={position}
+        intensity={intensity}
+        angle={angle}
+        penumbra={penumbra}
+        distance={distance}
+        decay={1.45}
+        color={color}
+        castShadow={false}
+      />
+      <object3D ref={targetRef} position={target} />
+    </>
   )
 }
 
-/** Bandes LED plafond hall (lointaines, cool). */
-function HallCeilingLeds() {
-  const strips = useMemo(() => {
-    const n = Math.floor(HALL.span / HALL.bay)
-    const list: number[] = []
-    for (let i = -n; i <= n; i++) list.push(i * HALL.bay)
-    return list
+/**
+ * Lumières accrochées aux LED linéaires plafond du GLB.
+ * RectArea (wash) + Point + Spot — unités cm monde.
+ */
+function WarehouseCeilingLights({ scale: s }: { scale: number }) {
+  useLayoutEffect(() => {
+    RectAreaLightUniformsLib.init()
   }, [])
 
+  const fixtures = useMemo(() => {
+    const stripLen = (LED_X1 - LED_X0) * s
+    const stripW = Math.max(22, 0.45 * s)
+    return WAREHOUSE_LED_STRIPS_Z.map((z, i) => {
+      const mid = nativeToWorld(8, LED_Y - 0.06, z, s)
+      const floor: [number, number, number] = [mid[0], 0, mid[2]]
+      const xs = [LED_X0 + 1.4, 8, LED_X1 - 1.4]
+      const points = xs.map((x) => nativeToWorld(x, LED_Y - 0.1, z, s))
+      return { i, mid, floor, points, stripLen, stripW }
+    })
+  }, [s])
+
   return (
-    <group position={[0, HALL.height - 8, 0]}>
-      {strips.map((z, i) => (
-        <mesh key={i} position={[0, 0, z]}>
-          <boxGeometry args={[HALL.span * 0.92, 2, 6]} />
-          <meshStandardMaterial
-            color="#e8eef8"
-            emissive="#c8d4e8"
-            emissiveIntensity={0.85}
-            toneMapped={false}
-            roughness={0.4}
+    <group>
+      {fixtures.map(({ i, mid, floor, points, stripLen, stripW }) => (
+        <group key={`led-${i}`}>
+          <rectAreaLight
+            position={mid}
+            width={stripLen}
+            height={stripW}
+            intensity={95}
+            color="#e2ecf6"
+            rotation={[-Math.PI / 2, 0, 0]}
           />
-        </mesh>
+          {points.map((p, j) => (
+            <pointLight
+              key={j}
+              position={p}
+              intensity={320}
+              distance={1600}
+              decay={1.25}
+              color="#d0dcec"
+            />
+          ))}
+          <AimedSpot position={mid} target={floor} intensity={180} distance={1800} />
+        </group>
       ))}
     </group>
   )
 }
 
 /**
- * Décor hall salon / entrepôt : trusses, plafond, murs lointains.
- * Sol = Ground (béton PBR). Unités cm.
+ * Décor hall : warehouse GLB agrandi + lumières sous LED plafond.
  */
 export function HallShell() {
-  const half = HALL.span / 2
-  const wallH = HALL.height
-  const wallMat = {
-    color: '#1c222a',
-    roughness: 0.92,
-    metalness: 0.05,
-  } as const
+  const { scene } = useGLTF(WAREHOUSE_URL)
+  const model = useMemo(() => {
+    const clone = scene.clone(true)
+    prepareWarehouse(clone)
+    return clone
+  }, [scene])
 
-  const trussZs = useMemo(() => {
-    const n = Math.floor(HALL.span / HALL.bay)
-    const zs: number[] = []
-    for (let i = -n; i <= n; i++) zs.push(i * HALL.bay)
-    return zs
-  }, [])
+  const s = WAREHOUSE_CM_SCALE
+  const [cx, , cz] = WAREHOUSE_NATIVE.center
+  const position: [number, number, number] = [
+    -cx * s,
+    -WAREHOUSE_NATIVE.minY * s,
+    -cz * s,
+  ]
 
   return (
-    <group>
-      {/* Murs périphériques (ouvre un côté pour l’allée caméra) */}
-      <mesh position={[0, wallH / 2, -half]} receiveShadow>
-        <boxGeometry args={[HALL.span, wallH, 20]} />
-        <meshStandardMaterial {...wallMat} />
-      </mesh>
-      <mesh position={[-half, wallH / 2, 0]} receiveShadow>
-        <boxGeometry args={[20, wallH, HALL.span]} />
-        <meshStandardMaterial {...wallMat} />
-      </mesh>
-      <mesh position={[half, wallH / 2, 0]} receiveShadow>
-        <boxGeometry args={[20, wallH, HALL.span]} />
-        <meshStandardMaterial {...wallMat} />
-      </mesh>
-      {/* Fond derrière caméra — plus sombre */}
-      <mesh position={[0, wallH / 2, half]} receiveShadow>
-        <boxGeometry args={[HALL.span, wallH, 16]} />
-        <meshStandardMaterial color="#14181e" roughness={0.95} metalness={0.04} />
-      </mesh>
+    <>
+      <group scale={s} position={position}>
+        <primitive object={model} />
+      </group>
 
-      {/* Plafond dalle */}
-      <mesh position={[0, HALL.height + 4, 0]} receiveShadow>
-        <boxGeometry args={[HALL.span + 40, 12, HALL.span + 40]} />
-        <meshStandardMaterial color="#1a1f26" roughness={0.88} metalness={0.08} />
-      </mesh>
+      <WarehouseCeilingLights scale={s} />
 
-      {/* Trusses */}
-      {trussZs.map((z, i) => (
-        <TrussBeam
-          key={`tz-${i}`}
-          position={[0, HALL.height - 40, z]}
-          length={HALL.span - 80}
-        />
-      ))}
-      {/* Poutres longitudinales */}
-      {[-half * 0.55, 0, half * 0.55].map((x, i) => (
-        <TrussBeam
-          key={`tx-${i}`}
-          position={[x, HALL.height - 40, 0]}
-          length={HALL.span - 80}
-          rotationY={Math.PI / 2}
-        />
-      ))}
-
-      <HallCeilingLeds />
-
-      {/* Soft hall fill cool (loin du stand) */}
+      {/* Fill hall ambiant (cm) */}
       <pointLight
-        position={[0, HALL.height - 60, -half * 0.4]}
-        intensity={180}
-        distance={1600}
-        decay={1.6}
-        color="#a8b4c8"
+        position={[0, 720, -520]}
+        intensity={520}
+        distance={3200}
+        decay={1.2}
+        color="#a8b6c8"
       />
       <pointLight
-        position={[half * 0.35, HALL.height - 80, half * 0.2]}
-        intensity={120}
-        distance={1400}
-        decay={1.6}
-        color="#9eacc0"
+        position={[480, 640, 360]}
+        intensity={380}
+        distance={2600}
+        decay={1.25}
+        color="#98a8bc"
       />
-    </group>
+      <pointLight
+        position={[-420, 620, 280]}
+        intensity={320}
+        distance={2400}
+        decay={1.25}
+        color="#90a0b4"
+      />
+    </>
   )
 }
+
+useGLTF.preload(WAREHOUSE_URL)

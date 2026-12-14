@@ -145,18 +145,18 @@ function SceneContents() {
     <>
       {/* Hall sombre — décor visible puis fog */}
       <color attach="background" args={['#0e1218']} />
-      <fog attach="fog" args={['#0e1218', 1600, 4200]} />
+      <fog attach="fog" args={['#10151c', 2600, 8200]} />
 
       <SoftShadows size={18} samples={10} focus={0.35} />
 
       <StudioEnvironment />
 
-      {/* Fill cool hall + clé soft stand */}
-      <ambientLight intensity={0.09} color="#8a96a8" />
-      <hemisphereLight args={['#6a7688', '#12161c', 0.26]} />
+      {/* Fill cool hall + clé soft stand — scène plus éclairée (plafond warehouse) */}
+      <ambientLight intensity={0.2} color="#8a96a8" />
+      <hemisphereLight args={['#8490a2', '#12161c', 0.4]} />
       <directionalLight
         position={[380, 920, 280]}
-        intensity={0.4}
+        intensity={0.55}
         castShadow
         shadow-mapSize={[1536, 1536]}
         shadow-bias={-0.00012}
@@ -242,7 +242,7 @@ export function StandScene() {
         gl={{
           antialias: false,
           toneMapping: ACESFilmicToneMapping,
-          toneMappingExposure: 0.92,
+          toneMappingExposure: 1.0,
           outputColorSpace: SRGBColorSpace,
           powerPreference: 'high-performance',
         }}

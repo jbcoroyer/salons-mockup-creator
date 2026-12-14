@@ -1,8 +1,8 @@
 import { useHallFloorPbrMaps } from './pbrTextures'
 
 /**
- * Sol hall béton **mat** (salon) — albedo + normale soft, roughness forcée haute.
- * Pas de MeshReflector / pas d’env specular. Unité : 1 = 1 cm.
+ * Sol hall béton **mat** — textures fournies (albedo + normale).
+ * Roughness forcée haute (pas de MeshReflector). Unité : 1 = 1 cm.
  */
 export function Ground() {
   const size = 5000
@@ -15,8 +15,7 @@ export function Ground() {
         map={maps.map}
         normalMap={maps.normalMap}
         normalScale={maps.normalScale}
-        // Pas de roughnessMap : évite les zones « polies » de la texture
-        color="#555c64"
+        color="#4a515a"
         roughness={0.97}
         metalness={0}
         envMapIntensity={0}

@@ -1,21 +1,22 @@
+import { useGLTF } from '@react-three/drei'
 import { useMemo } from 'react'
+import type { Mesh } from 'three'
 import type { OpenCorner } from '@/lib/standGeometry'
 import { useEditorStore } from '@/store/editorStore'
 
-/** Hauteur mannequin échelle (cm) — DA / visiteur. */
+const HUMAN_URL = '/models/business_man.glb'
+
+/** Hauteur cible mannequin (cm) — DA / visiteur. */
 export const SCALE_HUMAN_HEIGHT_CM = 175
 
-const MAT = {
-  color: '#3a3f48',
-  roughness: 0.78,
-  metalness: 0.08,
-} as const
+/** Hauteur native mesurée du GLB (unités modèle). */
+export const HUMAN_NATIVE_HEIGHT = 2.5
 
 /**
- * Silhouette low-poly ~175 cm pour lecture d’échelle.
- * Placée côté allée (coin ouvert), hors du stand.
+ * business_man.glb ~175 cm, côté allée face stand.
  */
 export function ScaleHuman() {
+  const { scene } = useGLTF(HUMAN_URL)
   const stand = useEditorStore((s) => s.stand)
   const openCorner = useEditorStore((s) => s.openCorner)
 
@@ -24,54 +25,42 @@ export function ScaleHuman() {
     [openCorner, stand.widthAxis, stand.depthAxis],
   )
 
-  const H = SCALE_HUMAN_HEIGHT_CM
-  const leg = H * 0.48
-  const torso = H * 0.32
-  const head = H * 0.12
-  const hipY = leg
-  const shoulderY = leg + torso
-  const headY = shoulderY + head * 0.55
+  const scale = SCALE_HUMAN_HEIGHT_CM / HUMAN_NATIVE_HEIGHT
+  // Native : y ∈ [-1.25, 1.25] → pieds à y=-1.25
+  const yLift = 1.25 * scale
+
+  const model = useMemo(() => {
+    const clone = scene.clone(true)
+    clone.traverse((obj) => {
+      const mesh = obj as Mesh
+      if (!mesh.isMesh) return
+      mesh.castShadow = true
+      mesh.receiveShadow = true
+      const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material]
+      for (const mat of mats) {
+        if (!mat || !('roughness' in mat)) continue
+        const m = mat as { roughness: number; envMapIntensity?: number }
+        m.roughness = Math.max(m.roughness ?? 0.6, 0.55)
+        if (m.envMapIntensity != null) m.envMapIntensity = 0.45
+      }
+    })
+    return clone
+  }, [scene])
 
   return (
-    <group position={pose.position} rotation={[0, pose.yaw, 0]}>
-      {/* Jambes */}
-      <mesh position={[-7, hipY / 2, 0]} castShadow>
-        <capsuleGeometry args={[4.2, leg - 10, 4, 8]} />
-        <meshStandardMaterial {...MAT} />
-      </mesh>
-      <mesh position={[7, hipY / 2, 0]} castShadow>
-        <capsuleGeometry args={[4.2, leg - 10, 4, 8]} />
-        <meshStandardMaterial {...MAT} />
-      </mesh>
-      {/* Bassin */}
-      <mesh position={[0, hipY, 0]} castShadow>
-        <boxGeometry args={[22, 10, 12]} />
-        <meshStandardMaterial {...MAT} />
-      </mesh>
-      {/* Torse */}
-      <mesh position={[0, hipY + torso / 2, 0]} castShadow>
-        <boxGeometry args={[24, torso, 12]} />
-        <meshStandardMaterial {...MAT} />
-      </mesh>
-      {/* Bras */}
-      <mesh position={[-16, shoulderY - 8, 0]} castShadow>
-        <capsuleGeometry args={[3.2, torso * 0.55, 4, 8]} />
-        <meshStandardMaterial {...MAT} />
-      </mesh>
-      <mesh position={[16, shoulderY - 8, 0]} castShadow>
-        <capsuleGeometry args={[3.2, torso * 0.55, 4, 8]} />
-        <meshStandardMaterial {...MAT} />
-      </mesh>
-      {/* Tête */}
-      <mesh position={[0, headY, 0]} castShadow>
-        <sphereGeometry args={[head * 0.55, 16, 12]} />
-        <meshStandardMaterial {...MAT} />
-      </mesh>
+    <group
+      position={[pose.position[0], yLift, pose.position[2]]}
+      rotation={[0, pose.yaw, 0]}
+      scale={scale}
+    >
+      <primitive object={model} />
     </group>
   )
 }
 
-function aisleHumanPose(
+useGLTF.preload(HUMAN_URL)
+
+export function aisleHumanPose(
   corner: OpenCorner,
   widthCm: number,
   depthCm: number,
@@ -79,7 +68,6 @@ function aisleHumanPose(
   const margin = 55
   const halfW = widthCm / 2
   const halfD = depthCm / 2
-  // Devant l’ouverture allée, regardant vers le stand
   switch (corner) {
     case 'front-left':
       return {

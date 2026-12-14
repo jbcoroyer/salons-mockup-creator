@@ -25,7 +25,7 @@ const CARPET = [
 
 const HALL = [
   '/textures/hall/Color.jpg',
-  '/textures/hall/Roughness.jpg',
+  '/textures/hall/Roughness.png',
   '/textures/hall/Normal.jpg',
 ] as const
 
