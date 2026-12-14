@@ -596,6 +596,7 @@ function SeparationLogo({ wall }: { wall: Wall }) {
   )
 }
 
+/** Spots encastrés sous le bas du caisson France (pas de mesh flottant). */
 function FasciaLights({
   y,
   fasciaLocalX,
@@ -607,37 +608,38 @@ function FasciaLights({
   fasciaLen: number
   aisle: number
 }) {
-  const count = Math.max(2, Math.floor(fasciaLen / 140))
+  const count = Math.max(2, Math.floor(fasciaLen / 160))
+  // y = corniceTop + fasciaH - 2 → bas du caisson
   return (
-    <group position={[fasciaLocalX, y, 0]}>
+    <group position={[fasciaLocalX, y - 1.5, 0]}>
       {Array.from({ length: count }, (_, i) => {
         const z = -fasciaLen / 2 + (fasciaLen * (i + 1)) / (count + 1)
         return (
-          <group key={i} position={[0, 0, z]}>
+          <group key={i} position={[aisle * 2, 0, z]}>
             <mesh>
-              <boxGeometry args={[8, 4, 10]} />
+              <cylinderGeometry args={[3, 3.4, 3, 12]} />
               <meshStandardMaterial
-                color="#b8bcc2"
+                color="#4a5058"
                 roughness={0.5}
-                metalness={0.2}
+                metalness={0.35}
               />
             </mesh>
-            <pointLight
-              position={[aisle * 28, -40, 0]}
-              intensity={32}
-              distance={360}
-              decay={2}
-              color="#fff4e8"
-            />
-            <mesh position={[aisle * 2, -1, 0]}>
-              <boxGeometry args={[3, 2, 6]} />
+            <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.4, 0]}>
+              <circleGeometry args={[2.4, 14]} />
               <meshStandardMaterial
                 color="#fff8f0"
                 emissive="#ffe8c8"
-                emissiveIntensity={1.4}
+                emissiveIntensity={1.2}
                 toneMapped={false}
               />
             </mesh>
+            <pointLight
+              position={[aisle * 6, -25, 0]}
+              intensity={280}
+              distance={320}
+              decay={1.4}
+              color="#fff4e8"
+            />
           </group>
         )
       })}

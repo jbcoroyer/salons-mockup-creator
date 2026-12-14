@@ -16,6 +16,8 @@ import { isoCameraPosition, isoOrthoZoom } from './cameraPresets'
 import { Ground } from './Ground'
 import { SceneGrid } from './Grid'
 import { StandModel } from './StandModel'
+import { HallShell } from './HallShell'
+import { ScaleHuman } from './ScaleHuman'
 import { StandLighting } from './StandLighting'
 import { StudioEnvironment } from './StudioEnvironment'
 import { Superstructure } from './Superstructure'
@@ -141,20 +143,20 @@ function SceneContents() {
 
   return (
     <>
-      {/* Hall sombre / froid — stand éclairé (refs photoréalistes) */}
-      <color attach="background" args={['#12161c']} />
-      <fog attach="fog" args={['#12161c', 2200, 5200]} />
+      {/* Hall sombre — décor visible puis fog */}
+      <color attach="background" args={['#0e1218']} />
+      <fog attach="fog" args={['#0e1218', 1600, 4200]} />
 
       <SoftShadows size={18} samples={10} focus={0.35} />
 
       <StudioEnvironment />
 
-      {/* Hall sombre ; fill léger pour lisibilité murs (spots font le gros) */}
-      <ambientLight intensity={0.1} color="#9aa6b6" />
-      <hemisphereLight args={['#7a8698', '#1a1e24', 0.28]} />
+      {/* Fill cool hall + clé soft stand */}
+      <ambientLight intensity={0.09} color="#8a96a8" />
+      <hemisphereLight args={['#6a7688', '#12161c', 0.26]} />
       <directionalLight
         position={[380, 920, 280]}
-        intensity={0.42}
+        intensity={0.4}
         castShadow
         shadow-mapSize={[1536, 1536]}
         shadow-bias={-0.00012}
@@ -168,12 +170,14 @@ function SceneContents() {
       />
 
       <Ground />
+      <HallShell />
       {showGrid ? <SceneGrid /> : null}
       {showAxes ? <axesHelper args={[120]} /> : null}
 
       <StandModel />
       <StandLighting />
       <Superstructure />
+      <ScaleHuman />
       <CameraBridge />
 
       <ContactShadows

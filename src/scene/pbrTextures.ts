@@ -23,6 +23,12 @@ const CARPET = [
   '/textures/carpet/Normal.jpg',
 ] as const
 
+const HALL = [
+  '/textures/hall/Color.jpg',
+  '/textures/hall/Roughness.jpg',
+  '/textures/hall/Normal.jpg',
+] as const
+
 export type PbrMaps = {
   map: Texture
   roughnessMap: Texture
@@ -126,13 +132,36 @@ export function useCarpetPbrMaps(widthCm: number, depthCm: number): PbrMaps {
   return maps
 }
 
-/** Sol hall (fallback mat si pas de MeshReflector). */
+/**
+ * Sol hall béton mat — tile large (~5 m) + normale soft.
+ * Asset : AmbientCG Concrete034 (CC0).
+ */
+export function useHallFloorPbrMaps(sizeCm = 5000): PbrMaps {
+  const textures = useTexture([...HALL]) as [Texture, Texture, Texture]
+  const [color, roughness, normal] = textures
+  const tile = 520 // cm — peu de repeats visibles
+  const r = Math.max(2, sizeCm / tile)
+  const maps = useMemo(
+    () => cloneTrio(color, roughness, normal, r, r, [0.14, 0.14]),
+    [color, roughness, normal, r],
+  )
+  useLayoutEffect(() => {
+    return () => {
+      maps.map.dispose()
+      maps.roughnessMap.dispose()
+      maps.normalMap.dispose()
+    }
+  }, [maps])
+  return maps
+}
+
+/** Sol hall fallback mat. */
 export function hallFloorProps() {
   return {
-    color: '#c8ced6',
+    color: '#5c636c',
     roughness: 0.92,
     metalness: 0.04,
-    envMapIntensity: 0.18,
+    envMapIntensity: 0.12,
   } as const
 }
 
