@@ -192,7 +192,7 @@ function FurniturePiece({ item }: { item: PlacedFurniture }) {
   const setOrbitControlsEnabled = useEditorStore(
     (s) => s.setOrbitControlsEnabled,
   )
-  const { camera, gl } = useThree()
+  const { camera, gl, controls } = useThree()
   const [hover, setHover] = useState(false)
   const dragRef = useRef<{
     startX: number
@@ -205,20 +205,30 @@ function FurniturePiece({ item }: { item: PlacedFurniture }) {
   const finish = (item.finish ?? cat?.finish ?? 'white') as FurnitureFinish
   const color = FURNITURE_FINISH_COLORS[finish]
 
+  const setOrbit = (enabled: boolean) => {
+    // Impératif : OrbitControls écoute le DOM avant le re-render React
+    if (controls && 'enabled' in controls) {
+      ;(controls as { enabled: boolean }).enabled = enabled
+    }
+    setOrbitControlsEnabled(enabled)
+  }
+
   const endDrag = () => {
     if (!dragRef.current) return
     dragRef.current = null
-    setOrbitControlsEnabled(true)
+    setOrbit(true)
   }
 
   useEffect(
     () => () => {
-      if (dragRef.current) {
-        dragRef.current = null
-        setOrbitControlsEnabled(true)
+      if (!dragRef.current) return
+      dragRef.current = null
+      if (controls && 'enabled' in controls) {
+        ;(controls as { enabled: boolean }).enabled = true
       }
+      setOrbitControlsEnabled(true)
     },
-    [setOrbitControlsEnabled],
+    [controls, setOrbitControlsEnabled],
   )
 
   useCursor(hover && !item.locked)
@@ -230,6 +240,7 @@ function FurniturePiece({ item }: { item: PlacedFurniture }) {
   const h = item.height ?? cat.height
   const rotY = ((item.rotationY ?? 0) * Math.PI) / 180
   const modelUrl = furnitureModelUrl(cat)
+  const shape = cat.shape ?? 'box'
 
   const onPointerDown = (e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation()
@@ -250,7 +261,7 @@ function FurniturePiece({ item }: { item: PlacedFurniture }) {
       origX: item.x,
       origZ: item.z,
     }
-    setOrbitControlsEnabled(false)
+    setOrbit(false)
 
     const onMove = (ev: PointerEvent) => {
       if (!dragRef.current) return
@@ -309,6 +320,21 @@ function FurniturePiece({ item }: { item: PlacedFurniture }) {
           color={color}
         />
       )}
+      {/* Hitbox catalogue : les GLB ont souvent des géométries trop fines pour le pick */}
+      {modelUrl ? (
+        <mesh position={[0, h / 2, 0]} userData={{ furnitureHitTarget: true }}>
+          {shape === 'round' ? (
+            <cylinderGeometry args={[w / 2, w / 2, h, 16]} />
+          ) : (
+            <boxGeometry args={[w, h, d]} />
+          )}
+          <meshBasicMaterial
+            transparent
+            opacity={0}
+            depthWrite={false}
+          />
+        </mesh>
+      ) : null}
       {selected ? (
         <mesh position={[0, 0.4, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <ringGeometry
