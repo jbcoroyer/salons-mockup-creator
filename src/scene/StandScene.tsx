@@ -149,12 +149,12 @@ function SceneContents() {
 
       <StudioEnvironment />
 
-      {/* Ambiance cool dim + clé soft un peu warm sur le stand */}
-      <ambientLight intensity={0.06} color="#8a96a8" />
-      <hemisphereLight args={['#6a7688', '#1a1e24', 0.22]} />
+      {/* Hall sombre ; fill léger pour lisibilité murs (spots font le gros) */}
+      <ambientLight intensity={0.1} color="#9aa6b6" />
+      <hemisphereLight args={['#7a8698', '#1a1e24', 0.28]} />
       <directionalLight
         position={[380, 920, 280]}
-        intensity={0.55}
+        intensity={0.42}
         castShadow
         shadow-mapSize={[1536, 1536]}
         shadow-bias={-0.00012}
