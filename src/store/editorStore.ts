@@ -159,6 +159,8 @@ type EditorState = {
   selectFurniture: (id: string | null) => void
   dropFurnitureOnFloor: (catalogId: string, x: number, z: number) => void
   updateSelectedFurniture: (patch: Partial<PlacedFurniture>) => void
+  /** Déplace le mobilier sélectionné sur le sol (snap + clamp). */
+  moveSelectedFurniture: (x: number, z: number) => void
   rotateSelectedFurniture: (deltaDeg?: number) => void
   removeSelectedFurniture: () => void
   duplicateSelectedFurniture: () => void
@@ -1112,6 +1114,35 @@ export const useEditorStore = create<EditorState>()(
             item.id,
           )
         }
+      }),
+
+    moveSelectedFurniture: (x, z) =>
+      set((s) => {
+        const item = (s.stand.furniture ?? []).find(
+          (it) => it.id === s.selectedFurnitureId,
+        )
+        if (!item || item.locked) return
+        const catalog = getCatalogFurniture(item.catalogId)
+        if (!catalog) return
+        const pose = snapFurniturePose(x, z, item.rotationY ?? 0)
+        const clamped = clampFurnitureToStand(
+          pose.x,
+          pose.z,
+          s.stand.widthAxis,
+          s.stand.depthAxis,
+          catalog,
+          item,
+        )
+        item.x = clamped.x
+        item.z = clamped.z
+        s.furnitureCollisionWarning = softCollisionWarning(
+          item.x,
+          item.z,
+          catalog,
+          s.stand.furniture ?? [],
+          getCatalogFurniture,
+          item.id,
+        )
       }),
 
     rotateSelectedFurniture: (deltaDeg = 90) =>

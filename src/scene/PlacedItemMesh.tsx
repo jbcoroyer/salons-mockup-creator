@@ -1,7 +1,7 @@
 import { useCursor } from '@react-three/drei'
+import { useThree, type ThreeEvent } from '@react-three/fiber'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
-import type { ThreeEvent } from '@react-three/fiber'
 import { FINISH_COLORS } from '@/catalog/elements'
 import { resolvePlacedElement } from '@/lib/placedItems'
 import {
@@ -12,6 +12,12 @@ import {
 } from '@/lib/printZones'
 import type { PlacedItem, Wall } from '@/presets'
 import { useEditorStore } from '@/store/editorStore'
+
+const _wallPlane = new THREE.Plane()
+const _wallHit = new THREE.Vector3()
+const _wallNormal = new THREE.Vector3()
+const _ndc = new THREE.Vector2()
+const _raycaster = new THREE.Raycaster()
 
 /** Snapshot stable quand `placedItems` est absent (évite getSnapshot → nouvel []). */
 const EMPTY_ITEMS: PlacedItem[] = []
@@ -43,6 +49,7 @@ export function PlacedItemMesh({ item, wall }: Props) {
   const asset = useEditorStore((s) =>
     item.assetId ? s.assets[item.assetId] : undefined,
   )
+  const { camera, gl } = useThree()
   const [hover, setHover] = useState(false)
   const dragRef = useRef<{
     startFaceX: number
@@ -202,7 +209,7 @@ export function PlacedItemMesh({ item, wall }: Props) {
     e.stopPropagation()
     selectItem(item.id)
     if (item.locked) return
-    const face = faceFromLocalHit(e, wall)
+    const face = faceFromWorldPoint(e.point, wall)
     dragRef.current = {
       startFaceX: face.x,
       startFaceY: face.y,
@@ -211,30 +218,33 @@ export function PlacedItemMesh({ item, wall }: Props) {
     }
     // OrbitControls écoute le DOM : stopPropagation R3F ne suffit pas
     setOrbitControlsEnabled(false)
+
+    const onMove = (ev: PointerEvent) => {
+      if (!dragRef.current) return
+      const next = faceFromClient(
+        ev.clientX,
+        ev.clientY,
+        gl.domElement,
+        camera,
+        wall,
+      )
+      if (!next) return
+      moveSelectedItem(
+        dragRef.current.origX + (next.x - dragRef.current.startFaceX),
+        dragRef.current.origY + (next.y - dragRef.current.startFaceY),
+        true,
+      )
+    }
+
     const finish = () => {
       endDrag()
+      window.removeEventListener('pointermove', onMove)
       window.removeEventListener('pointerup', finish)
       window.removeEventListener('pointercancel', finish)
     }
+    window.addEventListener('pointermove', onMove)
     window.addEventListener('pointerup', finish)
     window.addEventListener('pointercancel', finish)
-  }
-
-  const onPointerMove = (e: ThreeEvent<PointerEvent>) => {
-    if (!dragRef.current || item.locked) return
-    e.stopPropagation()
-    const face = faceFromLocalHit(e, wall)
-    const dx = face.x - dragRef.current.startFaceX
-    const dy = face.y - dragRef.current.startFaceY
-    moveSelectedItem(
-      dragRef.current.origX + dx,
-      dragRef.current.origY + dy,
-      true,
-    )
-  }
-
-  const onPointerUp = () => {
-    endDrag()
   }
 
   return (
@@ -243,8 +253,6 @@ export function PlacedItemMesh({ item, wall }: Props) {
         castShadow
         receiveShadow
         onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
         onPointerOver={(e) => {
           e.stopPropagation()
           setHover(true)
@@ -303,23 +311,54 @@ export function PlacedItemMesh({ item, wall }: Props) {
 }
 
 /** Hit monde → coords face mur (x le long, y depuis sol). */
-function faceFromLocalHit(
-  e: ThreeEvent<PointerEvent>,
+function faceFromWorldPoint(
+  point: THREE.Vector3,
   wall: Wall,
 ): { x: number; y: number } {
   const midX = (wall.start[0] + wall.end[0]) / 2
   const midZ = (wall.start[1] + wall.end[1]) / 2
   const rot = wallRotationY(wall)
-  const dx = e.point.x - midX
-  const dz = e.point.z - midZ
+  const dx = point.x - midX
+  const dz = point.z - midZ
   const sin = Math.sin(-rot)
   const cos = Math.cos(-rot)
   const localZ = dx * sin + dz * cos
   const len = wallLength(wall)
   return {
     x: localZ + len / 2,
-    y: e.point.y,
+    y: point.y,
   }
+}
+
+/** Raycast client → plan vertical du mur → coords face. */
+function faceFromClient(
+  clientX: number,
+  clientY: number,
+  canvas: HTMLCanvasElement,
+  camera: THREE.Camera,
+  wall: Wall,
+): { x: number; y: number } | null {
+  const rect = canvas.getBoundingClientRect()
+  if (rect.width <= 0 || rect.height <= 0) return null
+
+  const dx = wall.end[0] - wall.start[0]
+  const dz = wall.end[1] - wall.start[1]
+  _wallNormal.set(-dz, 0, dx)
+  if (_wallNormal.lengthSq() < 1e-8) return null
+  _wallNormal.normalize()
+  _wallPlane.setFromNormalAndCoplanarPoint(
+    _wallNormal,
+    new THREE.Vector3(wall.start[0], 0, wall.start[1]),
+  )
+
+  _ndc.set(
+    ((clientX - rect.left) / rect.width) * 2 - 1,
+    -((clientY - rect.top) / rect.height) * 2 + 1,
+  )
+  _raycaster.setFromCamera(_ndc, camera)
+  const hit = _raycaster.ray.intersectPlane(_wallPlane, _wallHit)
+  if (!hit) return null
+  return faceFromWorldPoint(_wallHit, wall)
 }
 
 export function WallPlacedItems({ wall }: { wall: Wall }) {
