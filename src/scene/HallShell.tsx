@@ -51,9 +51,9 @@ function prepareWarehouse(root: Object3D) {
         m.metalness = 0.04
         m.envMapIntensity = 0.08
       } else if (/Emissive/i.test(n) || /Emissive/i.test(m.name ?? '')) {
-        m.emissive.set('#a8b8cc')
-        m.emissiveIntensity = 0.45
-        m.toneMapped = true
+        m.emissive.set('#c4d2e4')
+        m.emissiveIntensity = 1.8
+        m.toneMapped = false
       } else {
         m.roughness = Math.max(m.roughness ?? 0.5, 0.55)
         m.envMapIntensity = Math.min(m.envMapIntensity ?? 0.5, 0.25)
@@ -124,7 +124,7 @@ function AimedSpot({
 }
 
 /**
- * Lumières accrochées aux LED linéaires plafond — niveaux bas (anti-surexpo).
+ * Lumières LED plafond — équilibre : lisible sans brûler le sol.
  */
 function WarehouseCeilingLights({ scale: s }: { scale: number }) {
   useLayoutEffect(() => {
@@ -134,11 +134,11 @@ function WarehouseCeilingLights({ scale: s }: { scale: number }) {
   const fixtures = useMemo(() => {
     const stripLen = (LED_X1 - LED_X0) * s
     const stripW = Math.max(22, 0.45 * s)
-    // Une bande sur deux pour limiter le fill sol
-    return WAREHOUSE_LED_STRIPS_Z.filter((_, i) => i % 2 === 0).map((z, i) => {
+    return WAREHOUSE_LED_STRIPS_Z.map((z, i) => {
       const mid = nativeToWorld(8, LED_Y - 0.06, z, s)
       const floor: [number, number, number] = [mid[0], 0, mid[2]]
-      const xs = [LED_X0 + 1.4, 8, LED_X1 - 1.4]
+      // 2 points / bande (moins de fill sol qu’avant surexpo)
+      const xs = [LED_X0 + 2.2, LED_X1 - 2.2]
       const points = xs.map((x) => nativeToWorld(x, LED_Y - 0.1, z, s))
       return { i, mid, floor, points, stripLen, stripW }
     })
@@ -152,21 +152,21 @@ function WarehouseCeilingLights({ scale: s }: { scale: number }) {
             position={mid}
             width={stripLen}
             height={stripW}
-            intensity={4}
-            color="#c0ccd8"
+            intensity={14}
+            color="#d0dce8"
             rotation={[-Math.PI / 2, 0, 0]}
           />
           {points.map((p, j) => (
             <pointLight
               key={j}
               position={p}
-              intensity={18}
-              distance={900}
-              decay={1.8}
-              color="#a8b6c8"
+              intensity={55}
+              distance={1100}
+              decay={1.65}
+              color="#b8c6d8"
             />
           ))}
-          <AimedSpot position={mid} target={floor} intensity={12} distance={900} />
+          <AimedSpot position={mid} target={floor} intensity={28} distance={1000} />
         </group>
       ))}
     </group>
@@ -174,7 +174,7 @@ function WarehouseCeilingLights({ scale: s }: { scale: number }) {
 }
 
 /**
- * Décor hall : warehouse GLB + lumières plafond très douces.
+ * Décor hall : warehouse GLB + fill / LED plafond équilibrés.
  */
 export function HallShell() {
   const { scene } = useGLTF(WAREHOUSE_URL)
@@ -202,17 +202,24 @@ export function HallShell() {
 
       <pointLight
         position={[0, 720, -520]}
-        intensity={45}
-        distance={2000}
-        decay={1.7}
-        color="#8a98a8"
+        intensity={160}
+        distance={2400}
+        decay={1.55}
+        color="#9eacc0"
       />
       <pointLight
         position={[480, 640, 360]}
-        intensity={30}
-        distance={1600}
-        decay={1.75}
-        color="#7e8c9c"
+        intensity={110}
+        distance={1900}
+        decay={1.6}
+        color="#8fa0b4"
+      />
+      <pointLight
+        position={[-400, 600, 240]}
+        intensity={90}
+        distance={1700}
+        decay={1.6}
+        color="#8898ac"
       />
     </>
   )
