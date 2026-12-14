@@ -7,7 +7,7 @@ import { useEditorStore } from '@/store/editorStore'
 const LED = {
   color: '#f2f6ff',
   emissive: '#e8f0ff',
-  intensity: 1.8,
+  intensity: 1.15,
 } as const
 
 /** Bande LED fine accrochée au mur / corniche. */
@@ -163,9 +163,9 @@ function WallLighting({
       {/* Fill invisible */}
       <pointLight
         position={[aisle * (wall.thickness / 2 + 50), wall.height * 0.48, 0]}
-        intensity={420}
+        intensity={180}
         distance={Math.max(200, len * 0.65)}
-        decay={1.5}
+        decay={1.6}
         color="#fff5ea"
       />
 
@@ -184,10 +184,10 @@ function WallLighting({
             <AimedSpot
               position={spotPos}
               target={tgt}
-              intensity={2000}
-              angle={0.5}
-              penumbra={0.7}
-              distance={520}
+              intensity={720}
+              angle={0.48}
+              penumbra={0.75}
+              distance={480}
               color="#fff6ea"
             />
           </group>
@@ -198,10 +198,10 @@ function WallLighting({
       <AimedSpot
         position={[aisle * (wall.thickness / 2 + 70), wall.height * 0.36, 0]}
         target={[aisle * (wall.thickness / 2 + 1), wall.height * 0.22, 0]}
-        intensity={1400}
-        angle={0.72}
-        penumbra={0.75}
-        distance={480}
+        intensity={420}
+        angle={0.68}
+        penumbra={0.8}
+        distance={420}
         color="#fff6ea"
       />
     </group>

@@ -51,8 +51,8 @@ function prepareWarehouse(root: Object3D) {
         m.metalness = 0.04
         m.envMapIntensity = 0.08
       } else if (/Emissive/i.test(n) || /Emissive/i.test(m.name ?? '')) {
-        m.emissive.set('#dce8f6')
-        m.emissiveIntensity = 8
+        m.emissive.set('#c8d6e8')
+        m.emissiveIntensity = 1.6
         m.toneMapped = false
       } else {
         m.roughness = Math.max(m.roughness ?? 0.5, 0.55)
@@ -152,21 +152,21 @@ function WarehouseCeilingLights({ scale: s }: { scale: number }) {
             position={mid}
             width={stripLen}
             height={stripW}
-            intensity={95}
-            color="#e2ecf6"
+            intensity={18}
+            color="#d0dcec"
             rotation={[-Math.PI / 2, 0, 0]}
           />
           {points.map((p, j) => (
             <pointLight
               key={j}
               position={p}
-              intensity={320}
-              distance={1600}
-              decay={1.25}
-              color="#d0dcec"
+              intensity={70}
+              distance={1100}
+              decay={1.55}
+              color="#b8c6d8"
             />
           ))}
-          <AimedSpot position={mid} target={floor} intensity={180} distance={1800} />
+          <AimedSpot position={mid} target={floor} intensity={40} distance={1200} />
         </group>
       ))}
     </group>
@@ -200,27 +200,27 @@ export function HallShell() {
 
       <WarehouseCeilingLights scale={s} />
 
-      {/* Fill hall ambiant (cm) */}
+      {/* Fill hall ambiant (cm) — bas pour éviter sol/fascia lavés */}
       <pointLight
         position={[0, 720, -520]}
-        intensity={520}
-        distance={3200}
-        decay={1.2}
-        color="#a8b6c8"
+        intensity={140}
+        distance={2200}
+        decay={1.5}
+        color="#9eacc0"
       />
       <pointLight
         position={[480, 640, 360]}
-        intensity={380}
-        distance={2600}
-        decay={1.25}
-        color="#98a8bc"
+        intensity={100}
+        distance={1800}
+        decay={1.55}
+        color="#8fa0b4"
       />
       <pointLight
         position={[-420, 620, 280]}
-        intensity={320}
-        distance={2400}
-        decay={1.25}
-        color="#90a0b4"
+        intensity={85}
+        distance={1600}
+        decay={1.55}
+        color="#8a9aac"
       />
     </>
   )
