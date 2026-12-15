@@ -81,14 +81,12 @@ type ToolbarProps = {
  * Nouveau / Ouvrir uniquement dans le menu Fichier (pas en barre permanente).
  */
 export function Toolbar({ onBackToHub }: ToolbarProps) {
-  const showAxes = useEditorStore((s) => s.showAxes)
   const cameraMode = useEditorStore((s) => s.cameraMode)
   const selectedPresetId = useEditorStore((s) => s.selectedPresetId)
   const areaM2 = useEditorStore((s) => s.areaM2)
   const openCorner = useEditorStore((s) => s.openCorner)
   const projectName = useEditorStore((s) => s.projectName)
   const persistenceStatus = useEditorStore((s) => s.persistenceStatus)
-  const toggleAxes = useEditorStore((s) => s.toggleAxes)
   const setCameraMode = useEditorStore((s) => s.setCameraMode)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const activeCam = normalizeCameraMode(cameraMode)
@@ -313,15 +311,6 @@ export function Toolbar({ onBackToHub }: ToolbarProps) {
 
         <ToolbarDivider />
 
-        <ToolbarIconButton
-          label="Afficher les axes"
-          active={showAxes}
-          onClick={toggleAxes}
-        >
-          <span className="text-[10px] font-bold leading-none tracking-tight">
-            XYZ
-          </span>
-        </ToolbarIconButton>
         <ToolbarIconButton
           label={
             isFullscreen

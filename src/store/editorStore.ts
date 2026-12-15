@@ -90,6 +90,10 @@ type EditorState = {
   assets: Record<string, VisualAsset>
   /** @deprecated Grille sol retirée — toujours false (compat fichiers). */
   showGrid: boolean
+  /**
+   * @deprecated Helper axes XYZ retiré — toujours false (compat fichiers).
+   * Ne confondre pas avec les gizmos TransformControls (flèches de déplacement).
+   */
   showAxes: boolean
   showUpperStructure: boolean
   showBleedOverlay: boolean
@@ -119,7 +123,6 @@ type EditorState = {
   clearSelection: () => void
   setCompanyName: (name: string) => void
   setProjectName: (name: string) => void
-  toggleAxes: () => void
   toggleUpperStructure: () => void
   toggleBleedOverlay: () => void
   toggleCameraMode: () => void
@@ -523,7 +526,7 @@ export const useEditorStore = create<EditorState>()(
         }
         s.assets = assets
         s.showGrid = false
-        s.showAxes = snapshot.showAxes
+        s.showAxes = false
         s.showUpperStructure = snapshot.showUpperStructure
         s.showBleedOverlay = snapshot.showBleedOverlay
         s.cameraMode = normalizeCameraMode(snapshot.cameraMode)
@@ -566,11 +569,6 @@ export const useEditorStore = create<EditorState>()(
       })
       clearHistory()
     },
-
-    toggleAxes: () =>
-      set((s) => {
-        s.showAxes = !s.showAxes
-      }),
 
     toggleUpperStructure: () =>
       set((s) => {

@@ -47,7 +47,7 @@ export function buildSnapshotFromStore(): ProjectSnapshot {
     stand: structuredClone(s.stand),
     assetIds: Object.keys(s.assets),
     showGrid: false,
-    showAxes: s.showAxes,
+    showAxes: false,
     showUpperStructure: s.showUpperStructure,
     showBleedOverlay: s.showBleedOverlay,
     cameraMode: s.cameraMode,
@@ -256,7 +256,6 @@ export function startPersistence(): () => void {
       state.openCorner === prev.openCorner &&
       state.selectedPresetId === prev.selectedPresetId &&
       state.projectName === prev.projectName &&
-      state.showAxes === prev.showAxes &&
       state.showUpperStructure === prev.showUpperStructure &&
       state.showBleedOverlay === prev.showBleedOverlay &&
       state.cameraMode === prev.cameraMode
