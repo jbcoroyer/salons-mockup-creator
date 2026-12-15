@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs'
+import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
   catalogFurniture,
@@ -35,9 +37,16 @@ describe('catalogue mobilier BF', () => {
     }
   })
 
-  it('items guide BF sans GLB random (mesh procédural)', () => {
+  it('chaque item BF a un GLB catalogue (pas un cube proxy)', () => {
     for (const it of catalogFurniture) {
-      expect(it.model).toBeUndefined()
+      expect(it.model).toMatch(/\.glb$/)
+      expect(it.model).toBe(`${it.id}.glb`)
+      const file = path.resolve(
+        process.cwd(),
+        'public/models/furniture',
+        it.model!,
+      )
+      expect(existsSync(file), `manque ${it.model}`).toBe(true)
     }
     const fauteuil = getCatalogFurniture('armchair-white')
     expect(fauteuil?.width).toBe(79)

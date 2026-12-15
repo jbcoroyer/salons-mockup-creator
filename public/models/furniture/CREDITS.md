@@ -1,14 +1,24 @@
-# Mobilier — rendu catalogue Business France
+# Mobilier — catalogue GLB Business France
 
-Le catalogue stand (guide VIV Asia 2027) est rendu via **meshes procéduraux**
-dans `src/scene/BfFurnitureMeshes.tsx` (blanc stratifié, chrome, verre).
+Modèles sous `public/models/furniture/*.glb` : **export procédural**
+aligné sur le guide VIV Asia 2027 (blanc stratifié, chrome, verre).
 
-Raisons :
-- les GLB libres précédents (Poly Haven / 3DAssets) ne collaient pas aux formes
-  du guide (canapé baroque, chaise monobloc jardin, tables bois, etc.) ;
-- les cotes métier restent celles du PDF — pas d’invention de dimensions.
+| Origine | Licence |
+| --- | --- |
+| `scripts/export-bf-furniture-glb.mjs` | Original projet (pas d’assets tiers) |
 
-Les fichiers `.glb` éventuels dans ce dossier sont **hors catalogue BF**
-(réserve / historique) et ne sont plus référencés par `furniture.json`.
+## Pourquoi des GLB procéduraux ?
 
-Échelle scène : **1 unité = 1 cm**.
+- Les GLB libres (Poly Haven / 3DAssets) ne collaient pas aux formes du guide
+  (canapé baroque, chaise monobloc jardin, tables bois…).
+- Cotes métier = PDF / forfait / standard-salon documentés dans `furniture.json`
+  — pas d’invention de dimensions.
+- 1 unité glTF = **1 cm** (échelle scène).
+
+## Régénération
+
+```bash
+node scripts/export-bf-furniture-glb.mjs
+```
+
+Fallback runtime si un GLB manque : meshes `src/scene/BfFurnitureMeshes.tsx`.

@@ -932,8 +932,30 @@ export function BfFurnitureMesh({
   )
 }
 
-/** Items catalogue qui doivent utiliser le mesh BF (pas un GLB libre). */
-export function usesBfProceduralMesh(cat: CatalogFurniture): boolean {
+const BF_IDS = new Set([
+  'counter-vitrine-led',
+  'counter-full-glass-led',
+  'table-round-80',
+  'table-square-80',
+  'table-rect-120',
+  'table-high-60',
+  'table-low-55',
+  'chair-white',
+  'stool-high',
+  'armchair-white',
+  'storage-100',
+  'brochure-rack-150',
+  'waste-bin',
+  'column-glass-storage',
+  'column-glass-full',
+  'podium-50',
+  'podium-75',
+  'podium-100',
+  'reception-desk',
+])
+
+/** Item du catalogue Business France (cotes guide / forfait). */
+export function isBfCatalogItem(cat: CatalogFurniture): boolean {
   if (
     cat.cotesSource === 'guide-bf' ||
     cat.cotesSource === 'guide-bf-partial'
@@ -941,26 +963,14 @@ export function usesBfProceduralMesh(cat: CatalogFurniture): boolean {
     return true
   }
   if (cat.kit) return true
-  const bfIds = new Set([
-    'counter-vitrine-led',
-    'counter-full-glass-led',
-    'table-round-80',
-    'table-square-80',
-    'table-rect-120',
-    'table-high-60',
-    'table-low-55',
-    'chair-white',
-    'stool-high',
-    'armchair-white',
-    'storage-100',
-    'brochure-rack-150',
-    'waste-bin',
-    'column-glass-storage',
-    'column-glass-full',
-    'podium-50',
-    'podium-75',
-    'podium-100',
-    'reception-desk',
-  ])
-  return bfIds.has(cat.id)
+  return BF_IDS.has(cat.id)
+}
+
+/**
+ * Mesh procédural runtime — uniquement si pas de GLB catalogue.
+ * Les items BF avec `model` chargent le GLB (fallback Suspense = mesh BF).
+ */
+export function usesBfProceduralMesh(cat: CatalogFurniture): boolean {
+  if (cat.model) return false
+  return isBfCatalogItem(cat)
 }
