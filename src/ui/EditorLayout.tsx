@@ -252,7 +252,7 @@ export function EditorLayout({ onBackToHub }: Props) {
             </div>
           ) : null}
           <div className="pointer-events-none absolute bottom-3 left-3 rounded-[var(--radius-pill)] bg-[var(--bg-panel-elevated)]/95 px-3.5 py-2 text-[11px] font-medium text-[var(--text-muted)] shadow-[var(--shadow-card)] backdrop-blur-sm">
-            Orbit · Clic mur/zone · Glisse un visuel · 1 u = 1 cm
+            Orbit · Clic objet → flèches · Glisse un visuel · 1 u = 1 cm
           </div>
         </main>
         <InspectorPanel />

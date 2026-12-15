@@ -59,7 +59,8 @@ export function FurniturePanel() {
       ) : null}
 
       <p className="px-0.5 text-[11px] leading-relaxed text-[var(--text-muted)]">
-        Glisse sur le sol · snap 5 cm · rotation 90° (inspecteur). Mobilier BF
+        Glisse sur le sol · clic → flèches axes · snap 5 cm · rotation 90°.
+        Mobilier BF
         (cotes VIV) + plantes / props contexte (CC0).
       </p>
 

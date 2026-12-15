@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import * as THREE from 'three'
 import type { ThreeEvent } from '@react-three/fiber'
 import { getShowPreset, type PrintZone, type Wall } from '@/presets'
+import { isGizmoPointerTarget } from '@/lib/gizmoInteraction'
 import {
   aisleLocalSign,
   bakeZoneCanvas,
@@ -118,6 +119,17 @@ export function PrintZoneMesh({ wall, zone }: Props) {
 
   const onPointerDown = (e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation()
+    if (isGizmoPointerTarget()) return
+    // Même logique que WallMesh : cadre sélectionné sur ce mur → ignore
+    const state = useEditorStore.getState()
+    if (state.selectedItemId) {
+      const item = (state.stand.placedItems ?? []).find(
+        (it) => it.id === state.selectedItemId,
+      )
+      if (item && !item.locked && item.attachedToWallId === wall.id) {
+        return
+      }
+    }
     selectZone({ wallId: wall.id, zoneId: zone.id })
   }
 

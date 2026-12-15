@@ -1,8 +1,17 @@
 import { useCursor } from '@react-three/drei'
-import { useThree, type ThreeEvent } from '@react-three/fiber'
+import { type ThreeEvent } from '@react-three/fiber'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { FINISH_COLORS } from '@/catalog/elements'
+import {
+  wallItemFaceX,
+  wallItemLocalFromStore,
+  wallItemStoreFromLocal,
+} from '@/lib/gizmoPlacement'
+import {
+  GIZMO_SCREEN_SIZE,
+  isGizmoPointerTarget,
+} from '@/lib/gizmoInteraction'
 import { resolvePlacedElement } from '@/lib/placedItems'
 import {
   aisleLocalSign,
@@ -12,12 +21,7 @@ import {
 } from '@/lib/printZones'
 import type { PlacedItem, Wall } from '@/presets'
 import { useEditorStore } from '@/store/editorStore'
-
-const _wallPlane = new THREE.Plane()
-const _wallHit = new THREE.Vector3()
-const _wallNormal = new THREE.Vector3()
-const _ndc = new THREE.Vector2()
-const _raycaster = new THREE.Raycaster()
+import { SelectionGizmo } from './SelectionGizmo'
 
 /** Snapshot stable quand `placedItems` est absent (évite getSnapshot → nouvel []). */
 const EMPTY_ITEMS: PlacedItem[] = []
@@ -43,46 +47,12 @@ export function PlacedItemMesh({ item, wall }: Props) {
   const selectedItemId = useEditorStore((s) => s.selectedItemId)
   const selectItem = useEditorStore((s) => s.selectItem)
   const moveSelectedItem = useEditorStore((s) => s.moveSelectedItem)
-  const setOrbitControlsEnabled = useEditorStore(
-    (s) => s.setOrbitControlsEnabled,
-  )
   const asset = useEditorStore((s) =>
     item.assetId ? s.assets[item.assetId] : undefined,
   )
-  const { camera, gl, controls } = useThree()
+  const groupRef = useRef<THREE.Group>(null)
   const [hover, setHover] = useState(false)
-  const dragRef = useRef<{
-    startFaceX: number
-    startFaceY: number
-    origX: number
-    origY: number
-  } | null>(null)
-
-  const setOrbit = (enabled: boolean) => {
-    if (controls && 'enabled' in controls) {
-      ;(controls as { enabled: boolean }).enabled = enabled
-    }
-    setOrbitControlsEnabled(enabled)
-  }
-
-  const endDrag = () => {
-    if (!dragRef.current) return
-    dragRef.current = null
-    setOrbit(true)
-  }
-
-  useEffect(
-    () => () => {
-      // Restaure la caméra si le mesh disparaît en plein drag
-      if (!dragRef.current) return
-      dragRef.current = null
-      if (controls && 'enabled' in controls) {
-        ;(controls as { enabled: boolean }).enabled = true
-      }
-      setOrbitControlsEnabled(true)
-    },
-    [controls, setOrbitControlsEnabled],
-  )
+  const [gizmoDragging, setGizmoDragging] = useState(false)
 
   const selected = selectedItemId === item.id
   useCursor(hover && !item.locked)
@@ -204,117 +174,120 @@ export function PlacedItemMesh({ item, wall }: Props) {
 
   const len = wallLength(wall)
   const aisle = aisleLocalSign(wall.side)
-  const faceX = aisle * (wall.thickness / 2 + catalog.depth / 2 + 0.4)
-  const localZ = -len / 2 + item.x + catalog.width / 2
-  const localY = -wall.height / 2 + item.y + catalog.height / 2
+  const faceX = wallItemFaceX(aisle, wall.thickness, catalog.depth)
+  const local = wallItemLocalFromStore(
+    item.x,
+    item.y,
+    wall.height,
+    len,
+    catalog.width,
+    catalog.height,
+    faceX,
+  )
   const frameColor = FINISH_COLORS[catalog.finish]
   const isScreen = catalog.kind === 'screen'
   const isLightbox = catalog.kind === 'lightbox' || Boolean(catalog.emissive)
   const inset = catalog.kind === 'pvc' || catalog.finish === 'none' ? 0 : 1.8
   const visualW = Math.max(1, catalog.width - inset * 2)
   const visualH = Math.max(1, catalog.height - inset * 2)
-
   const onPointerDown = (e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation()
+    if (isGizmoPointerTarget()) return
     selectItem(item.id)
-    if (item.locked) return
-    const face = faceFromWorldPoint(e.point, wall)
-    dragRef.current = {
-      startFaceX: face.x,
-      startFaceY: face.y,
-      origX: item.x,
-      origY: item.y,
-    }
-    // OrbitControls écoute le DOM : stopPropagation R3F ne suffit pas
-    setOrbit(false)
+  }
 
-    const onMove = (ev: PointerEvent) => {
-      if (!dragRef.current) return
-      const next = faceFromClient(
-        ev.clientX,
-        ev.clientY,
-        gl.domElement,
-        camera,
-        wall,
-      )
-      if (!next) return
-      moveSelectedItem(
-        dragRef.current.origX + (next.x - dragRef.current.startFaceX),
-        dragRef.current.origY + (next.y - dragRef.current.startFaceY),
-        true,
-      )
-    }
-
-    const finish = () => {
-      endDrag()
-      window.removeEventListener('pointermove', onMove)
-      window.removeEventListener('pointerup', finish)
-      window.removeEventListener('pointercancel', finish)
-    }
-    window.addEventListener('pointermove', onMove)
-    window.addEventListener('pointerup', finish)
-    window.addEventListener('pointercancel', finish)
+  const onGizmoDragEnd = (obj: THREE.Object3D) => {
+    setGizmoDragging(false)
+    // Profondeur d’accroche fixe — seuls Y (hauteur) et Z (long mur)
+    obj.position.x = faceX
+    const next = wallItemStoreFromLocal(
+      obj.position.y,
+      obj.position.z,
+      wall.height,
+      len,
+      catalog.width,
+      catalog.height,
+    )
+    moveSelectedItem(next.x, next.y, true)
   }
 
   return (
-    <group
-      position={[faceX, localY, localZ]}
-      onPointerDown={onPointerDown}
-      onPointerOver={(e) => {
-        e.stopPropagation()
-        setHover(true)
-      }}
-      onPointerOut={() => setHover(false)}
-    >
-      <mesh castShadow receiveShadow>
-        <boxGeometry args={[catalog.depth, catalog.height, catalog.width]} />
-        <meshStandardMaterial
-          color={isScreen ? '#111111' : frameColor}
-          roughness={isScreen ? 0.35 : 0.55}
-          metalness={catalog.finish === 'alu' ? 0.55 : 0.05}
-          emissive={
-            isLightbox ? '#e8eef5' : selected ? '#6a6560' : '#000000'
-          }
-          emissiveIntensity={
-            isLightbox ? 0.45 : selected ? 0.1 : hover ? 0.04 : 0
-          }
-          transparent={catalog.kind === 'pvc'}
-          opacity={catalog.kind === 'pvc' ? 0.92 : 1}
-        />
-      </mesh>
-
-      {acceptsVisual ? (
-        <mesh
-          position={[aisle * (catalog.depth / 2 + 0.2), 0, 0]}
-          // Même convention que PrintZoneMesh : normale vers l’allée, pas de flip UV
-          rotation={[0, aisle > 0 ? Math.PI / 2 : -Math.PI / 2, 0]}
-        >
-          <planeGeometry args={[visualW, visualH]} />
-          {map ? (
-            <meshBasicMaterial
-              map={map}
-              toneMapped={false}
-              side={THREE.FrontSide}
-            />
-          ) : (
-            <meshStandardMaterial
-              color={isScreen ? '#0a0a0a' : '#ece8e1'}
-              roughness={isScreen ? 0.25 : 0.7}
-              metalness={0}
-              emissive={isLightbox ? '#e8eef5' : '#000000'}
-              emissiveIntensity={isLightbox ? 0.12 : 0}
-              side={THREE.FrontSide}
-            />
-          )}
+    <>
+      <group
+        ref={groupRef}
+        {...(gizmoDragging
+          ? {}
+          : { position: [local.x, local.y, local.z] as [number, number, number] })}
+        onPointerDown={onPointerDown}
+        onPointerOver={(e) => {
+          e.stopPropagation()
+          setHover(true)
+        }}
+        onPointerOut={() => setHover(false)}
+      >
+        <mesh castShadow receiveShadow>
+          <boxGeometry args={[catalog.depth, catalog.height, catalog.width]} />
+          <meshStandardMaterial
+            color={isScreen ? '#111111' : frameColor}
+            roughness={isScreen ? 0.35 : 0.55}
+            metalness={catalog.finish === 'alu' ? 0.55 : 0.05}
+            emissive={
+              isLightbox ? '#e8eef5' : selected ? '#6a6560' : '#000000'
+            }
+            emissiveIntensity={
+              isLightbox ? 0.45 : selected ? 0.1 : hover ? 0.04 : 0
+            }
+            transparent={catalog.kind === 'pvc'}
+            opacity={catalog.kind === 'pvc' ? 0.92 : 1}
+          />
         </mesh>
-      ) : null}
 
-      {selected ? (
-        <lineSegments geometry={edgeGeo}>
-          <lineBasicMaterial color="#c45c26" />
-        </lineSegments>
+        {acceptsVisual ? (
+          <mesh
+            position={[aisle * (catalog.depth / 2 + 0.2), 0, 0]}
+            // Même convention que PrintZoneMesh : normale vers l’allée, pas de flip UV
+            rotation={[0, aisle > 0 ? Math.PI / 2 : -Math.PI / 2, 0]}
+          >
+            <planeGeometry args={[visualW, visualH]} />
+            {map ? (
+              <meshBasicMaterial
+                map={map}
+                toneMapped={false}
+                side={THREE.FrontSide}
+              />
+            ) : (
+              <meshStandardMaterial
+                color={isScreen ? '#0a0a0a' : '#ece8e1'}
+                roughness={isScreen ? 0.25 : 0.7}
+                metalness={0}
+                emissive={isLightbox ? '#e8eef5' : '#000000'}
+                emissiveIntensity={isLightbox ? 0.12 : 0}
+                side={THREE.FrontSide}
+              />
+            )}
+          </mesh>
+        ) : null}
+
+        {selected ? (
+          <lineSegments geometry={edgeGeo}>
+            <lineBasicMaterial color="#c45c26" />
+          </lineSegments>
+        ) : null}
+      </group>
+
+      {selected && !item.locked ? (
+        <SelectionGizmo
+          object={groupRef}
+          active
+          space="local"
+          axes={{ showX: false, showY: true, showZ: true }}
+          size={GIZMO_SCREEN_SIZE}
+          translationSnap={5}
+          onDragStart={() => setGizmoDragging(true)}
+          onDragEnd={onGizmoDragEnd}
+        />
       ) : null}
-    </group>
+    </>
   )
 }
 
@@ -340,37 +313,6 @@ export function faceFromWorldPoint(
     x: localZ + len / 2,
     y: point.y,
   }
-}
-
-/** Raycast client → plan vertical du mur → coords face. */
-function faceFromClient(
-  clientX: number,
-  clientY: number,
-  canvas: HTMLCanvasElement,
-  camera: THREE.Camera,
-  wall: Wall,
-): { x: number; y: number } | null {
-  const rect = canvas.getBoundingClientRect()
-  if (rect.width <= 0 || rect.height <= 0) return null
-
-  const dx = wall.end[0] - wall.start[0]
-  const dz = wall.end[1] - wall.start[1]
-  _wallNormal.set(-dz, 0, dx)
-  if (_wallNormal.lengthSq() < 1e-8) return null
-  _wallNormal.normalize()
-  _wallPlane.setFromNormalAndCoplanarPoint(
-    _wallNormal,
-    new THREE.Vector3(wall.start[0], 0, wall.start[1]),
-  )
-
-  _ndc.set(
-    ((clientX - rect.left) / rect.width) * 2 - 1,
-    -((clientY - rect.top) / rect.height) * 2 + 1,
-  )
-  _raycaster.setFromCamera(_ndc, camera)
-  const hit = _raycaster.ray.intersectPlane(_wallPlane, _wallHit)
-  if (!hit) return null
-  return faceFromWorldPoint(_wallHit, wall)
 }
 
 export function WallPlacedItems({ wall }: { wall: Wall }) {
