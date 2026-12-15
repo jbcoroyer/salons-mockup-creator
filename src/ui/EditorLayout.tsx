@@ -28,7 +28,12 @@ function isTypingTarget(target: EventTarget | null): boolean {
   )
 }
 
-export function EditorLayout() {
+type Props = {
+  /** Retour hub projets (Accueil). */
+  onBackToHub?: () => void
+}
+
+export function EditorLayout({ onBackToHub }: Props) {
   const dropAssetOnWall = useEditorStore((s) => s.dropAssetOnWall)
   const [dragDepth, setDragDepth] = useState(0)
   const [dropHint, setDropHint] = useState<string | null>(null)
@@ -177,7 +182,7 @@ export function EditorLayout() {
 
   return (
     <div className="flex h-full flex-col overflow-hidden bg-[var(--bg-app)]">
-      <Toolbar />
+      <Toolbar onBackToHub={onBackToHub} />
       <div className="flex min-h-0 flex-1">
         <LibraryPanel />
         <main
@@ -201,11 +206,11 @@ export function EditorLayout() {
           <StandScene />
           {dragDepth > 0 ? (
             <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-[var(--accent)]/10 backdrop-blur-[1px]">
-              <div className="rounded-2xl bg-[var(--bg-panel)] px-6 py-4 text-center shadow-[var(--shadow-card)]">
-                <p className="text-sm font-semibold text-[var(--accent-text)]">
+              <div className="rounded-[var(--radius-lg)] bg-[var(--bg-panel-elevated)] px-6 py-4 text-center shadow-[var(--shadow-card)]">
+                <p className="text-[15px] font-semibold text-[var(--accent-text)]">
                   Dépose sur un mur
                 </p>
-                <p className="mt-1 text-xs text-[var(--text-muted)]">
+                <p className="mt-1 text-[12px] text-[var(--text-muted)]">
                   PNG · JPG · PDF (1ʳᵉ page)
                 </p>
               </div>
@@ -216,7 +221,7 @@ export function EditorLayout() {
               {dropHint}
             </div>
           ) : null}
-          <div className="pointer-events-none absolute bottom-3 left-3 rounded-lg bg-[var(--bg-panel)]/95 px-3 py-1.5 text-[11px] text-[var(--text-muted)] shadow-[var(--shadow-soft)]">
+          <div className="pointer-events-none absolute bottom-3 left-3 rounded-[var(--radius-pill)] bg-[var(--bg-panel-elevated)]/95 px-3.5 py-2 text-[11px] font-medium text-[var(--text-muted)] shadow-[var(--shadow-card)] backdrop-blur-sm">
             Orbit · Clic mur/zone · Glisse un visuel · 1 u = 1 cm
           </div>
         </main>

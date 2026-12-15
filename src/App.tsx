@@ -1,7 +1,10 @@
 import { Component, useEffect, useState, type ErrorInfo, type ReactNode } from 'react'
 import { EditorLayout } from '@/ui/EditorLayout'
+import { HomeHub } from '@/ui/HomeHub'
 import { hydrateEditor, startPersistence } from '@/lib/persistence'
 import { useEditorStore } from '@/store/editorStore'
+
+type AppView = 'hub' | 'editor'
 
 /** Seed scène démo look BF — `?demoFurniture=1` (captures / QA). */
 function seedDemoFurnitureIfRequested() {
@@ -74,6 +77,13 @@ class AppErrorBoundary extends Component<
 
 export default function App() {
   const [ready, setReady] = useState(false)
+  const [view, setView] = useState<AppView>(() => {
+    if (typeof window === 'undefined') return 'hub'
+    const q = new URLSearchParams(window.location.search)
+    // QA / captures : entrée directe éditeur
+    if (q.has('editor') || q.has('demoFurniture')) return 'editor'
+    return 'hub'
+  })
 
   useEffect(() => {
     let stop: (() => void) | undefined
@@ -81,7 +91,7 @@ export default function App() {
     void (async () => {
       await hydrateEditor()
       if (cancelled) return
-      seedDemoFurnitureIfRequested()
+      if (view === 'editor') seedDemoFurnitureIfRequested()
       stop = startPersistence()
       setReady(true)
     })()
@@ -89,19 +99,30 @@ export default function App() {
       cancelled = true
       stop?.()
     }
+    // hydrate once
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   if (!ready) {
     return (
       <div className="flex h-full items-center justify-center bg-[var(--bg-app)] text-sm text-[var(--text-muted)]">
-        Chargement du projet…
+        Chargement…
       </div>
     )
   }
 
   return (
     <AppErrorBoundary>
-      <EditorLayout />
+      {view === 'hub' ? (
+        <HomeHub
+          onOpenEditor={() => {
+            seedDemoFurnitureIfRequested()
+            setView('editor')
+          }}
+        />
+      ) : (
+        <EditorLayout onBackToHub={() => setView('hub')} />
+      )}
     </AppErrorBoundary>
   )
 }

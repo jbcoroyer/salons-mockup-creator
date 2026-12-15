@@ -1,4 +1,10 @@
-import { Box, Frame, Layers, Sofa as SofaIcon, Square, Trash2 } from 'lucide-react'
+import {
+  Columns3,
+  Frame,
+  MousePointer2,
+  Sofa as SofaIcon,
+  Trash2,
+} from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import type { OpenSide, Wall } from '@/presets'
 import {
@@ -18,7 +24,7 @@ import { ZoneInspector } from './ZoneInspector'
 
 const ADDABLE: OpenSide[] = ['back', 'left', 'right', 'front']
 
-type PanelId = 'sol' | 'murs' | 'selection'
+type PanelId = 'murs' | 'selection'
 
 /** Zones ou visuels présents → confirmation avant suppression. */
 function requestRemoveWall(wall: Wall, removeWall: (id: string) => void) {
@@ -39,13 +45,14 @@ function requestRemoveWall(wall: Wall, removeWall: (id: string) => void) {
   if (ok) removeWall(wall.id)
 }
 
+/**
+ * Droite = inspecteur contexte uniquement.
+ * Sol / projet : panneau Structure (gauche) — pas de doublon ici.
+ */
 export function InspectorPanel() {
   const stand = useEditorStore((s) => s.stand)
-  const areaM2 = useEditorStore((s) => s.areaM2)
   const openCorner = useEditorStore((s) => s.openCorner)
   const selectedWallId = useEditorStore((s) => s.selectedWallId)
-  const setFloorWidth = useEditorStore((s) => s.setFloorWidth)
-  const setFloorDepth = useEditorStore((s) => s.setFloorDepth)
   const setSelectedWallLength = useEditorStore((s) => s.setSelectedWallLength)
   const setSelectedWallHeight = useEditorStore((s) => s.setSelectedWallHeight)
   const setSelectedWallThickness = useEditorStore(
@@ -90,7 +97,7 @@ export function InspectorPanel() {
   )
 
   const [openPanel, setOpenPanel] = useState<PanelId>(
-    hasSelection ? 'selection' : 'sol',
+    hasSelection ? 'selection' : 'murs',
   )
 
   useEffect(() => {
@@ -116,18 +123,26 @@ export function InspectorPanel() {
   const SelectionIcon = selectedFurnitureId
     ? SofaIcon
     : selectedItemId
-      ? Box
+      ? Frame
       : selectedZone
         ? Frame
-        : Layers
+        : MousePointer2
 
   const railItems: RailItem[] = useMemo(
     () => [
-      { id: 'sol', label: 'Sol', icon: Square },
-      { id: 'murs', label: 'Murs', icon: Layers },
+      {
+        id: 'murs',
+        label: 'Murs',
+        tooltip: 'Liste des murs — ajouter ou sélectionner',
+        icon: Columns3,
+      },
       {
         id: 'selection',
-        label: selectionTitle,
+        // Libellé fixe : « Sél. » se confondait avec « Sol »
+        label: 'Fiche',
+        tooltip: hasSelection
+          ? `Fiche — ${selectionTitle.toLowerCase()} sélectionné`
+          : 'Fiche — propriétés de la sélection',
         icon: SelectionIcon,
         badge: hasSelection,
       },
@@ -136,58 +151,29 @@ export function InspectorPanel() {
   )
 
   const paneMeta =
-    openPanel === 'sol'
+    openPanel === 'murs'
       ? {
-          title: 'Sol',
-          hint: `${areaM2} m² · ${Math.round(stand.widthAxis)}×${Math.round(stand.depthAxis)} cm`,
+          title: 'Murs',
+          hint: `${stand.walls.length} mur${stand.walls.length > 1 ? 's' : ''} · clic pour éditer`,
         }
-      : openPanel === 'murs'
-        ? {
-            title: 'Murs',
-            hint: `${stand.walls.length} mur${stand.walls.length > 1 ? 's' : ''} · clic pour éditer`,
-          }
-        : {
-            title: selectionTitle,
-            hint: selectedFurnitureId
-              ? (selectedFurnitureLabel ?? 'Propriétés mobilier')
-              : selectedItemId
-                ? (selectedItemLabel ?? 'Propriétés de l’objet')
-                : selectedZone
-                  ? 'Recadrage et dimensions'
-                  : selected
-                    ? selected.side
-                      ? SIDE_LABELS[selected.side]
-                      : 'Propriétés du mur'
-                    : 'Sélectionne un élément dans la vue',
-          }
+      : {
+          title: selectionTitle,
+          hint: selectedFurnitureId
+            ? (selectedFurnitureLabel ?? 'Propriétés mobilier')
+            : selectedItemId
+              ? (selectedItemLabel ?? 'Propriétés de l’objet')
+              : selectedZone
+                ? 'Recadrage et dimensions'
+                : selected
+                  ? selected.side
+                    ? SIDE_LABELS[selected.side]
+                    : 'Propriétés du mur'
+                  : 'Sélectionne un élément dans la vue',
+        }
 
   return (
-    <aside className="flex h-full min-h-0 w-[18.5rem] shrink-0 overflow-hidden border-l border-[var(--border)] bg-[var(--bg-panel)]">
+    <aside className="flex h-full min-h-0 w-[19rem] shrink-0 overflow-hidden border-l border-[var(--border)] bg-[var(--bg-panel)]">
       <SidePane title={paneMeta.title} hint={paneMeta.hint}>
-        {openPanel === 'sol' ? (
-          <>
-            <CompanyNameField />
-            <div className="rounded-lg bg-[var(--bg-app)] px-3 py-2 text-sm">
-              <span className="text-[var(--text-muted)]">Surface </span>
-              <span className="font-mono font-medium">{areaM2} m²</span>
-            </div>
-            <NumberField
-              label="Largeur (axe)"
-              value={stand.widthAxis}
-              onChange={setFloorWidth}
-              unit="cm"
-              min={50}
-            />
-            <NumberField
-              label="Profondeur (axe)"
-              value={stand.depthAxis}
-              onChange={setFloorDepth}
-              unit="cm"
-              min={50}
-            />
-          </>
-        ) : null}
-
         {openPanel === 'murs' ? (
           <>
             <ul className="flex flex-col gap-1">
@@ -244,6 +230,11 @@ export function InspectorPanel() {
                 ))}
               </div>
             ) : null}
+            <p className="rounded-lg bg-[var(--bg-app)] px-2.5 py-2 text-[11px] leading-relaxed text-[var(--text-muted)]">
+              Sol et surface m² → panneau{' '}
+              <span className="font-medium text-[var(--text)]">Stand</span> à
+              gauche.
+            </p>
           </>
         ) : null}
 
@@ -327,7 +318,10 @@ export function InspectorPanel() {
                 </button>
               </div>
             ) : null}
-            {!selectedItemId && !selectedZone && !selected ? (
+            {!selectedFurnitureId &&
+            !selectedItemId &&
+            !selectedZone &&
+            !selected ? (
               <p className="rounded-xl border border-dashed border-[var(--border)] bg-[var(--bg-app)] px-3 py-8 text-center text-sm text-[var(--text-muted)]">
                 Clique un mur ou un objet
                 <br />
@@ -342,43 +336,8 @@ export function InspectorPanel() {
         activeId={openPanel}
         onSelect={(id) => setOpenPanel(id as PanelId)}
         edge="left"
+        ariaLabel="Inspecteur"
       />
     </aside>
-  )
-}
-
-function CompanyNameField() {
-  const name = useEditorStore((s) => s.stand.company.name)
-  const setCompanyName = useEditorStore((s) => s.setCompanyName)
-  const [draft, setDraft] = useState(name)
-  const [focused, setFocused] = useState(false)
-
-  useEffect(() => {
-    if (!focused) setDraft(name)
-  }, [name, focused])
-
-  return (
-    <label className="flex flex-col gap-1.5">
-      <span className="text-[11px] font-medium tracking-wide text-[var(--text-muted)]">
-        Nom sur la dalle
-      </span>
-      <input
-        type="text"
-        className="field-input w-full text-sm"
-        value={draft}
-        onFocus={(e) => {
-          setFocused(true)
-          e.currentTarget.select()
-        }}
-        onChange={(e) => setDraft(e.target.value)}
-        onBlur={() => {
-          setFocused(false)
-          setCompanyName(draft)
-        }}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') e.currentTarget.blur()
-        }}
-      />
-    </label>
   )
 }

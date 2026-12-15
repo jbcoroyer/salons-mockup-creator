@@ -1,0 +1,258 @@
+import { FolderOpen, Plus, Trash2 } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { getShowPreset } from '@/presets'
+import type { ProjectMeta } from '@/lib/projectTypes'
+import {
+  createNewProject,
+  deleteSavedProject,
+  importProjectJsonFile,
+  listSavedProjects,
+  loadProjectIntoStore,
+} from '@/lib/persistence'
+
+type Props = {
+  onOpenEditor: () => void
+}
+
+function formatRelativeFr(ts: number): string {
+  const diff = Date.now() - ts
+  const min = Math.round(diff / 60_000)
+  if (min < 1) return 'À l’instant'
+  if (min < 60) return `Il y a ${min} min`
+  const h = Math.round(min / 60)
+  if (h < 24) return `Il y a ${h} h`
+  const d = Math.round(h / 24)
+  if (d < 14) return `Il y a ${d} j`
+  return new Date(ts).toLocaleDateString('fr-FR', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  })
+}
+
+/**
+ * Hub projets type Canva — clay clair × Material You.
+ * Un job : choisir ou créer un projet, puis entrer dans l’éditeur.
+ */
+export function HomeHub({ onOpenEditor }: Props) {
+  const [projects, setProjects] = useState<ProjectMeta[]>([])
+  const [loading, setLoading] = useState(true)
+  const [busyId, setBusyId] = useState<string | null>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
+
+  const refresh = useCallback(async () => {
+    setLoading(true)
+    try {
+      const list = await listSavedProjects()
+      setProjects(list)
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    void refresh()
+  }, [refresh])
+
+  const openProject = async (id: string) => {
+    setBusyId(id)
+    try {
+      const ok = await loadProjectIntoStore(id)
+      if (ok) onOpenEditor()
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  const createBlank = async () => {
+    setBusyId('new')
+    try {
+      await createNewProject()
+      onOpenEditor()
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  const removeProject = async (id: string, name: string) => {
+    if (
+      !window.confirm(
+        `Supprimer « ${name} » ? Cette action retire le projet du hub local.`,
+      )
+    ) {
+      return
+    }
+    setBusyId(id)
+    try {
+      await deleteSavedProject(id)
+      await refresh()
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  return (
+    <div className="relative flex h-full min-h-0 flex-col overflow-auto bg-[var(--bg-app)]">
+      {/* Atmosphere clay — soft tonal plane */}
+      <div
+        className="pointer-events-none absolute inset-0"
+        aria-hidden
+        style={{
+          background:
+            'radial-gradient(120% 80% at 10% -10%, #f7efe4 0%, transparent 55%), radial-gradient(90% 70% at 100% 0%, #e8dccb 0%, transparent 50%), linear-gradient(180deg, #ebe4d8 0%, #e4d9ca 100%)',
+        }}
+      />
+
+      <header className="relative z-10 flex shrink-0 items-center gap-4 border-b border-[var(--border)]/70 bg-[var(--bg-panel-elevated)]/85 px-5 py-3.5 backdrop-blur-md">
+        <img
+          src="/brand/logo-idena.svg"
+          alt="IDENA"
+          className="h-8 w-auto"
+          width={118}
+          height={32}
+        />
+        <div className="min-w-0">
+          <p className="text-[15px] font-semibold tracking-tight text-[var(--text)]">
+            Studio stand
+          </p>
+          <p className="text-[12px] text-[var(--text-muted)]">
+            Visualiseur 3D pour préparer les visuels de stand
+          </p>
+        </div>
+        <div className="ml-auto flex items-center gap-2">
+          <button
+            type="button"
+            className="inline-flex h-10 items-center gap-2 rounded-[var(--radius-pill)] border border-[var(--border)] bg-[var(--bg-panel)] px-3.5 text-[13px] font-semibold text-[var(--text)] shadow-[var(--shadow-soft)] transition-colors hover:bg-[var(--bg-hover)]"
+            title="Ouvrir un fichier JSON"
+            onClick={() => fileInputRef.current?.click()}
+          >
+            <FolderOpen className="h-4 w-4" strokeWidth={1.85} aria-hidden />
+            <span className="hidden sm:inline">Ouvrir JSON</span>
+          </button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="application/json,.json,.stand.json"
+            className="hidden"
+            onChange={(e) => {
+              const f = e.target.files?.[0]
+              e.target.value = ''
+              if (!f) return
+              void (async () => {
+                setBusyId('import')
+                try {
+                  await importProjectJsonFile(f)
+                  onOpenEditor()
+                } finally {
+                  setBusyId(null)
+                }
+              })()
+            }}
+          />
+        </div>
+      </header>
+
+      <main className="relative z-10 mx-auto flex w-full max-w-5xl flex-1 flex-col gap-8 px-5 py-8 sm:py-10">
+        <section className="flex flex-col gap-2">
+          <h1 className="text-[1.75rem] font-semibold tracking-tight text-[var(--text)] sm:text-[2rem]">
+            Vos projets
+          </h1>
+          <p className="max-w-xl text-[14px] leading-relaxed text-[var(--text-muted)]">
+            Créez un stand à l’échelle, posez vos visuels, et regardez le rendu
+            comme un visiteur.
+          </p>
+        </section>
+
+        <section
+          className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
+          aria-label="Actions et projets récents"
+        >
+          <button
+            type="button"
+            disabled={busyId === 'new'}
+            onClick={() => void createBlank()}
+            className="group flex min-h-[11.5rem] flex-col items-start justify-between rounded-[var(--radius-lg)] border border-dashed border-[var(--border-strong)] bg-[var(--bg-panel-elevated)]/90 p-5 text-left shadow-[var(--shadow-soft)] transition-[background,border-color,box-shadow,transform] duration-150 hover:border-[var(--accent)] hover:bg-[var(--accent-container)]/40 hover:shadow-[var(--shadow-card)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--outline-focus)] active:scale-[0.99] disabled:opacity-60"
+          >
+            <span className="flex h-12 w-12 items-center justify-center rounded-[var(--radius-md)] bg-[var(--accent-soft)] text-[var(--accent-text)] shadow-[var(--shadow-soft)] transition-transform duration-150 group-hover:scale-105">
+              <Plus className="h-6 w-6" strokeWidth={2.2} aria-hidden />
+            </span>
+            <span>
+              <span className="block text-[16px] font-semibold text-[var(--text)]">
+                Créer de zéro
+              </span>
+              <span className="mt-1 block text-[13px] text-[var(--text-muted)]">
+                Nouveau stand vide — sol, murs, ouverture
+              </span>
+            </span>
+          </button>
+
+          {loading ? (
+            <div className="flex min-h-[11.5rem] items-center justify-center rounded-[var(--radius-lg)] bg-[var(--bg-panel)]/80 text-[13px] text-[var(--text-muted)]">
+              Chargement des projets…
+            </div>
+          ) : null}
+
+          {!loading &&
+            projects.map((p) => {
+              const preset = getShowPreset(p.presetId)
+              const busy = busyId === p.id
+              return (
+                <article
+                  key={p.id}
+                  className="group relative flex min-h-[11.5rem] flex-col overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--bg-panel-elevated)] shadow-[var(--shadow-card)] transition-[box-shadow,transform] duration-150 hover:shadow-[0_6px_20px_rgb(31_27_22_/_10%)]"
+                >
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void openProject(p.id)}
+                    className="flex flex-1 flex-col items-stretch p-0 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--outline-focus)] disabled:opacity-60"
+                  >
+                    <div
+                      className="h-20 bg-[linear-gradient(135deg,#e8d5c4_0%,#f4efe8_45%,#d9e8f2_100%)]"
+                      aria-hidden
+                    />
+                    <div className="flex flex-1 flex-col gap-1 px-4 py-3.5">
+                      <span className="truncate text-[15px] font-semibold text-[var(--text)]">
+                        {p.name || 'Sans nom'}
+                      </span>
+                      <span className="text-[12px] text-[var(--text-muted)]">
+                        {preset?.name ?? 'Stand'}
+                        {' · '}
+                        {p.areaM2} m²
+                      </span>
+                      <span className="mt-auto pt-2 text-[11px] font-medium text-[var(--text-muted)]">
+                        {formatRelativeFr(p.updatedAt)}
+                      </span>
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    title="Supprimer le projet"
+                    aria-label={`Supprimer ${p.name || 'projet'}`}
+                    disabled={busy}
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      void removeProject(p.id, p.name || 'Sans nom')
+                    }}
+                    className="absolute right-2 top-2 rounded-[var(--radius-sm)] bg-[var(--bg-panel-elevated)]/90 p-2 text-[var(--text-muted)] opacity-0 shadow-[var(--shadow-soft)] transition-opacity hover:bg-[var(--danger-soft)] hover:text-[var(--danger)] focus-visible:opacity-100 group-hover:opacity-100"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" aria-hidden />
+                  </button>
+                </article>
+              )
+            })}
+        </section>
+
+        {!loading && projects.length === 0 ? (
+          <p className="rounded-[var(--radius-md)] bg-[var(--bg-panel)]/70 px-4 py-3 text-center text-[13px] text-[var(--text-muted)]">
+            Aucun projet récent — commencez par « Créer de zéro ».
+          </p>
+        ) : null}
+      </main>
+
+      <footer className="relative z-10 shrink-0 border-t border-[var(--border)]/60 px-5 py-3 text-center text-[11px] text-[var(--text-muted)]">
+        IDENA · Studio stand — outil interne de visualisation graphique
+      </footer>
+    </div>
+  )
+}

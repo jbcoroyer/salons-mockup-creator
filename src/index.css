@@ -2,24 +2,41 @@
 
 :root {
   color-scheme: light;
-  /* Clay clair — studio créatif */
-  --bg-app: #ebe4da;
-  --bg-panel: #f4efe8;
-  --bg-panel-elevated: #faf7f2;
-  --bg-hover: #e3d9cc;
+  /*
+   * Clay clair chaud × Material You (Pixel / Chromebook) :
+   * surfaces tonales, coins soft, densité claire — pas dark Google.
+   */
+  --bg-app: #ebe4d8;
+  --bg-panel: #f3ece2;
+  --bg-panel-elevated: #faf6f0;
+  --bg-shelf: #e8dfd2;
+  --bg-hover: #e0d5c6;
   --bg-input: #fffdf9;
-  --border: #d4c8b8;
-  --border-strong: #bda992;
-  --text: #2c261f;
-  --text-muted: #6e6458;
+  --bg-selected: #e6d5c3;
+  --border: #d6c9b8;
+  --border-strong: #c0ae97;
+  --outline-focus: #8b5e3c;
+  --text: #1f1b16;
+  --text-muted: #6a5f52;
+  --text-on-accent: #fff8f1;
   --accent: #8b5e3c;
   --accent-soft: #e8d5c4;
-  --accent-text: #5c3d28;
-  --hall: #e8e2d8;
+  --accent-container: #f0e0d0;
+  --accent-text: #4a3220;
+  --hall: #e6dfd4;
   --danger-soft: #f3e0d8;
   --danger: #9a4b32;
-  --shadow-soft: 0 1px 2px rgb(44 38 31 / 6%);
-  --shadow-card: 0 2px 8px rgb(44 38 31 / 6%);
+  --shadow-soft: 0 1px 2px rgb(31 27 22 / 5%);
+  --shadow-card: 0 2px 8px rgb(31 27 22 / 6%);
+  --shadow-shelf: 0 1px 3px rgb(31 27 22 / 4%);
+  --radius-xs: 8px;
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-lg: 20px;
+  --radius-pill: 999px;
+  --state-hover: rgb(31 27 22 / 6%);
+  --state-focus: rgb(139 94 60 / 22%);
+  --motion: 160ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 * {
@@ -35,11 +52,15 @@ body,
 
 body {
   font-family:
+    'Figtree',
     'Source Sans 3',
     'Segoe UI',
     ui-sans-serif,
     system-ui,
     sans-serif;
+  font-size: 14px;
+  line-height: 1.45;
+  letter-spacing: 0.01em;
   background: var(--bg-app);
   color: var(--text);
   -webkit-font-smoothing: antialiased;
@@ -51,19 +72,29 @@ select {
   font: inherit;
 }
 
+:focus-visible {
+  outline: 2px solid var(--outline-focus);
+  outline-offset: 2px;
+}
+
+button:focus:not(:focus-visible) {
+  outline: none;
+}
+
 .field-input,
 input[type='number'],
 input[type='text'],
 select {
   background: var(--bg-input);
   border: 1.5px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   color: var(--text);
-  padding: 0.55rem 0.7rem;
+  padding: 0.55rem 0.75rem;
   box-shadow: var(--shadow-soft);
   transition:
-    border-color 0.15s ease,
-    box-shadow 0.15s ease;
+    border-color var(--motion),
+    box-shadow var(--motion),
+    background var(--motion);
 }
 
 .field-input:hover,
@@ -71,6 +102,7 @@ input[type='number']:hover,
 input[type='text']:hover,
 select:hover {
   border-color: var(--border-strong);
+  background: #fff;
 }
 
 .field-input:focus,
@@ -79,31 +111,41 @@ input[type='text']:focus,
 select:focus {
   outline: none;
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
+  box-shadow: 0 0 0 3px var(--state-focus);
 }
 
 .btn-ghost {
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   border: 1.5px solid var(--border);
   background: var(--bg-panel-elevated);
   color: var(--text);
-  padding: 0.45rem 0.75rem;
+  padding: 0.45rem 0.8rem;
   box-shadow: var(--shadow-soft);
-  transition: background 0.15s ease;
+  transition:
+    background var(--motion),
+    border-color var(--motion),
+    box-shadow var(--motion);
 }
 
 .btn-ghost:hover {
   background: var(--bg-hover);
+  border-color: var(--border-strong);
+}
+
+.btn-ghost:focus-visible {
+  outline: 2px solid var(--outline-focus);
+  outline-offset: 2px;
 }
 
 .btn-danger {
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   border: 1.5px solid transparent;
   background: var(--danger-soft);
   color: var(--danger);
-  padding: 0.5rem 0.75rem;
+  padding: 0.5rem 0.8rem;
   font-size: 0.8125rem;
-  font-weight: 500;
+  font-weight: 600;
+  transition: filter var(--motion);
 }
 
 .btn-danger:hover {
@@ -111,9 +153,62 @@ select:focus {
 }
 
 .card-soft {
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   border: 1px solid var(--border);
   background: var(--bg-panel-elevated);
   box-shadow: var(--shadow-card);
   padding: 0.85rem;
+}
+
+/* Rail shelf — Chromebook / Material You navigation rail */
+.rail-shelf {
+  background: var(--bg-shelf);
+  box-shadow: var(--shadow-shelf);
+}
+
+.rail-item {
+  border-radius: var(--radius-md);
+  transition:
+    background var(--motion),
+    color var(--motion),
+    box-shadow var(--motion);
+}
+
+.rail-item:hover:not(:disabled):not([aria-pressed='true']) {
+  background: var(--state-hover);
+}
+
+.rail-item[aria-pressed='true'] {
+  background: var(--accent-container);
+  color: var(--accent-text);
+  box-shadow: var(--shadow-soft);
+}
+
+.rail-item:focus-visible {
+  outline: 2px solid var(--outline-focus);
+  outline-offset: 1px;
+}
+
+/* Toolbar chips Material You */
+.toolbar-chip {
+  border-radius: var(--radius-pill);
+  transition:
+    background var(--motion),
+    color var(--motion),
+    box-shadow var(--motion);
+}
+
+.toolbar-chip:hover:not(:disabled) {
+  background: var(--bg-hover);
+}
+
+.toolbar-chip[aria-pressed='true'],
+.toolbar-chip.is-active {
+  background: var(--accent-container);
+  color: var(--accent-text);
+}
+
+.toolbar-chip:focus-visible {
+  outline: 2px solid var(--outline-focus);
+  outline-offset: 2px;
 }

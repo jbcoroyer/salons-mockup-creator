@@ -50,7 +50,12 @@ import {
   type OpenCorner,
 } from '@/lib/standGeometry'
 
-export type LibraryTab = 'structure' | 'visuals' | 'elements' | 'furniture'
+export type LibraryTab =
+  | 'structure'
+  | 'visuals'
+  | 'elements'
+  | 'furniture'
+  | 'lights'
 export type PersistenceStatus = 'idle' | 'saving' | 'saved' | 'error' | 'loading'
 
 export type ZoneSelection = {

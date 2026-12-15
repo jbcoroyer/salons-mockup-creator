@@ -1,15 +1,17 @@
 import {
-  Box,
   Cloud,
   FolderOpen,
   HardDrive,
+  Home,
   FilePlus2,
   ImageDown,
+  Maximize2,
+  Minimize2,
   Redo2,
   Save,
   Undo2,
 } from 'lucide-react'
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useStore } from 'zustand'
 import { getShowPreset } from '@/presets'
 import { exportViewPng } from '@/lib/exportView'
@@ -28,7 +30,44 @@ import {
 } from '@/scene/cameraPresets'
 import { useEditorStore } from '@/store/editorStore'
 
-export function Toolbar() {
+function getFullscreenElement(): Element | null {
+  const doc = document as Document & {
+    webkitFullscreenElement?: Element | null
+  }
+  return document.fullscreenElement ?? doc.webkitFullscreenElement ?? null
+}
+
+async function requestAppFullscreen(el: HTMLElement): Promise<void> {
+  const anyEl = el as HTMLElement & {
+    webkitRequestFullscreen?: () => Promise<void> | void
+  }
+  if (el.requestFullscreen) {
+    await el.requestFullscreen()
+    return
+  }
+  if (anyEl.webkitRequestFullscreen) {
+    await anyEl.webkitRequestFullscreen()
+  }
+}
+
+async function exitAppFullscreen(): Promise<void> {
+  const doc = document as Document & {
+    webkitExitFullscreen?: () => Promise<void> | void
+  }
+  if (document.exitFullscreen) {
+    await document.exitFullscreen()
+    return
+  }
+  if (doc.webkitExitFullscreen) {
+    await doc.webkitExitFullscreen()
+  }
+}
+
+type ToolbarProps = {
+  onBackToHub?: () => void
+}
+
+export function Toolbar({ onBackToHub }: ToolbarProps) {
   const showAxes = useEditorStore((s) => s.showAxes)
   const cameraMode = useEditorStore((s) => s.cameraMode)
   const selectedPresetId = useEditorStore((s) => s.selectedPresetId)
@@ -47,6 +86,37 @@ export function Toolbar() {
   const temporal = useStore(useEditorStore.temporal)
   const canUndo = temporal.pastStates.length > 0
   const canRedo = temporal.futureStates.length > 0
+
+  const [isFullscreen, setIsFullscreen] = useState(false)
+
+  const syncFullscreen = useCallback(() => {
+    setIsFullscreen(Boolean(getFullscreenElement()))
+  }, [])
+
+  useEffect(() => {
+    syncFullscreen()
+    document.addEventListener('fullscreenchange', syncFullscreen)
+    document.addEventListener('webkitfullscreenchange', syncFullscreen)
+    return () => {
+      document.removeEventListener('fullscreenchange', syncFullscreen)
+      document.removeEventListener('webkitfullscreenchange', syncFullscreen)
+    }
+  }, [syncFullscreen])
+
+  const toggleFullscreen = useCallback(async () => {
+    try {
+      if (getFullscreenElement()) {
+        await exitAppFullscreen()
+      } else {
+        const root =
+          (document.getElementById('root') as HTMLElement | null) ??
+          document.documentElement
+        await requestAppFullscreen(root)
+      }
+    } catch {
+      // Navigateur / politique : ignore
+    }
+  }, [])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -99,15 +169,29 @@ export function Toolbar() {
             : 'Autosave'
 
   return (
-    <header className="flex h-12 shrink-0 items-center gap-3 border-b border-[var(--border)] bg-[var(--bg-panel)] px-3 shadow-[var(--shadow-soft)]">
-      <div className="flex items-center gap-2 border-r border-[var(--border)] pr-3">
-        <Box className="h-4 w-4 text-[var(--accent)]" aria-hidden />
-        <span className="text-sm font-semibold tracking-tight text-[var(--text)]">
+    <header className="flex h-14 shrink-0 items-center gap-2 border-b border-[var(--border)] bg-[var(--bg-panel-elevated)] px-3 shadow-[var(--shadow-soft)]">
+      <div className="flex items-center gap-2.5 border-r border-[var(--border)] pr-3">
+        {onBackToHub ? (
+          <ToolbarIconButton
+            label="Accueil — projets"
+            onClick={onBackToHub}
+          >
+            <Home className="h-4 w-4" strokeWidth={1.85} />
+          </ToolbarIconButton>
+        ) : null}
+        <img
+          src="/brand/logo-idena.svg"
+          alt="IDENA"
+          className="h-7 w-auto"
+          width={103}
+          height={28}
+        />
+        <span className="hidden text-[15px] font-semibold tracking-tight text-[var(--text)] sm:inline">
           Studio stand
         </span>
       </div>
 
-      <span className="truncate text-xs text-[var(--text-muted)]">
+      <span className="hidden min-w-0 max-w-[14rem] truncate text-[12px] text-[var(--text-muted)] xl:inline 2xl:max-w-[22rem]">
         {projectName}
         {' · '}
         {preset?.name ?? 'Stand'}
@@ -117,7 +201,7 @@ export function Toolbar() {
       </span>
 
       {cotesPending ? (
-        <span className="hidden rounded-md bg-amber-100 px-2 py-0.5 text-[10px] font-medium text-amber-900 sm:inline">
+        <span className="hidden rounded-[var(--radius-pill)] bg-amber-100 px-2.5 py-0.5 text-[10px] font-semibold text-amber-900 sm:inline">
           Cotes à confirmer
         </span>
       ) : null}
@@ -125,16 +209,16 @@ export function Toolbar() {
       <div className="ml-auto flex items-center gap-1">
         {localOnly ? (
           <span
-            className="mr-2 hidden items-center gap-1 rounded-md bg-[var(--bg-app)] px-2 py-0.5 text-[10px] font-medium text-[var(--text-muted)] sm:inline-flex"
-            title="IndexedDB + localStorage — export JSON disponible"
+            className="mr-1 hidden items-center gap-1 rounded-[var(--radius-pill)] bg-[var(--bg-app)] px-2.5 py-1 text-[10px] font-medium text-[var(--text-muted)] 2xl:inline-flex"
+            title={`Local · ${statusLabel}`}
           >
             <HardDrive className="h-3 w-3" aria-hidden />
-            Local uniquement
+            {statusLabel}
           </span>
         ) : (
           <span
             className={[
-              'mr-2 hidden items-center gap-1 text-[10px] sm:inline-flex',
+              'mr-1 hidden items-center gap-1 text-[10px] 2xl:inline-flex',
               persistenceStatus === 'error'
                 ? 'text-[var(--danger)]'
                 : 'text-[var(--text-muted)]',
@@ -145,19 +229,8 @@ export function Toolbar() {
             {statusLabel}
           </span>
         )}
-        {localOnly ? (
-          <span
-            className={[
-              'mr-1 hidden text-[10px] sm:inline',
-              persistenceStatus === 'error'
-                ? 'text-[var(--danger)]'
-                : 'text-[var(--text-muted)]',
-            ].join(' ')}
-          >
-            {statusLabel}
-          </span>
-        ) : null}
 
+        <ToolbarGroupLabel>Fichier</ToolbarGroupLabel>
         <ToolbarLabelButton
           label="Nouveau"
           title="Nouveau projet"
@@ -171,14 +244,14 @@ export function Toolbar() {
             }
           }}
         >
-          <FilePlus2 className="h-3.5 w-3.5" />
+          <FilePlus2 className="h-3.5 w-3.5" strokeWidth={1.85} />
         </ToolbarLabelButton>
         <ToolbarLabelButton
           label="Ouvrir"
           title="Ouvrir un fichier JSON (⌘O)"
           onClick={() => fileInputRef.current?.click()}
         >
-          <FolderOpen className="h-3.5 w-3.5" />
+          <FolderOpen className="h-3.5 w-3.5" strokeWidth={1.85} />
         </ToolbarLabelButton>
         <ToolbarLabelButton
           label="Enregistrer"
@@ -187,7 +260,7 @@ export function Toolbar() {
             void exportProjectJsonFile()
           }}
         >
-          <Save className="h-3.5 w-3.5" />
+          <Save className="h-3.5 w-3.5" strokeWidth={1.85} />
         </ToolbarLabelButton>
         <input
           ref={fileInputRef}
@@ -201,28 +274,59 @@ export function Toolbar() {
           }}
         />
 
-        <div className="mx-1 h-5 w-px bg-[var(--border)]" />
-        <ToolbarButton
+        <ToolbarDivider />
+        <ToolbarGroupLabel>Historique</ToolbarGroupLabel>
+        <ToolbarIconButton
           label="Annuler (⌘Z)"
           disabled={!canUndo}
           onClick={() => temporal.undo()}
         >
-          <Undo2 className="h-4 w-4" />
-        </ToolbarButton>
-        <ToolbarButton
+          <Undo2 className="h-4 w-4" strokeWidth={1.85} />
+        </ToolbarIconButton>
+        <ToolbarIconButton
           label="Rétablir (⌘⇧Z)"
           disabled={!canRedo}
           onClick={() => temporal.redo()}
         >
-          <Redo2 className="h-4 w-4" />
-        </ToolbarButton>
-        <div className="mx-1 h-5 w-px bg-[var(--border)]" />
-        <ToolbarButton label="Axes" active={showAxes} onClick={toggleAxes}>
-          <span className="text-[10px] font-bold leading-none">XYZ</span>
-        </ToolbarButton>
-        <div className="mx-1 h-5 w-px bg-[var(--border)]" />
+          <Redo2 className="h-4 w-4" strokeWidth={1.85} />
+        </ToolbarIconButton>
+
+        <ToolbarDivider />
+        <ToolbarGroupLabel>Vue</ToolbarGroupLabel>
+        <ToolbarIconButton
+          label="Afficher les axes"
+          active={showAxes}
+          onClick={toggleAxes}
+        >
+          <span className="text-[10px] font-bold leading-none tracking-tight">
+            XYZ
+          </span>
+        </ToolbarIconButton>
+        <ToolbarIconButton
+          label={
+            isFullscreen
+              ? 'Quitter le plein écran (Échap)'
+              : 'Plein écran (Échap pour quitter)'
+          }
+          active={isFullscreen}
+          onClick={() => {
+            void toggleFullscreen()
+          }}
+        >
+          {isFullscreen ? (
+            <Minimize2
+              className="h-4 w-4"
+              strokeWidth={2.1}
+              fill="currentColor"
+              fillOpacity={0.2}
+            />
+          ) : (
+            <Maximize2 className="h-4 w-4" strokeWidth={1.75} />
+          )}
+        </ToolbarIconButton>
+
         <div
-          className="hidden items-center gap-0.5 rounded-md border border-[var(--border)] bg-[var(--bg-panel-elevated)] p-0.5 sm:flex"
+          className="ml-0.5 hidden items-center gap-0.5 rounded-[var(--radius-pill)] bg-[var(--bg-shelf)] p-0.5 sm:flex"
           role="group"
           aria-label="Presets caméra"
         >
@@ -235,10 +339,10 @@ export function Toolbar() {
               aria-pressed={activeCam === opt.id}
               onClick={() => setCameraMode(opt.id)}
               className={[
-                'rounded px-1.5 py-1 text-[10px] font-medium transition-colors',
+                'toolbar-chip rounded-[var(--radius-pill)] px-2.5 py-1.5 text-[11px] font-semibold transition-colors',
                 activeCam === opt.id
-                  ? 'bg-[var(--accent-soft)] text-[var(--accent-text)]'
-                  : 'text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text)]',
+                  ? 'bg-[var(--accent-soft)] text-[var(--accent-text)] shadow-[var(--shadow-soft)]'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text)]',
               ].join(' ')}
             >
               {opt.label}
@@ -261,6 +365,9 @@ export function Toolbar() {
             </option>
           ))}
         </select>
+
+        <ToolbarDivider />
+        <ToolbarGroupLabel>Export</ToolbarGroupLabel>
         <ToolbarLabelButton
           label="PNG"
           title="Exporter la vue en PNG"
@@ -273,23 +380,39 @@ export function Toolbar() {
             }
           }}
         >
-          <ImageDown className="h-3.5 w-3.5" />
+          <ImageDown className="h-3.5 w-3.5" strokeWidth={1.85} />
         </ToolbarLabelButton>
-        <div className="mx-1 h-5 w-px bg-[var(--border)]" />
-        <ToolbarButton
+        <ToolbarIconButton
           label="Forcer l’autosave IndexedDB"
           onClick={() => {
             void saveCurrentProject()
           }}
         >
-          <HardDrive className="h-4 w-4" />
-        </ToolbarButton>
+          <HardDrive className="h-4 w-4" strokeWidth={1.75} />
+        </ToolbarIconButton>
       </div>
     </header>
   )
 }
 
-function ToolbarButton({
+function ToolbarGroupLabel({ children }: { children: ReactNode }) {
+  return (
+    <span className="mr-0.5 hidden select-none text-[9px] font-bold uppercase tracking-[0.08em] text-[var(--text-muted)] 2xl:inline">
+      {children}
+    </span>
+  )
+}
+
+function ToolbarDivider() {
+  return (
+    <div
+      className="mx-1 h-6 w-px shrink-0 bg-[var(--border)]"
+      aria-hidden
+    />
+  )
+}
+
+function ToolbarIconButton({
   label,
   children,
   active,
@@ -307,15 +430,14 @@ function ToolbarButton({
       type="button"
       title={label}
       aria-label={label}
+      aria-pressed={active}
       disabled={disabled}
       onClick={onClick}
       className={[
-        'inline-flex h-8 min-w-8 items-center justify-center rounded-md px-2 text-[var(--text-muted)] transition-colors',
-        active
-          ? 'bg-[var(--accent-soft)] text-[var(--accent-text)]'
-          : 'hover:bg-[var(--bg-hover)] hover:text-[var(--text)]',
+        'toolbar-chip inline-flex h-9 min-w-9 items-center justify-center px-2 text-[var(--text-muted)]',
+        active ? 'is-active' : '',
         disabled
-          ? 'cursor-not-allowed opacity-40 hover:bg-transparent hover:text-[var(--text-muted)]'
+          ? 'cursor-not-allowed opacity-40 hover:bg-transparent'
           : '',
       ].join(' ')}
     >
@@ -341,7 +463,7 @@ function ToolbarLabelButton({
       title={title}
       aria-label={title}
       onClick={onClick}
-      className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--bg-panel-elevated)] px-2 text-[11px] font-medium text-[var(--text)] shadow-[var(--shadow-soft)] transition-colors hover:bg-[var(--bg-hover)]"
+      className="inline-flex h-9 items-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--border)] bg-[var(--bg-panel)] px-2.5 text-[12px] font-semibold text-[var(--text)] shadow-[var(--shadow-soft)] transition-[background,border-color] duration-150 hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)]"
     >
       {children}
       <span className="hidden sm:inline">{label}</span>
