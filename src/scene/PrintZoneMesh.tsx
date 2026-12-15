@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import * as THREE from 'three'
 import type { ThreeEvent } from '@react-three/fiber'
 import { getShowPreset, type PrintZone, type Wall } from '@/presets'
+import { isGizmoPointerTarget } from '@/lib/gizmoInteraction'
 import {
   aisleLocalSign,
   bakeZoneCanvas,
@@ -118,6 +119,7 @@ export function PrintZoneMesh({ wall, zone }: Props) {
 
   const onPointerDown = (e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation()
+    if (isGizmoPointerTarget()) return
     selectZone({ wallId: wall.id, zoneId: zone.id })
   }
 

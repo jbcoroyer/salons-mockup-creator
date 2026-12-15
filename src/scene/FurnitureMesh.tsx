@@ -1,7 +1,14 @@
 import { useCursor, useGLTF } from '@react-three/drei'
-import { useThree, type ThreeEvent } from '@react-three/fiber'
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { Box3, Color, Vector3, type Mesh, type Object3D } from 'three'
+import { type ThreeEvent } from '@react-three/fiber'
+import { useMemo, useRef, useState } from 'react'
+import {
+  Box3,
+  Color,
+  Vector3,
+  type Group,
+  type Mesh,
+  type Object3D,
+} from 'three'
 import {
   catalogFurniture,
   FURNITURE_FINISH_COLORS,
@@ -10,13 +17,19 @@ import {
   type CatalogFurniture,
   type FurnitureFinish,
 } from '@/catalog/furniture'
-import { hitFloorAtClient } from '@/lib/dropOnFloor'
+import { furnitureStoreFromWorld } from '@/lib/gizmoPlacement'
+import {
+  GIZMO_SCREEN_SIZE,
+  isGizmoPointerTarget,
+} from '@/lib/gizmoInteraction'
+import { FURNITURE_SNAP_CM } from '@/lib/furniturePlacement'
 import type { PlacedFurniture } from '@/presets'
 import { useEditorStore } from '@/store/editorStore'
 import {
   BfFurnitureMesh,
   usesBfProceduralMesh,
 } from './BfFurnitureMeshes'
+import { SelectionGizmo } from './SelectionGizmo'
 
 const EMPTY: PlacedFurniture[] = []
 
@@ -225,47 +238,13 @@ function FurniturePiece({ item }: { item: PlacedFurniture }) {
   const selected = useEditorStore((s) => s.selectedFurnitureId === item.id)
   const selectFurniture = useEditorStore((s) => s.selectFurniture)
   const moveSelectedFurniture = useEditorStore((s) => s.moveSelectedFurniture)
-  const setOrbitControlsEnabled = useEditorStore(
-    (s) => s.setOrbitControlsEnabled,
-  )
-  const { camera, gl, controls } = useThree()
+  const groupRef = useRef<Group>(null)
   const [hover, setHover] = useState(false)
-  const dragRef = useRef<{
-    startX: number
-    startZ: number
-    origX: number
-    origZ: number
-  } | null>(null)
+  const [gizmoDragging, setGizmoDragging] = useState(false)
 
   const cat = getCatalogFurniture(item.catalogId)
   const finish = (item.finish ?? cat?.finish ?? 'white') as FurnitureFinish
   const color = FURNITURE_FINISH_COLORS[finish]
-
-  const setOrbit = (enabled: boolean) => {
-    // Impératif : OrbitControls écoute le DOM avant le re-render React
-    if (controls && 'enabled' in controls) {
-      ;(controls as { enabled: boolean }).enabled = enabled
-    }
-    setOrbitControlsEnabled(enabled)
-  }
-
-  const endDrag = () => {
-    if (!dragRef.current) return
-    dragRef.current = null
-    setOrbit(true)
-  }
-
-  useEffect(
-    () => () => {
-      if (!dragRef.current) return
-      dragRef.current = null
-      if (controls && 'enabled' in controls) {
-        ;(controls as { enabled: boolean }).enabled = true
-      }
-      setOrbitControlsEnabled(true)
-    },
-    [controls, setOrbitControlsEnabled],
-  )
 
   useCursor(hover && !item.locked)
 
@@ -277,98 +256,84 @@ function FurniturePiece({ item }: { item: PlacedFurniture }) {
   const rotY = ((item.rotationY ?? 0) * Math.PI) / 180
   const modelUrl = furnitureModelUrl(cat)
   const shape = cat.shape ?? 'box'
-
   const onPointerDown = (e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation()
+    // Flèche gizmo survolée : ne pas voler la sélection (mesh derrière)
+    if (isGizmoPointerTarget()) return
     selectFurniture(item.id)
-    if (item.locked) return
+  }
 
-    const hit = hitFloorAtClient(
-      e.nativeEvent.clientX,
-      e.nativeEvent.clientY,
-      gl.domElement,
-      camera,
-    )
-    if (!hit) return
-
-    dragRef.current = {
-      startX: hit.x,
-      startZ: hit.z,
-      origX: item.x,
-      origZ: item.z,
-    }
-    setOrbit(false)
-
-    const onMove = (ev: PointerEvent) => {
-      if (!dragRef.current) return
-      const next = hitFloorAtClient(
-        ev.clientX,
-        ev.clientY,
-        gl.domElement,
-        camera,
-      )
-      if (!next) return
-      moveSelectedFurniture(
-        dragRef.current.origX + (next.x - dragRef.current.startX),
-        dragRef.current.origZ + (next.z - dragRef.current.startZ),
-      )
-    }
-
-    const finishDrag = () => {
-      endDrag()
-      window.removeEventListener('pointermove', onMove)
-      window.removeEventListener('pointerup', finishDrag)
-      window.removeEventListener('pointercancel', finishDrag)
-    }
-
-    window.addEventListener('pointermove', onMove)
-    window.addEventListener('pointerup', finishDrag)
-    window.addEventListener('pointercancel', finishDrag)
+  const onGizmoDragEnd = (obj: Object3D) => {
+    setGizmoDragging(false)
+    // Sol : rester à Y = 0
+    obj.position.y = 0
+    const next = furnitureStoreFromWorld(obj.position.x, obj.position.z)
+    moveSelectedFurniture(next.x, next.z)
   }
 
   return (
-    <group
-      position={[item.x, 0, item.z]}
-      rotation={[0, rotY, 0]}
-      onPointerDown={onPointerDown}
-      onPointerOver={(e) => {
-        e.stopPropagation()
-        setHover(true)
-      }}
-      onPointerOut={() => setHover(false)}
-    >
-      <FurnitureBody
-        cat={cat}
-        width={w}
-        depth={d}
-        height={h}
-        finish={finish}
-        color={color}
-      />
-      {/* Hitbox catalogue : les GLB ont souvent des géométries trop fines pour le pick */}
-      {modelUrl ? (
-        <mesh position={[0, h / 2, 0]} userData={{ furnitureHitTarget: true }}>
-          {shape === 'round' ? (
-            <cylinderGeometry args={[w / 2, w / 2, h, 16]} />
-          ) : (
-            <boxGeometry args={[w, h, d]} />
-          )}
-          <meshBasicMaterial
-            transparent
-            opacity={0}
-            depthWrite={false}
-          />
-        </mesh>
+    <>
+      <group
+        ref={groupRef}
+        {...(gizmoDragging
+          ? { rotation: [0, rotY, 0] as [number, number, number] }
+          : {
+              position: [item.x, 0, item.z] as [number, number, number],
+              rotation: [0, rotY, 0] as [number, number, number],
+            })}
+        onPointerDown={onPointerDown}
+        onPointerOver={(e) => {
+          e.stopPropagation()
+          setHover(true)
+        }}
+        onPointerOut={() => setHover(false)}
+      >
+        <FurnitureBody
+          cat={cat}
+          width={w}
+          depth={d}
+          height={h}
+          finish={finish}
+          color={color}
+        />
+        {/* Hitbox catalogue : les GLB ont souvent des géométries trop fines pour le pick */}
+        {modelUrl ? (
+          <mesh position={[0, h / 2, 0]} userData={{ furnitureHitTarget: true }}>
+            {shape === 'round' ? (
+              <cylinderGeometry args={[w / 2, w / 2, h, 16]} />
+            ) : (
+              <boxGeometry args={[w, h, d]} />
+            )}
+            <meshBasicMaterial
+              transparent
+              opacity={0}
+              depthWrite={false}
+            />
+          </mesh>
+        ) : null}
+        {selected ? (
+          <mesh position={[0, 0.4, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+            <ringGeometry
+              args={[Math.max(w, d) * 0.55, Math.max(w, d) * 0.62, 32]}
+            />
+            <meshBasicMaterial color="#3b82f6" transparent opacity={0.85} />
+          </mesh>
+        ) : null}
+      </group>
+
+      {selected && !item.locked ? (
+        <SelectionGizmo
+          object={groupRef}
+          active
+          space="world"
+          axes={{ showX: true, showY: false, showZ: true }}
+          size={GIZMO_SCREEN_SIZE}
+          translationSnap={FURNITURE_SNAP_CM}
+          onDragStart={() => setGizmoDragging(true)}
+          onDragEnd={onGizmoDragEnd}
+        />
       ) : null}
-      {selected ? (
-        <mesh position={[0, 0.4, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <ringGeometry
-            args={[Math.max(w, d) * 0.55, Math.max(w, d) * 0.62, 32]}
-          />
-          <meshBasicMaterial color="#3b82f6" transparent opacity={0.85} />
-        </mesh>
-      ) : null}
-    </group>
+    </>
   )
 }
 

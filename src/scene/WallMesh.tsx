@@ -6,6 +6,7 @@ import type { Wall, WallMaterial } from '@/presets'
 import { wallMaterialColor } from '@/lib/standGeometry'
 import { registerWallMesh } from '@/lib/wallHitRegistry'
 import { wallLength, wallRotationY } from '@/lib/printZones'
+import { isGizmoPointerTarget } from '@/lib/gizmoInteraction'
 import { useEditorStore } from '@/store/editorStore'
 import { PrintZoneMesh } from './PrintZoneMesh'
 import { WallPlacedItems } from './PlacedItemMesh'
@@ -50,6 +51,8 @@ export function WallMesh({ wall }: WallMeshProps) {
 
   const onPointerDown = (e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation()
+    // Clic sur flèche gizmo d’un cadre (au-dessus du mur) : ne pas sélectionner le mur
+    if (isGizmoPointerTarget()) return
     selectWall(wall.id)
     useEditorStore.getState().selectItem(null)
   }
