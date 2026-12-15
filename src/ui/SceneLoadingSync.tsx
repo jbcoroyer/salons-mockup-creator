@@ -15,7 +15,7 @@ function shortAssetName(item: string): string | null {
 
 /**
  * Relie le LoadingManager Three (GLB / textures) à la barre globale.
- * À monter dans l’éditeur (hors Canvas OK — store zustand partagé).
+ * Placement meuble : `placeFurnitureOnFloor` + Suspense fallback gèrent `glb`.
  */
 export function SceneLoadingSync() {
   const active = useProgress((s) => s.active)
@@ -32,15 +32,26 @@ export function SceneLoadingSync() {
     }
 
     const name = shortAssetName(item)
+    const isFurniture =
+      item.includes('/furniture/') || item.includes('models/furniture')
     const label =
       name && total > 0
-        ? `Chargement 3D — ${name} (${loaded}/${total})`
+        ? isFurniture
+          ? `Chargement meuble — ${name} (${loaded}/${total})`
+          : `Chargement 3D — ${name} (${loaded}/${total})`
         : total > 0
           ? `Chargement de la scène… (${loaded}/${total})`
           : 'Chargement de la scène…'
 
     const pct = Math.min(99, Math.max(0, Math.round(progress)))
-    if (useAppLoading.getState().entries[LOADING_IDS.scene]) {
+    // Si un placement meuble a déjà ouvert `glb`, on enrichit son % / label
+    if (isFurniture && api.entries[LOADING_IDS.glb]) {
+      api.update(LOADING_IDS.glb, { label, percent: pct })
+      api.end(LOADING_IDS.scene)
+      return
+    }
+
+    if (api.entries[LOADING_IDS.scene]) {
       api.update(LOADING_IDS.scene, { label, percent: pct, kind: 'scene' })
     } else {
       api.begin(LOADING_IDS.scene, 'scene', label, pct)

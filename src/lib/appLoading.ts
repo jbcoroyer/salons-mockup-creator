@@ -44,8 +44,9 @@ const KIND_PRIORITY: Record<LoadingKind, number> = {
   'project-open': 90,
   'project-create': 80,
   hydrate: 70,
+  /** Placement meuble / GLB catalogue — au-dessus de la scène globale. */
+  glb: 55,
   scene: 40,
-  glb: 30,
 }
 
 export const useAppLoading = create<AppLoadingState>((set) => ({
@@ -116,4 +117,5 @@ export const LOADING_IDS = {
   projectImport: 'project-import',
   projectCreate: 'project-create',
   scene: 'scene',
+  glb: 'glb',
 } as const

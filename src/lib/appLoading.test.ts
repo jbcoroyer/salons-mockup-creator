@@ -34,6 +34,16 @@ describe('appLoading', () => {
     )
   })
 
+  it('priorise glb meuble sur scène', () => {
+    useAppLoading
+      .getState()
+      .begin('scene', 'scene', 'Chargement de la scène…', 40)
+    useAppLoading
+      .getState()
+      .begin('glb', 'glb', 'Ajout — Chaise…')
+    expect(selectLoadingPrimary(useAppLoading.getState())?.kind).toBe('glb')
+  })
+
   it('moyenne les pourcentages connus', () => {
     useAppLoading.getState().begin('a', 'scene', 'Scène…', 20)
     useAppLoading.getState().begin('b', 'glb', 'Modèles…', 80)

@@ -1,6 +1,7 @@
 import { useCursor, useGLTF } from '@react-three/drei'
 import { type ThreeEvent } from '@react-three/fiber'
-import { useMemo, useRef, useState } from 'react'
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { LOADING_IDS, useAppLoading } from '@/lib/appLoading'
 import {
   Box3,
   Color,
@@ -183,6 +184,44 @@ function FurnitureProxy({
   )
 }
 
+/** Fallback Suspense : proxy + signal overlay (pas de freeze silencieux). */
+function FurnitureGlbFallback({
+  cat,
+  width,
+  depth,
+  height,
+  finish,
+  color,
+}: {
+  cat: CatalogFurniture
+  width: number
+  depth: number
+  height: number
+  finish: FurnitureFinish
+  color: string
+}) {
+  useEffect(() => {
+    const id = `${LOADING_IDS.glb}:${cat.id}`
+    useAppLoading
+      .getState()
+      .begin(id, 'glb', `Chargement — ${cat.label}…`)
+    return () => {
+      useAppLoading.getState().end(id)
+    }
+  }, [cat.id, cat.label])
+
+  return (
+    <FurnitureProxy
+      cat={cat}
+      width={width}
+      depth={depth}
+      height={height}
+      finish={finish}
+      color={color}
+    />
+  )
+}
+
 function FurnitureBody({
   cat,
   width,
@@ -212,14 +251,27 @@ function FurnitureBody({
   const modelUrl = furnitureModelUrl(cat)
   if (modelUrl) {
     return (
-      <FurnitureGlb
-        url={modelUrl}
-        width={width}
-        depth={depth}
-        height={height}
-        finish={finish}
-        tint={color}
-      />
+      <Suspense
+        fallback={
+          <FurnitureGlbFallback
+            cat={cat}
+            width={width}
+            depth={depth}
+            height={height}
+            finish={finish}
+            color={color}
+          />
+        }
+      >
+        <FurnitureGlb
+          url={modelUrl}
+          width={width}
+          depth={depth}
+          height={height}
+          finish={finish}
+          tint={color}
+        />
+      </Suspense>
     )
   }
   return (
