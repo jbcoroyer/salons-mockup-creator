@@ -2,27 +2,62 @@ import { useCursor } from '@react-three/drei'
 import { useThree, type ThreeEvent } from '@react-three/fiber'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Object3D, SpotLight as ThreeSpotLight } from 'three'
+import { DoubleSide } from 'three'
 import { getCatalogLight, type CatalogLight } from '@/catalog/lights'
 import { hitFloorAtClient } from '@/lib/dropOnFloor'
 import { kelvinToHex } from '@/lib/kelvin'
-import { lightRenderIntensity } from '@/lib/lightPlacement'
+import { lightRenderPower } from '@/lib/lightPlacement'
 import type { PlacedLight } from '@/presets'
 import { useEditorStore } from '@/store/editorStore'
 
 const EMPTY: PlacedLight[] = []
 
+/** Cône de faisceau visible (apex au spot → sol / mur). */
+function BeamCone({
+  angle,
+  length,
+  color,
+  opacity,
+}: {
+  angle: number
+  length: number
+  color: string
+  opacity: number
+}) {
+  const radius = Math.max(4, length * Math.tan(angle))
+  return (
+    <mesh
+      position={[0, -length / 2, length * 0.08]}
+      rotation={[Math.PI + 0.12, 0, 0]}
+      renderOrder={2}
+    >
+      <coneGeometry args={[radius, length, 28, 1, true]} />
+      <meshBasicMaterial
+        color={color}
+        transparent
+        opacity={opacity}
+        side={DoubleSide}
+        depthWrite={false}
+        toneMapped={false}
+      />
+    </mesh>
+  )
+}
+
 function AimedSpot({
   position,
   targetLocal,
-  intensity,
+  power,
   angle,
   color,
+  distance,
 }: {
   position: [number, number, number]
   targetLocal: [number, number, number]
-  intensity: number
+  power: number
   angle: number
   color: string
+  distance: number
 }) {
   const lightRef = useRef<ThreeSpotLight>(null)
   const targetRef = useRef<Object3D>(null)
@@ -41,11 +76,11 @@ function AimedSpot({
       <spotLight
         ref={lightRef}
         position={position}
-        intensity={intensity}
+        power={power}
         angle={angle}
-        penumbra={0.55}
-        distance={650}
-        decay={1.35}
+        penumbra={0.28}
+        distance={distance}
+        decay={1.05}
         color={color}
         castShadow={false}
       />
@@ -74,7 +109,7 @@ function FixtureVisual({
         <meshStandardMaterial
           color="#e8e4dc"
           emissive={color}
-          emissiveIntensity={0.55 + emissiveBoost * 1.4}
+          emissiveIntensity={0.7 + emissiveBoost * 2.2}
           roughness={0.4}
           metalness={0.08}
           toneMapped={false}
@@ -99,7 +134,7 @@ function FixtureVisual({
           <meshStandardMaterial
             color={color}
             emissive={color}
-            emissiveIntensity={0.45 + emissiveBoost}
+            emissiveIntensity={0.65 + emissiveBoost * 1.6}
             toneMapped={false}
             roughness={0.4}
           />
@@ -120,7 +155,7 @@ function FixtureVisual({
           <meshStandardMaterial
             color="#f2efe8"
             emissive={color}
-            emissiveIntensity={0.4 + emissiveBoost * 0.8}
+            emissiveIntensity={0.55 + emissiveBoost * 1.4}
             roughness={0.55}
             toneMapped={false}
           />
@@ -145,7 +180,7 @@ function FixtureVisual({
         <meshStandardMaterial
           color={color}
           emissive={color}
-          emissiveIntensity={0.5 + emissiveBoost}
+          emissiveIntensity={0.7 + emissiveBoost * 1.8}
           toneMapped={false}
           roughness={0.35}
         />
@@ -205,9 +240,14 @@ function LightPiece({ item }: { item: PlacedLight }) {
   if (!cat || item.hidden) return null
 
   const rotY = ((item.rotationY ?? 0) * Math.PI) / 180
-  const beamRad =
-    (((item.beamDeg ?? cat.defaultBeamDeg) / 2) * Math.PI) / 180
-  const renderI = lightRenderIntensity(cat.kind, intensityPct)
+  const beamDeg = item.beamDeg ?? cat.defaultBeamDeg
+  const beamRad = ((beamDeg / 2) * Math.PI) / 180
+  const powerLm = lightRenderPower(cat.kind, intensityPct)
+  const coneLen = Math.min(item.y * 0.95, cat.kind === 'wash' ? 280 : 220)
+  const coneOpacity = Math.min(
+    0.42,
+    0.1 + (intensityPct / 100) * 0.28 + (selected ? 0.08 : 0),
+  )
 
   const onPointerDown = (e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation()
@@ -260,6 +300,17 @@ function LightPiece({ item }: { item: PlacedLight }) {
   const usesSpot =
     cat.kind === 'spot' || cat.kind === 'wash' || cat.kind === 'recessed'
 
+  /** Aimé : wash plus vers le mur, spots / canettes vers le sol. */
+  const targetLocal: [number, number, number] =
+    cat.kind === 'wash'
+      ? [0, -Math.min(item.y * 0.85, 200), 90]
+      : [0, -Math.min(item.y * 0.9, 210), 28]
+
+  const spotDistance =
+    cat.kind === 'wash'
+      ? Math.max(520, item.y * 2.4)
+      : Math.max(420, item.y * 2.1)
+
   return (
     <group
       position={[item.x, item.y, item.z]}
@@ -290,18 +341,31 @@ function LightPiece({ item }: { item: PlacedLight }) {
       </mesh>
 
       {usesSpot ? (
-        <AimedSpot
-          position={[0, 0, 0]}
-          targetLocal={[0, -140, 30]}
-          intensity={renderI}
-          angle={beamRad}
-          color={color}
-        />
+        <>
+          <AimedSpot
+            position={[0, 0, 0]}
+            targetLocal={targetLocal}
+            power={powerLm}
+            angle={beamRad}
+            color={color}
+            distance={spotDistance}
+          />
+          {intensityPct > 0 ? (
+            <BeamCone
+              angle={beamRad}
+              length={coneLen}
+              color={color}
+              opacity={coneOpacity}
+            />
+          ) : null}
+        </>
       ) : (
         <pointLight
-          intensity={renderI * 0.85}
-          distance={cat.kind === 'led' ? Math.max(320, cat.width * 2.4) : 520}
-          decay={1.25}
+          power={powerLm * (cat.kind === 'led' ? 0.9 : 0.85)}
+          distance={
+            cat.kind === 'led' ? Math.max(380, cat.width * 2.8) : 580
+          }
+          decay={1.05}
           color={color}
           castShadow={false}
         />
