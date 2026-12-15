@@ -7,11 +7,13 @@ import {
   type OpenSide,
   type PlacedFurniture,
   type PlacedItem,
+  type PlacedLight,
   type PrintZone,
   type Stand,
 } from '@/presets'
 import { getCatalogElement } from '@/catalog/elements'
 import { getCatalogFurniture } from '@/catalog/furniture'
+import { getCatalogLight } from '@/catalog/lights'
 import type { VisualAsset } from '@/lib/assets'
 import type { CameraMode, ProjectSnapshot } from '@/lib/projectTypes'
 import { normalizeCameraMode } from '@/lib/projectTypes'
@@ -30,6 +32,11 @@ import {
   softCollisionWarning,
   snapFurniturePose,
 } from '@/lib/furniturePlacement'
+import {
+  clampLightToStand,
+  createPlacedLight,
+  snapLightPose,
+} from '@/lib/lightPlacement'
 import {
   createFullWallZone,
   createRectZone,
@@ -79,6 +86,7 @@ type EditorState = {
   selectedItemId: string | null
   selectedFurnitureId: string | null
   furnitureCollisionWarning: string | null
+  selectedLightId: string | null
   assets: Record<string, VisualAsset>
   /** @deprecated Grille sol retirée — toujours false (compat fichiers). */
   showGrid: boolean
@@ -172,6 +180,15 @@ type EditorState = {
   duplicateSelectedFurniture: () => void
   toggleSelectedFurnitureLocked: () => void
   clearFurnitureWarning: () => void
+
+  selectLight: (id: string | null) => void
+  dropLightInStand: (catalogId: string, x: number, z: number) => void
+  updateSelectedLight: (patch: Partial<PlacedLight>) => void
+  moveSelectedLight: (x: number, z: number) => void
+  rotateSelectedLight: (deltaDeg?: number) => void
+  removeSelectedLight: () => void
+  duplicateSelectedLight: () => void
+  toggleSelectedLightLocked: () => void
 }
 
 function buildInitialStand(): Stand {
@@ -233,6 +250,7 @@ export const useEditorStore = create<EditorState>()(
     selectedItemId: null,
     selectedFurnitureId: null,
     furnitureCollisionWarning: null,
+    selectedLightId: null,
     assets: {},
     showGrid: false,
     showAxes: false,
@@ -362,6 +380,8 @@ export const useEditorStore = create<EditorState>()(
         if (id) {
           s.selectedZone = null
           s.selectedItemId = null
+          s.selectedFurnitureId = null
+          s.selectedLightId = null
         }
       }),
 
@@ -459,6 +479,7 @@ export const useEditorStore = create<EditorState>()(
         s.selectedZone = null
         s.selectedItemId = null
         s.selectedFurnitureId = null
+        s.selectedLightId = null
       }),
 
     clearSelection: () =>
@@ -467,6 +488,7 @@ export const useEditorStore = create<EditorState>()(
         s.selectedZone = null
         s.selectedItemId = null
         s.selectedFurnitureId = null
+        s.selectedLightId = null
         s.furnitureCollisionWarning = null
       }),
 
@@ -497,6 +519,7 @@ export const useEditorStore = create<EditorState>()(
           ...snapshot.stand,
           placedItems: snapshot.stand.placedItems ?? [],
           furniture: snapshot.stand.furniture ?? [],
+          lights: snapshot.stand.lights ?? [],
         }
         s.assets = assets
         s.showGrid = false
@@ -508,6 +531,7 @@ export const useEditorStore = create<EditorState>()(
         s.selectedZone = null
         s.selectedItemId = null
         s.selectedFurnitureId = null
+        s.selectedLightId = null
         s.furnitureCollisionWarning = null
         s.hoveredWallId = null
         s.orbitControlsEnabled = true
@@ -528,6 +552,9 @@ export const useEditorStore = create<EditorState>()(
         s.selectedWallId = null
         s.selectedZone = null
         s.selectedItemId = null
+        s.selectedFurnitureId = null
+        s.selectedLightId = null
+        s.furnitureCollisionWarning = null
         s.hoveredWallId = null
         s.showGrid = false
         s.showAxes = false
@@ -652,6 +679,9 @@ export const useEditorStore = create<EditorState>()(
         s.selectedZone = sel
         if (sel) {
           s.selectedWallId = sel.wallId
+          s.selectedItemId = null
+          s.selectedFurnitureId = null
+          s.selectedLightId = null
           s.activeLibraryTab = 'visuals'
         }
       }),
@@ -822,6 +852,7 @@ export const useEditorStore = create<EditorState>()(
             s.selectedWallId = item.attachedToWallId
             s.selectedZone = null
             s.selectedFurnitureId = null
+            s.selectedLightId = null
             s.activeLibraryTab = 'elements'
           }
         }
@@ -1044,6 +1075,7 @@ export const useEditorStore = create<EditorState>()(
           s.selectedItemId = null
           s.selectedZone = null
           s.selectedWallId = null
+          s.selectedLightId = null
           s.activeLibraryTab = 'furniture'
         }
       }),
@@ -1076,6 +1108,7 @@ export const useEditorStore = create<EditorState>()(
         s.selectedItemId = null
         s.selectedZone = null
         s.selectedWallId = null
+        s.selectedLightId = null
         s.activeLibraryTab = 'furniture'
         s.furnitureCollisionWarning = warn
       })
@@ -1243,6 +1276,189 @@ export const useEditorStore = create<EditorState>()(
     clearFurnitureWarning: () =>
       set((s) => {
         s.furnitureCollisionWarning = null
+      }),
+
+    selectLight: (id) =>
+      set((s) => {
+        s.selectedLightId = id
+        if (id) {
+          s.selectedItemId = null
+          s.selectedZone = null
+          s.selectedWallId = null
+          s.selectedFurnitureId = null
+          s.activeLibraryTab = 'lights'
+        }
+      }),
+
+    dropLightInStand: (catalogId, x, z) => {
+      const catalog = getCatalogLight(catalogId)
+      if (!catalog) return
+      const state = get()
+      // Évite l’empilement au centre (double-clic) : décale si déjà occupé
+      const existing = state.stand.lights ?? []
+      let placeX = x
+      let placeZ = z
+      const occupied = existing.some(
+        (l) => Math.abs(l.x - placeX) < 8 && Math.abs(l.z - placeZ) < 8,
+      )
+      if (occupied) {
+        const n = existing.length
+        placeX = x + ((n % 4) + 1) * 40
+        placeZ = z + Math.floor(n / 4) * 40
+      }
+      const snapped = snapLightPose(placeX, catalog.defaultY, placeZ, 0)
+      const clamped = clampLightToStand(
+        snapped.x,
+        snapped.z,
+        state.stand.widthAxis,
+        state.stand.depthAxis,
+        catalog,
+      )
+      const item = createPlacedLight(
+        catalog,
+        clamped.x,
+        clamped.z,
+        snapped.y,
+        0,
+      )
+      set((s) => {
+        if (!s.stand.lights) s.stand.lights = []
+        s.stand.lights.push(item)
+        s.selectedLightId = item.id
+        s.selectedFurnitureId = null
+        s.selectedItemId = null
+        s.selectedZone = null
+        s.selectedWallId = null
+        s.activeLibraryTab = 'lights'
+      })
+    },
+
+    updateSelectedLight: (patch) =>
+      set((s) => {
+        const item = (s.stand.lights ?? []).find(
+          (it) => it.id === s.selectedLightId,
+        )
+        if (!item || item.locked) return
+        Object.assign(item, patch)
+        const catalog = getCatalogLight(item.catalogId)
+        if (!catalog) return
+        if (
+          patch.x != null ||
+          patch.y != null ||
+          patch.z != null ||
+          patch.rotationY != null
+        ) {
+          const pose = snapLightPose(
+            item.x,
+            item.y,
+            item.z,
+            item.rotationY ?? 0,
+          )
+          const clamped = clampLightToStand(
+            pose.x,
+            pose.z,
+            s.stand.widthAxis,
+            s.stand.depthAxis,
+            catalog,
+          )
+          item.x = clamped.x
+          item.y = Math.max(5, Math.min(400, pose.y))
+          item.z = clamped.z
+          item.rotationY = pose.rotationY
+        }
+        if (patch.intensity != null) {
+          item.intensity = Math.min(100, Math.max(0, patch.intensity))
+        }
+        if (patch.kelvin != null) {
+          item.kelvin = Math.min(8000, Math.max(2000, patch.kelvin))
+        }
+        if (patch.beamDeg != null) {
+          item.beamDeg = Math.min(160, Math.max(5, patch.beamDeg))
+        }
+      }),
+
+    moveSelectedLight: (x, z) =>
+      set((s) => {
+        const item = (s.stand.lights ?? []).find(
+          (it) => it.id === s.selectedLightId,
+        )
+        if (!item || item.locked) return
+        const catalog = getCatalogLight(item.catalogId)
+        if (!catalog) return
+        const pose = snapLightPose(x, item.y, z, item.rotationY ?? 0)
+        const clamped = clampLightToStand(
+          pose.x,
+          pose.z,
+          s.stand.widthAxis,
+          s.stand.depthAxis,
+          catalog,
+        )
+        item.x = clamped.x
+        item.z = clamped.z
+      }),
+
+    rotateSelectedLight: (deltaDeg = 15) =>
+      set((s) => {
+        const item = (s.stand.lights ?? []).find(
+          (it) => it.id === s.selectedLightId,
+        )
+        if (!item || item.locked) return
+        const pose = snapLightPose(
+          item.x,
+          item.y,
+          item.z,
+          (item.rotationY ?? 0) + deltaDeg,
+        )
+        item.rotationY = pose.rotationY
+      }),
+
+    removeSelectedLight: () =>
+      set((s) => {
+        const id = s.selectedLightId
+        if (!id) return
+        s.stand.lights = (s.stand.lights ?? []).filter((it) => it.id !== id)
+        s.selectedLightId = null
+      }),
+
+    duplicateSelectedLight: () =>
+      set((s) => {
+        const src = (s.stand.lights ?? []).find(
+          (it) => it.id === s.selectedLightId,
+        )
+        if (!src) return
+        const catalog = getCatalogLight(src.catalogId)
+        if (!catalog) return
+        const clone = createPlacedLight(
+          catalog,
+          src.x + 20,
+          src.z + 20,
+          src.y,
+          src.rotationY ?? 0,
+        )
+        clone.intensity = src.intensity
+        clone.kelvin = src.kelvin
+        clone.beamDeg = src.beamDeg
+        const clamped = clampLightToStand(
+          clone.x,
+          clone.z,
+          s.stand.widthAxis,
+          s.stand.depthAxis,
+          catalog,
+        )
+        clone.x = clamped.x
+        clone.z = clamped.z
+        if (!s.stand.lights) s.stand.lights = []
+        s.stand.lights.push(clone)
+        s.selectedLightId = clone.id
+      }),
+
+    toggleSelectedLightLocked: () =>
+      set((s) => {
+        const item = (s.stand.lights ?? []).find(
+          (it) => it.id === s.selectedLightId,
+        )
+        if (!item) return
+        item.locked = !item.locked
       }),
   })),
     {

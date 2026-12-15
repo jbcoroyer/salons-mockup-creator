@@ -60,7 +60,7 @@ const META: Record<LibraryTab, { title: string; hint: string }> = {
   },
   lights: {
     title: 'Lumières',
-    hint: 'Sources lumineuses — catalogue bientôt branché',
+    hint: 'LED, spots… intensité et chaleur (Kelvin)',
   },
 }
 

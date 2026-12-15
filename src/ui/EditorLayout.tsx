@@ -5,6 +5,7 @@ import {
   ASSET_DRAG_MIME,
   ELEMENT_DRAG_MIME,
   FURNITURE_DRAG_MIME,
+  LIGHT_DRAG_MIME,
 } from '@/lib/assetDrag'
 import { isAcceptedVisual } from '@/lib/assets'
 import { hitFloorAtClient } from '@/lib/dropOnFloor'
@@ -43,8 +44,13 @@ export function EditorLayout({ onBackToHub }: Props) {
       if (isTypingTarget(e.target)) return
       const store = useEditorStore.getState()
 
-      // Cmd/Ctrl+D — dupliquer objet / mobilier
+      // Cmd/Ctrl+D — dupliquer objet / mobilier / lumière
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'd') {
+        if (store.selectedLightId) {
+          e.preventDefault()
+          store.duplicateSelectedLight()
+          return
+        }
         if (store.selectedFurnitureId) {
           e.preventDefault()
           store.duplicateSelectedFurniture()
@@ -58,6 +64,11 @@ export function EditorLayout({ onBackToHub }: Props) {
       }
 
       if (e.key !== 'Delete' && e.key !== 'Backspace') return
+      if (store.selectedLightId) {
+        e.preventDefault()
+        store.removeSelectedLight()
+        return
+      }
       if (store.selectedFurnitureId) {
         e.preventDefault()
         store.removeSelectedFurniture()
@@ -78,11 +89,30 @@ export function EditorLayout({ onBackToHub }: Props) {
 
   const dropElementOnWall = useEditorStore((s) => s.dropElementOnWall)
   const dropFurnitureOnFloor = useEditorStore((s) => s.dropFurnitureOnFloor)
+  const dropLightInStand = useEditorStore((s) => s.dropLightInStand)
 
   const onDropFiles = useCallback(
     async (e: React.DragEvent) => {
       e.preventDefault()
       setDragDepth(0)
+
+      // Drag lumière catalogue → volume (hit sol pour XZ)
+      const lightId = e.dataTransfer.getData(LIGHT_DRAG_MIME)
+      if (lightId) {
+        const { camera, canvas } = sceneBridge
+        const hit =
+          camera && canvas
+            ? hitFloorAtClient(e.clientX, e.clientY, canvas, camera)
+            : null
+        if (hit) {
+          dropLightInStand(lightId, hit.x, hit.z)
+          setDropHint('Lumière placée')
+        } else {
+          setDropHint('Vise le sol du stand')
+        }
+        window.setTimeout(() => setDropHint(null), 2400)
+        return
+      }
 
       // Drag mobilier catalogue → sol
       const furnitureId = e.dataTransfer.getData(FURNITURE_DRAG_MIME)
@@ -177,7 +207,7 @@ export function EditorLayout({ onBackToHub }: Props) {
       }
       window.setTimeout(() => setDropHint(null), 2400)
     },
-    [dropAssetOnWall, dropElementOnWall, dropFurnitureOnFloor],
+    [dropAssetOnWall, dropElementOnWall, dropFurnitureOnFloor, dropLightInStand],
   )
 
   return (

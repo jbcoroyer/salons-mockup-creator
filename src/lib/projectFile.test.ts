@@ -47,6 +47,21 @@ function sampleSnapshot(): ProjectSnapshot {
       hidden: false,
     },
   ]
+  stand.lights = [
+    {
+      id: 'light-1',
+      catalogId: 'spot-plafond',
+      x: 40,
+      y: 245,
+      z: -20,
+      rotationY: 0,
+      intensity: 80,
+      kelvin: 3000,
+      beamDeg: 35,
+      locked: false,
+      hidden: false,
+    },
+  ]
   return {
     id: 'proj-test',
     name: 'Test CAHE',
@@ -89,6 +104,9 @@ describe('projectFile round-trip', () => {
     expect(file.project.stand.placedItems).toHaveLength(1)
     expect(file.project.stand.furniture).toHaveLength(1)
     expect(file.project.stand.furniture[0]?.catalogId).toBe('table-round-80')
+    expect(file.project.stand.lights).toHaveLength(1)
+    expect(file.project.stand.lights[0]?.catalogId).toBe('spot-plafond')
+    expect(file.project.stand.lights[0]?.kelvin).toBe(3000)
     expect(file.assets[0]?.id).toBe('asset-1')
     expect(file.assets[0]?.sourceKey).toBe(sampleAsset.sourceKey)
   })
@@ -113,6 +131,8 @@ describe('projectFile round-trip', () => {
     expect(restored.stand.placedItems?.[0]?.catalogId).toBe('frame-80x120')
     expect(restored.stand.placedItems?.[0]?.assetId).toBe('asset-1')
     expect(restored.stand.furniture?.[0]?.catalogId).toBe('table-round-80')
+    expect(restored.stand.lights?.[0]?.catalogId).toBe('spot-plafond')
+    expect(restored.stand.lights?.[0]?.intensity).toBe(80)
     expect(restored.assetIds).toEqual(['asset-1'])
 
     const assets = projectFileToAssets(again)
