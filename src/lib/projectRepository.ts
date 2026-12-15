@@ -21,7 +21,14 @@ export class ProjectRepository {
     const metas: ProjectMeta[] = []
     for (const id of ids) {
       const meta = await this.db.get<ProjectMeta>(STORAGE_KEYS.projectMeta(id))
-      if (meta) metas.push(meta)
+      if (!meta) continue
+      const thumb = await this.loadThumbnailBlob(id)
+      const hasThumbnail = Boolean(thumb)
+      metas.push({
+        ...meta,
+        hasThumbnail,
+        thumbnailUrl: thumb ? URL.createObjectURL(thumb) : undefined,
+      })
     }
     return metas.sort((a, b) => b.updatedAt - a.updatedAt)
   }
@@ -53,7 +60,14 @@ export class ProjectRepository {
   async saveProject(
     snapshot: ProjectSnapshot,
     assets: Record<string, VisualAsset>,
+    options?: { thumbnail?: Blob | null },
   ): Promise<void> {
+    const existingThumb = await this.loadThumbnailBlob(snapshot.id)
+    const hasThumbnail =
+      options?.thumbnail !== undefined
+        ? options.thumbnail != null
+        : Boolean(existingThumb)
+
     const meta: ProjectMeta = {
       id: snapshot.id,
       name: snapshot.name,
@@ -61,6 +75,7 @@ export class ProjectRepository {
       createdAt: snapshot.createdAt,
       presetId: snapshot.selectedPresetId,
       areaM2: snapshot.areaM2,
+      hasThumbnail,
     }
 
     const index =
@@ -74,6 +89,10 @@ export class ProjectRepository {
     await this.db.set(STORAGE_KEYS.projectData(snapshot.id), snapshot)
     await this.db.set(STORAGE_KEYS.activeProjectId, snapshot.id)
 
+    if (options?.thumbnail) {
+      await this.saveThumbnail(snapshot.id, options.thumbnail)
+    }
+
     for (const asset of Object.values(assets)) {
       await this.saveAsset(asset)
     }
@@ -82,12 +101,33 @@ export class ProjectRepository {
     // tous les assets référencés ; les non listés restent pour réemploi).
   }
 
+  async saveThumbnail(projectId: string, blob: Blob): Promise<void> {
+    await this.db.set(STORAGE_KEYS.projectThumbnail(projectId), blob)
+    const meta = await this.db.get<ProjectMeta>(
+      STORAGE_KEYS.projectMeta(projectId),
+    )
+    if (meta && !meta.hasThumbnail) {
+      await this.db.set(STORAGE_KEYS.projectMeta(projectId), {
+        ...meta,
+        hasThumbnail: true,
+      })
+    }
+  }
+
+  async loadThumbnailBlob(projectId: string): Promise<Blob | null> {
+    return (
+      (await this.db.get<Blob>(STORAGE_KEYS.projectThumbnail(projectId))) ??
+      null
+    )
+  }
+
   async deleteProject(id: string): Promise<void> {
     const snapshot = await this.db.get<ProjectSnapshot>(
       STORAGE_KEYS.projectData(id),
     )
     await this.db.delete(STORAGE_KEYS.projectMeta(id))
     await this.db.delete(STORAGE_KEYS.projectData(id))
+    await this.db.delete(STORAGE_KEYS.projectThumbnail(id))
     const index =
       (await this.db.get<string[]>(STORAGE_KEYS.projectIndex)) ?? []
     await this.db.set(

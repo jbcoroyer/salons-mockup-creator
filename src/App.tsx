@@ -3,7 +3,12 @@ import { EditorLayout } from '@/ui/EditorLayout'
 import { HomeHub } from '@/ui/HomeHub'
 import { LoadingBar } from '@/ui/LoadingBar'
 import { useAppLoading } from '@/lib/appLoading'
-import { hydrateEditor, startPersistence } from '@/lib/persistence'
+import {
+  hydrateEditor,
+  saveCurrentProject,
+  startPersistence,
+  upgradeThumbnailFromScene,
+} from '@/lib/persistence'
 import { useEditorStore } from '@/store/editorStore'
 
 type AppView = 'hub' | 'editor'
@@ -158,7 +163,16 @@ export default function App() {
               }}
             />
           ) : (
-            <EditorLayout onBackToHub={() => setView('hub')} />
+            <EditorLayout
+              onBackToHub={() => {
+                void (async () => {
+                  // Capture WebGL tant que la scène est encore montée
+                  await upgradeThumbnailFromScene()
+                  await saveCurrentProject({ forceThumbnail: true })
+                  setView('hub')
+                })()
+              }}
+            />
           )}
         </AppErrorBoundary>
       )}
