@@ -3,7 +3,10 @@ import type { ReactNode } from 'react'
 
 export type RailItem = {
   id: string
+  /** Libellé court sous l’icône (shelf). */
   label: string
+  /** Tooltip FR court. */
+  tooltip: string
   icon: LucideIcon
   /** Point accent (ex. sélection active). */
   badge?: boolean
@@ -16,41 +19,78 @@ type Props = {
   onSelect: (id: string) => void
   /** 'left' | 'right' — bordure du côté contenu. */
   edge?: 'left' | 'right'
+  /** Libellé accessibilité du rail. */
+  ariaLabel?: string
 }
 
-/** Rail d’icônes vertical — un outil actif à la fois. */
-export function SideRail({ items, activeId, onSelect, edge = 'right' }: Props) {
+/**
+ * Rail type « shelf » Chromebook / Material You :
+ * un job par icône, filled si actif / outlined sinon, libellé lisible.
+ */
+export function SideRail({
+  items,
+  activeId,
+  onSelect,
+  edge = 'right',
+  ariaLabel = 'Navigation panneau',
+}: Props) {
   return (
     <nav
       className={[
-        'flex w-12 shrink-0 flex-col items-center gap-1 bg-[var(--bg-panel)] py-2',
+        'rail-shelf flex w-[4.25rem] shrink-0 flex-col items-center gap-1.5 py-3',
         edge === 'right'
           ? 'border-r border-[var(--border)]'
           : 'border-l border-[var(--border)]',
       ].join(' ')}
-      aria-label="Navigation panneau"
+      aria-label={ariaLabel}
     >
-      {items.map(({ id, label, icon: Icon, badge, disabled }) => {
+      {items.map(({ id, label, tooltip, icon: Icon, badge, disabled }) => {
         const active = activeId === id
         return (
           <button
             key={id}
             type="button"
-            title={label}
-            aria-label={label}
+            title={tooltip}
+            aria-label={tooltip}
             aria-pressed={active}
             disabled={disabled}
             onClick={() => onSelect(id)}
             className={[
-              'relative flex h-10 w-10 items-center justify-center rounded-xl transition-colors disabled:opacity-35',
+              'rail-item relative flex w-[3.6rem] flex-col items-center gap-1 px-1 py-2 disabled:opacity-35',
               active
-                ? 'bg-[var(--accent-soft)] text-[var(--accent-text)]'
-                : 'text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text)]',
+                ? 'text-[var(--accent-text)]'
+                : 'text-[var(--text-muted)]',
             ].join(' ')}
           >
-            <Icon className="h-4.5 w-4.5 h-4 w-4" aria-hidden />
+            <span
+              className={[
+                'flex h-9 w-9 items-center justify-center rounded-[var(--radius-md)] transition-[background,box-shadow] duration-150',
+                active
+                  ? 'bg-[var(--accent-soft)] shadow-[var(--shadow-soft)]'
+                  : 'bg-transparent',
+              ].join(' ')}
+            >
+              <Icon
+                className="h-[1.2rem] w-[1.2rem] shrink-0"
+                strokeWidth={active ? 2.15 : 1.65}
+                fill={active ? 'currentColor' : 'none'}
+                fillOpacity={active ? 0.22 : 0}
+                aria-hidden
+              />
+            </span>
+            <span
+              className={[
+                'max-w-full truncate text-center text-[10px] font-semibold leading-tight tracking-wide',
+                active ? 'text-[var(--accent-text)]' : 'text-[var(--text-muted)]',
+              ].join(' ')}
+            >
+              {label}
+            </span>
             {badge && !active ? (
-              <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-[var(--accent)]" />
+              <span
+                className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[var(--accent)] ring-2 ring-[var(--bg-shelf)]"
+                aria-hidden
+              />
             ) : null}
           </button>
         )
@@ -65,21 +105,21 @@ type PaneProps = {
   children: ReactNode
 }
 
-/** En-tête + zone scrollable d’un panneau latéral. */
+/** En-tête + zone scrollable — surface panel Material You. */
 export function SidePane({ title, hint, children }: PaneProps) {
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-      <div className="shrink-0 border-b border-[var(--border)] px-3 py-2.5">
-        <h2 className="text-sm font-semibold tracking-tight text-[var(--text)]">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[var(--bg-panel)]">
+      <div className="shrink-0 border-b border-[var(--border)] px-3.5 py-3">
+        <h2 className="text-[15px] font-semibold tracking-tight text-[var(--text)]">
           {title}
         </h2>
         {hint ? (
-          <p className="mt-0.5 text-[11px] leading-snug text-[var(--text-muted)]">
+          <p className="mt-1 text-[12px] leading-snug text-[var(--text-muted)]">
             {hint}
           </p>
         ) : null}
       </div>
-      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-x-hidden overflow-y-auto p-3">
+      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-x-hidden overflow-y-auto p-3.5">
         {children}
       </div>
     </div>

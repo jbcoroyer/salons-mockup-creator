@@ -11,13 +11,7 @@ import {
   type OpenCorner,
 } from '@/lib/standGeometry'
 import type { ProjectMeta } from '@/lib/projectTypes'
-import {
-  createNewProject,
-  exportProjectJsonFile,
-  importProjectJsonFile,
-  listSavedProjects,
-  loadProjectIntoStore,
-} from '@/lib/persistence'
+import { listSavedProjects, loadProjectIntoStore } from '@/lib/persistence'
 import { useEditorStore } from '@/store/editorStore'
 import { CollapsibleSection } from './CollapsibleSection'
 import { NumberField } from './NumberField'
@@ -76,7 +70,7 @@ export function StandSetupPanel() {
         open={openSection === 'projet'}
         onToggle={() => toggle('projet')}
       >
-        <Field label="Nom">
+        <Field label="Nom du projet">
           <input
             type="text"
             className="field-input w-full text-sm"
@@ -84,41 +78,10 @@ export function StandSetupPanel() {
             onChange={(e) => setProjectName(e.target.value)}
           />
         </Field>
-        <div className="flex flex-wrap gap-1.5">
-          <button
-            type="button"
-            className="btn-ghost text-xs"
-            onClick={() => {
-              void createNewProject().then(refreshProjects)
-            }}
-          >
-            Nouveau
-          </button>
-          <button
-            type="button"
-            className="btn-ghost text-xs"
-            onClick={() => {
-              void exportProjectJsonFile()
-            }}
-          >
-            Enregistrer JSON
-          </button>
-          <label className="btn-ghost cursor-pointer text-xs">
-            Ouvrir JSON
-            <input
-              type="file"
-              accept="application/json,.json,.stand.json"
-              className="hidden"
-              onChange={(e) => {
-                const f = e.target.files?.[0]
-                e.target.value = ''
-                if (f) {
-                  void importProjectJsonFile(f).then(refreshProjects)
-                }
-              }}
-            />
-          </label>
-        </div>
+        <CompanyNameField />
+        <p className="text-[11px] leading-relaxed text-[var(--text-muted)]">
+          Fichier (nouveau, ouvrir, enregistrer) → barre du haut.
+        </p>
         {projects.length > 1 ? (
           <ul className="flex max-h-28 flex-col gap-1 overflow-auto">
             {projects.map((p) => (
@@ -307,6 +270,43 @@ function Field({
         {label}
       </span>
       {children}
+    </label>
+  )
+}
+
+/** Nom affiché sur la dalle — unique ici (plus dans l’inspecteur droit). */
+function CompanyNameField() {
+  const name = useEditorStore((s) => s.stand.company.name)
+  const setCompanyName = useEditorStore((s) => s.setCompanyName)
+  const [draft, setDraft] = useState(name)
+  const [focused, setFocused] = useState(false)
+
+  useEffect(() => {
+    if (!focused) setDraft(name)
+  }, [name, focused])
+
+  return (
+    <label className="flex flex-col gap-1.5">
+      <span className="text-[11px] font-medium tracking-wide text-[var(--text-muted)]">
+        Nom sur la dalle
+      </span>
+      <input
+        type="text"
+        className="field-input w-full text-sm"
+        value={draft}
+        onFocus={(e) => {
+          setFocused(true)
+          e.currentTarget.select()
+        }}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={() => {
+          setFocused(false)
+          setCompanyName(draft)
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') e.currentTarget.blur()
+        }}
+      />
     </label>
   )
 }

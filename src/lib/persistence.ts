@@ -156,7 +156,8 @@ export async function importProjectJsonFile(file: File): Promise<void> {
 }
 
 /**
- * Au démarrage : restaure le projet actif (IDB puis cloud), sinon crée un projet.
+ * Au démarrage (hub) : merge index cloud/local, active l’autosave.
+ * Ne crée pas de projet — le hub propose « Créer de zéro » / ouvrir un récent.
  */
 export async function hydrateEditor(): Promise<void> {
   useEditorStore.getState().setPersistenceStatus('loading')
@@ -174,39 +175,31 @@ export async function hydrateEditor(): Promise<void> {
       /* offline */
     }
 
+    // Précharge le projet actif en mémoire (reprise rapide depuis le hub)
     const activeId =
       (await localKv.get<string>(STORAGE_KEYS.activeProjectId)) ??
       (await projectRepository.getActiveProjectId())
 
     if (activeId) {
-      const ok = await loadProjectIntoStore(activeId)
-      if (ok) {
-        hydrated = true
-        return
-      }
+      await loadProjectIntoStore(activeId)
+    } else {
+      useEditorStore.getState().setPersistenceStatus('idle')
     }
-
-    const projects = await projectRepository.listProjects()
-    if (projects[0]) {
-      const ok = await loadProjectIntoStore(projects[0].id)
-      if (ok) {
-        hydrated = true
-        return
-      }
-    }
-
-    // Premier lancement
-    const id = newProjectId()
-    const now = Date.now()
-    useEditorStore.getState().resetToNewProject(id, now)
     hydrated = true
-    await saveCurrentProject()
   } catch (err) {
     console.warn('[persistence] hydrate failed, session volatile', err)
-    const id = newProjectId()
-    useEditorStore.getState().resetToNewProject(id, Date.now())
     hydrated = true
     useEditorStore.getState().setPersistenceStatus('error')
+  }
+}
+
+/** Supprime un projet (hub). */
+export async function deleteSavedProject(id: string): Promise<void> {
+  await projectRepository.deleteProject(id)
+  const current = useEditorStore.getState().projectId
+  if (current === id) {
+    clearLocalAutosave()
+    useEditorStore.getState().setPersistenceStatus('idle')
   }
 }
 
