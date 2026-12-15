@@ -22,7 +22,6 @@ import {
 } from 'react'
 import { useStore } from 'zustand'
 import { getShowPreset } from '@/presets'
-import { exportViewPng } from '@/lib/exportView'
 import { presetNeedsCotesConfirmation } from '@/lib/presetCotes'
 import { OPEN_CORNER_OPTIONS } from '@/lib/standGeometry'
 import {
@@ -37,6 +36,7 @@ import {
   normalizeCameraMode,
 } from '@/scene/cameraPresets'
 import { useEditorStore } from '@/store/editorStore'
+import { ExportDialog } from './ExportDialog'
 
 function getFullscreenElement(): Element | null {
   const doc = document as Document & {
@@ -99,6 +99,7 @@ export function Toolbar({ onBackToHub }: ToolbarProps) {
   const canRedo = temporal.futureStates.length > 0
 
   const [isFullscreen, setIsFullscreen] = useState(false)
+  const [exportOpen, setExportOpen] = useState(false)
 
   const syncFullscreen = useCallback(() => {
     setIsFullscreen(Boolean(getFullscreenElement()))
@@ -378,16 +379,9 @@ export function Toolbar({ onBackToHub }: ToolbarProps) {
         <ToolbarDivider />
 
         <ToolbarChipButton
-          label="PNG"
-          title="Exporter la vue en PNG"
-          onClick={() => {
-            const ok = exportViewPng({ filename: projectName })
-            if (!ok) {
-              window.alert(
-                'Impossible de capturer la vue — attendez que la scène soit chargée.',
-              )
-            }
-          }}
+          label="Export"
+          title="Exporter l’image (résolution et format)"
+          onClick={() => setExportOpen(true)}
         >
           <ImageDown className="h-3.5 w-3.5" strokeWidth={1.85} />
         </ToolbarChipButton>
@@ -400,6 +394,12 @@ export function Toolbar({ onBackToHub }: ToolbarProps) {
           <HardDrive className="h-4 w-4" strokeWidth={1.75} />
         </ToolbarIconButton>
       </div>
+
+      <ExportDialog
+        open={exportOpen}
+        onClose={() => setExportOpen(false)}
+        projectName={projectName}
+      />
     </header>
   )
 }
