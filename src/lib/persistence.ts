@@ -45,7 +45,7 @@ export function buildSnapshotFromStore(): ProjectSnapshot {
     openCorner: s.openCorner,
     stand: structuredClone(s.stand),
     assetIds: Object.keys(s.assets),
-    showGrid: s.showGrid,
+    showGrid: false,
     showAxes: s.showAxes,
     showUpperStructure: s.showUpperStructure,
     showBleedOverlay: s.showBleedOverlay,
@@ -221,7 +221,6 @@ export function startPersistence(): () => void {
       state.openCorner === prev.openCorner &&
       state.selectedPresetId === prev.selectedPresetId &&
       state.projectName === prev.projectName &&
-      state.showGrid === prev.showGrid &&
       state.showAxes === prev.showAxes &&
       state.showUpperStructure === prev.showUpperStructure &&
       state.showBleedOverlay === prev.showBleedOverlay &&

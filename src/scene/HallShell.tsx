@@ -1,6 +1,13 @@
 import { useGLTF } from '@react-three/drei'
 import { useLayoutEffect, useMemo, useRef } from 'react'
-import type { Mesh, MeshStandardMaterial, Object3D, SpotLight } from 'three'
+import {
+  Plane,
+  Vector3,
+  type Mesh,
+  type MeshStandardMaterial,
+  type Object3D,
+  type SpotLight,
+} from 'three'
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js'
 
 const WAREHOUSE_URL = '/models/warehouse.glb'
@@ -19,6 +26,19 @@ export const WAREHOUSE_NATIVE = {
 export const WAREHOUSE_CM_SCALE = 200
 
 /**
+ * Coupe le toit voûté (mesh Metal unique murs+toit).
+ * Sous ce Y natif : murs ; au-dessus : plafond / voûte masqués.
+ * ≈ 3.0 m natifs → ~605 cm monde, sous la caméra iso typique (~675 cm)
+ * pour un hall ouvert et un stand toujours lisible au dézoom.
+ */
+export const WAREHOUSE_ROOF_CLIP_NATIVE_Y = 3.0
+
+/** Hauteur monde (cm) du plan de coupe plafond. */
+export function warehouseRoofClipYCm(scale = WAREHOUSE_CM_SCALE): number {
+  return (WAREHOUSE_ROOF_CLIP_NATIVE_Y - WAREHOUSE_NATIVE.minY) * scale
+}
+
+/**
  * Bandes LED plafond (verts emissive y>3.2), Z natives.
  */
 export const WAREHOUSE_LED_STRIPS_Z = [
@@ -29,7 +49,10 @@ const LED_Y = 4.05
 const LED_X0 = 3.2
 const LED_X1 = 12.8
 
-function prepareWarehouse(root: Object3D) {
+function prepareWarehouse(root: Object3D, roofClipYCm: number) {
+  // Normal (0,-1,0) + constant = clipY → masque y > clipY (toit).
+  const roofClip = new Plane(new Vector3(0, -1, 0), roofClipYCm)
+
   root.traverse((obj) => {
     const mesh = obj as Mesh
     if (!mesh.isMesh) return
@@ -42,10 +65,16 @@ function prepareWarehouse(root: Object3D) {
       return
     }
 
-    const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material]
-    for (const mat of mats) {
-      if (!mat || !('roughness' in mat)) continue
-      const m = mat as MeshStandardMaterial
+    const srcMats = Array.isArray(mesh.material)
+      ? mesh.material
+      : [mesh.material]
+    const cloned = srcMats.map((mat) => {
+      if (!mat || !('roughness' in mat)) return mat
+      const m = (mat as MeshStandardMaterial).clone()
+      // Toit + géométrie LED plafond : hors champ pour lisibilité du stand.
+      m.clippingPlanes = [roofClip]
+      m.clipShadows = true
+
       if (/Wet|Concrete/i.test(m.name ?? '')) {
         m.roughness = 0.96
         m.metalness = 0.04
@@ -58,7 +87,11 @@ function prepareWarehouse(root: Object3D) {
         m.roughness = Math.max(m.roughness ?? 0.5, 0.55)
         m.envMapIntensity = Math.min(m.envMapIntensity ?? 0.5, 0.25)
       }
-    }
+      return m
+    })
+    const first = cloned[0]
+    if (!first) return
+    mesh.material = Array.isArray(mesh.material) ? cloned : first
   })
 }
 
@@ -175,16 +208,18 @@ function WarehouseCeilingLights({ scale: s }: { scale: number }) {
 
 /**
  * Décor hall : warehouse GLB + fill / LED plafond équilibrés.
+ * Toit voûté coupé (clipping) pour ne jamais masquer le stand en iso/dézoom.
  */
 export function HallShell() {
   const { scene } = useGLTF(WAREHOUSE_URL)
+  const s = WAREHOUSE_CM_SCALE
+  const roofClipYCm = warehouseRoofClipYCm(s)
   const model = useMemo(() => {
     const clone = scene.clone(true)
-    prepareWarehouse(clone)
+    prepareWarehouse(clone, roofClipYCm)
     return clone
-  }, [scene])
+  }, [scene, roofClipYCm])
 
-  const s = WAREHOUSE_CM_SCALE
   const [cx, , cz] = WAREHOUSE_NATIVE.center
   const position: [number, number, number] = [
     -cx * s,
