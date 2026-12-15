@@ -3,6 +3,10 @@ import { LOADING_IDS, useAppLoading } from '@/lib/appLoading'
 import type { ProjectMeta, ProjectSnapshot } from '@/lib/projectTypes'
 import { projectRepository } from '@/lib/projectRepository'
 import {
+  buildProjectThumbnailBlob,
+  canCaptureSceneThumbnail,
+} from '@/lib/projectThumbnail'
+import {
   buildProjectFile,
   clearLocalAutosave,
   downloadProjectJson,
@@ -54,7 +58,55 @@ export function buildSnapshotFromStore(): ProjectSnapshot {
   }
 }
 
-export async function saveCurrentProject(): Promise<void> {
+/** Dernière vignette écrite (évite capture WebGL à chaque autosave 600 ms). */
+let lastThumbnailAt = 0
+const THUMBNAIL_MIN_INTERVAL_MS = 8_000
+
+async function resolveThumbnailForSave(
+  snap: ProjectSnapshot,
+  options?: { force?: boolean },
+): Promise<Blob | undefined> {
+  const force = options?.force === true
+  const now = Date.now()
+  if (!force && now - lastThumbnailAt < THUMBNAIL_MIN_INTERVAL_MS) {
+    // Garde la vignette existante si déjà présente
+    const existing = await projectRepository.loadThumbnailBlob(snap.id)
+    if (existing) return undefined
+  }
+  try {
+    const blob = await buildProjectThumbnailBlob(snap.stand)
+    lastThumbnailAt = Date.now()
+    return blob
+  } catch (err) {
+    console.warn('[persistence] thumbnail failed', err)
+    return undefined
+  }
+}
+
+/**
+ * Régénère la vignette hub (capture scène si dispo, sinon rendu simplifié).
+ * Appelé à la sauvegarde et après ouverture une fois la scène prête.
+ */
+export async function refreshProjectThumbnail(
+  projectId?: string,
+): Promise<boolean> {
+  const snap = buildSnapshotFromStore()
+  const id = projectId ?? snap.id
+  if (!id || snap.id !== id) return false
+  try {
+    const blob = await buildProjectThumbnailBlob(snap.stand)
+    await projectRepository.saveThumbnail(id, blob)
+    lastThumbnailAt = Date.now()
+    return true
+  } catch (err) {
+    console.warn('[persistence] refresh thumbnail failed', err)
+    return false
+  }
+}
+
+export async function saveCurrentProject(options?: {
+  forceThumbnail?: boolean
+}): Promise<void> {
   if (!hydrated) return
   if (saveTimer) {
     clearTimeout(saveTimer)
@@ -68,7 +120,14 @@ export async function saveCurrentProject(): Promise<void> {
   try {
     // Active id en cache local avant upload assets (chemin Storage)
     await localKv.set(STORAGE_KEYS.activeProjectId, snap.id)
-    await projectRepository.saveProject(snap, assets)
+    const thumbnail = await resolveThumbnailForSave(snap, {
+      force: options?.forceThumbnail,
+    })
+    await projectRepository.saveProject(
+      snap,
+      assets,
+      thumbnail ? { thumbnail } : undefined,
+    )
     // Miroir localStorage (structure, sans previews) — récupération rapide
     try {
       const file = await buildProjectFile(snap, assets, {
@@ -121,11 +180,32 @@ export async function loadProjectIntoStore(id: string): Promise<boolean> {
     }
     useEditorStore.getState().hydrateFromSnapshot(loaded.snapshot, loaded.assets)
     await localKv.set(STORAGE_KEYS.activeProjectId, id)
+    // Vignette manquante → rendu simplifié immédiat ; capture 3D plus tard
+    const existing = await projectRepository.loadThumbnailBlob(id)
+    if (!existing) {
+      try {
+        const blob = await buildProjectThumbnailBlob(loaded.snapshot.stand)
+        await projectRepository.saveThumbnail(id, blob)
+      } catch (thumbErr) {
+        console.warn('[persistence] thumbnail on open failed', thumbErr)
+      }
+    }
     useEditorStore.getState().setPersistenceStatus('saved')
     return true
   } finally {
     useAppLoading.getState().end(LOADING_IDS.projectOpen)
   }
+}
+
+/**
+ * Après chargement scène : remplace une vignette simplifiée par une capture 3D.
+ * No-op si WebGL pas prêt.
+ */
+export async function upgradeThumbnailFromScene(): Promise<boolean> {
+  if (!hydrated || !canCaptureSceneThumbnail()) return false
+  const id = useEditorStore.getState().projectId
+  if (!id) return false
+  return refreshProjectThumbnail(id)
 }
 
 export async function createNewProject(): Promise<void> {

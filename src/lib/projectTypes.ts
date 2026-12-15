@@ -21,6 +21,13 @@ export type ProjectMeta = {
   createdAt: number
   presetId: string
   areaM2: number
+  /** Vignette stand présente en stockage. */
+  hasThumbnail?: boolean
+  /**
+   * URL objet (blob:) pour l’UI hub — éphémère, non persistée.
+   * Remplie par `listProjects` / `getProjectThumbnailUrl`.
+   */
+  thumbnailUrl?: string
 }
 
 /** Snapshot éditeur sérialisable (sans blobs). */
@@ -65,6 +72,8 @@ export const STORAGE_KEYS = {
   activeProjectId: 'project:activeId',
   projectMeta: (id: string) => `project:${id}:meta`,
   projectData: (id: string) => `project:${id}:data`,
+  /** Vignette JPEG du stand (hub). */
+  projectThumbnail: (id: string) => `project:${id}:thumbnail`,
   assetMeta: (id: string) => `asset:${id}:meta`,
   assetPreview: (id: string) => `asset:${id}:preview`,
   /** Original fichier (réoptimisation si preview noire). */

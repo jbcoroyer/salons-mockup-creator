@@ -42,6 +42,7 @@ export function HomeHub({ onOpenEditor }: Props) {
   const [loading, setLoading] = useState(true)
   const [busyId, setBusyId] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const thumbUrlsRef = useRef<string[]>([])
 
   const refresh = useCallback(async () => {
     setLoading(true)
@@ -49,11 +50,27 @@ export function HomeHub({ onOpenEditor }: Props) {
       .getState()
       .begin(HUB_LIST_LOADING_ID, 'hydrate', 'Chargement des projets…')
     try {
+      for (const url of thumbUrlsRef.current) {
+        URL.revokeObjectURL(url)
+      }
+      thumbUrlsRef.current = []
       const list = await listSavedProjects()
+      thumbUrlsRef.current = list
+        .map((p) => p.thumbnailUrl)
+        .filter((u): u is string => Boolean(u))
       setProjects(list)
     } finally {
       useAppLoading.getState().end(HUB_LIST_LOADING_ID)
       setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    return () => {
+      for (const url of thumbUrlsRef.current) {
+        URL.revokeObjectURL(url)
+      }
+      thumbUrlsRef.current = []
     }
   }, [])
 
@@ -222,9 +239,22 @@ export function HomeHub({ onOpenEditor }: Props) {
                     className="flex flex-1 flex-col items-stretch p-0 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--outline-focus)] disabled:opacity-60"
                   >
                     <div
-                      className="h-20 bg-[linear-gradient(135deg,#e8d5c4_0%,#f4efe8_45%,#d9e8f2_100%)]"
+                      className="relative h-[7.25rem] overflow-hidden bg-[linear-gradient(135deg,#e8d5c4_0%,#f4efe8_45%,#d9e8f2_100%)]"
                       aria-hidden
-                    />
+                    >
+                      {p.thumbnailUrl ? (
+                        <img
+                          src={p.thumbnailUrl}
+                          alt=""
+                          className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.03]"
+                          draggable={false}
+                        />
+                      ) : (
+                        <div className="flex h-full items-center justify-center text-[11px] font-medium text-[var(--text-muted)]/80">
+                          Aperçu à venir
+                        </div>
+                      )}
+                    </div>
                     <div className="flex flex-1 flex-col gap-1 px-4 py-3.5">
                       <span className="truncate text-[15px] font-semibold text-[var(--text)]">
                         {p.name || 'Sans nom'}

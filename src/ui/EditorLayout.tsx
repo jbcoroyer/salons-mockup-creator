@@ -17,6 +17,7 @@ import { ImportProgressModal } from './ImportProgressModal'
 import { InspectorPanel } from './InspectorPanel'
 import { LibraryPanel } from './LibraryPanel'
 import { SceneLoadingSync } from './SceneLoadingSync'
+import { ThumbnailCaptureSync } from './ThumbnailCaptureSync'
 import { Toolbar } from './Toolbar'
 
 function isTypingTarget(target: EventTarget | null): boolean {
@@ -265,6 +266,7 @@ export function EditorLayout({ onBackToHub }: Props) {
         <InspectorPanel />
       </div>
       <SceneLoadingSync />
+      <ThumbnailCaptureSync />
       <ImportProgressModal />
     </div>
   )
