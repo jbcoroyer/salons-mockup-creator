@@ -5,6 +5,7 @@ import {
   clampLightToStand,
   createPlacedLight,
   lightRenderIntensity,
+  lightRenderPower,
   snapLightPose,
 } from '@/lib/lightPlacement'
 
@@ -39,18 +40,31 @@ describe('placement lumières', () => {
     const high = lightRenderIntensity('spot', 90)
     expect(high).toBeGreaterThan(low)
   })
+
+  it('power (lm) croît et 100% >> 0%', () => {
+    const zero = lightRenderPower('spot', 0)
+    const full = lightRenderPower('spot', 100)
+    expect(full).toBeGreaterThan(zero * 5)
+    expect(full).toBeGreaterThan(20000)
+  })
 })
 
 describe('kelvin', () => {
-  it('chaud plus rouge que froid', () => {
-    const [rWarm] = kelvinToRgb(2700)
-    const [rCool, , bCool] = kelvinToRgb(6500)
+  it('chaud plus rouge que froid — écart 2700/6500 évident', () => {
+    const [rWarm, gWarm, bWarm] = kelvinToRgb(2700)
+    const [rCool, gCool, bCool] = kelvinToRgb(6500)
     expect(rWarm).toBeGreaterThan(0.9)
+    expect(bWarm).toBeLessThan(0.35)
     expect(bCool).toBeGreaterThan(0.9)
-    expect(rCool).toBeLessThanOrEqual(1)
+    expect(rCool).toBeLessThan(0.85)
+    // Canal rouge : chaud >> froid ; bleu : froid >> chaud
+    expect(rWarm - rCool).toBeGreaterThan(0.2)
+    expect(bCool - bWarm).toBeGreaterThan(0.5)
+    expect(gWarm).toBeLessThan(gCool + 0.05)
   })
 
   it('hex valide', () => {
     expect(kelvinToHex(4000)).toMatch(/^#[0-9a-f]{6}$/)
+    expect(kelvinToHex(2700)).not.toBe(kelvinToHex(6500))
   })
 })

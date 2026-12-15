@@ -63,23 +63,35 @@ export function createPlacedLight(
   }
 }
 
-/** Intensité Three.js à partir du % UI et du type. */
-export function lightRenderIntensity(
+/**
+ * Puissance lumineuse (lm) → `SpotLight.power` / `PointLight.power`.
+ * Dimensionnée pour dominer le fill hall localement (sinon Kelvin /
+ * intensité quasi invisibles en 3D).
+ */
+export function lightRenderPower(
   kind: CatalogLight['kind'],
   intensityPct: number,
 ): number {
   const t = Math.min(100, Math.max(0, intensityPct)) / 100
   switch (kind) {
     case 'spot':
-      return 160 + t * 720
+      return 1200 + t * 28000
     case 'wash':
-      return 140 + t * 680
+      return 1600 + t * 34000
     case 'recessed':
-      return 120 + t * 520
+      return 1000 + t * 22000
     case 'pendant':
-      return 90 + t * 420
+      return 900 + t * 18000
     case 'led':
     default:
-      return 80 + t * 360
+      return 800 + t * 16000
   }
+}
+
+/** @deprecated Prefer lightRenderPower — candela dérivée (power / 4π). */
+export function lightRenderIntensity(
+  kind: CatalogLight['kind'],
+  intensityPct: number,
+): number {
+  return lightRenderPower(kind, intensityPct) / (4 * Math.PI)
 }
