@@ -3,7 +3,7 @@ import { LOADING_IDS, useAppLoading } from '@/lib/appLoading'
 import type { ProjectMeta, ProjectSnapshot } from '@/lib/projectTypes'
 import { projectRepository } from '@/lib/projectRepository'
 import {
-  buildProjectThumbnailBlob,
+  captureSceneThumbnailBlob,
   canCaptureSceneThumbnail,
 } from '@/lib/projectThumbnail'
 import {
@@ -58,10 +58,14 @@ export function buildSnapshotFromStore(): ProjectSnapshot {
   }
 }
 
-/** Dernière vignette écrite (évite capture WebGL à chaque autosave 600 ms). */
+/** Dernière vignette WebGL écrite (évite capture à chaque autosave 600 ms). */
 let lastThumbnailAt = 0
 const THUMBNAIL_MIN_INTERVAL_MS = 8_000
 
+/**
+ * Capture WebGL uniquement. Jamais de schéma 2D stocké.
+ * Si la scène n’est pas prête → undefined (garde l’existant).
+ */
 async function resolveThumbnailForSave(
   snap: ProjectSnapshot,
   options?: { force?: boolean },
@@ -69,12 +73,13 @@ async function resolveThumbnailForSave(
   const force = options?.force === true
   const now = Date.now()
   if (!force && now - lastThumbnailAt < THUMBNAIL_MIN_INTERVAL_MS) {
-    // Garde la vignette existante si déjà présente
     const existing = await projectRepository.loadThumbnailBlob(snap.id)
     if (existing) return undefined
   }
+  if (!canCaptureSceneThumbnail()) return undefined
   try {
-    const blob = await buildProjectThumbnailBlob(snap.stand)
+    const blob = await captureSceneThumbnailBlob()
+    if (!blob) return undefined
     lastThumbnailAt = Date.now()
     return blob
   } catch (err) {
@@ -84,8 +89,8 @@ async function resolveThumbnailForSave(
 }
 
 /**
- * Régénère la vignette hub (capture scène si dispo, sinon rendu simplifié).
- * Appelé à la sauvegarde et après ouverture une fois la scène prête.
+ * Régénère la vignette hub depuis le canvas WebGL (vue ¾).
+ * false si scène pas prête — ne écrit pas de fallback schéma.
  */
 export async function refreshProjectThumbnail(
   projectId?: string,
@@ -93,8 +98,10 @@ export async function refreshProjectThumbnail(
   const snap = buildSnapshotFromStore()
   const id = projectId ?? snap.id
   if (!id || snap.id !== id) return false
+  if (!canCaptureSceneThumbnail()) return false
   try {
-    const blob = await buildProjectThumbnailBlob(snap.stand)
+    const blob = await captureSceneThumbnailBlob()
+    if (!blob) return false
     await projectRepository.saveThumbnail(id, blob)
     lastThumbnailAt = Date.now()
     return true
@@ -180,16 +187,7 @@ export async function loadProjectIntoStore(id: string): Promise<boolean> {
     }
     useEditorStore.getState().hydrateFromSnapshot(loaded.snapshot, loaded.assets)
     await localKv.set(STORAGE_KEYS.activeProjectId, id)
-    // Vignette manquante → rendu simplifié immédiat ; capture 3D plus tard
-    const existing = await projectRepository.loadThumbnailBlob(id)
-    if (!existing) {
-      try {
-        const blob = await buildProjectThumbnailBlob(loaded.snapshot.stand)
-        await projectRepository.saveThumbnail(id, blob)
-      } catch (thumbErr) {
-        console.warn('[persistence] thumbnail on open failed', thumbErr)
-      }
-    }
+    // Pas de schéma 2D ici — ThumbnailCaptureSync capture le WebGL une fois la scène prête
     useEditorStore.getState().setPersistenceStatus('saved')
     return true
   } finally {
@@ -198,14 +196,24 @@ export async function loadProjectIntoStore(id: string): Promise<boolean> {
 }
 
 /**
- * Après chargement scène : remplace une vignette simplifiée par une capture 3D.
- * No-op si WebGL pas prêt.
+ * Après chargement scène : capture WebGL réelle pour le hub.
+ * No-op si WebGL pas prêt (réessayer via ThumbnailCaptureSync).
  */
 export async function upgradeThumbnailFromScene(): Promise<boolean> {
   if (!hydrated || !canCaptureSceneThumbnail()) return false
   const id = useEditorStore.getState().projectId
   if (!id) return false
   return refreshProjectThumbnail(id)
+}
+
+/** true si le projet actif n’a pas encore de vignette WebGL. */
+export async function projectNeedsSceneThumbnail(
+  projectId?: string,
+): Promise<boolean> {
+  const id = projectId ?? useEditorStore.getState().projectId
+  if (!id) return false
+  const existing = await projectRepository.loadThumbnailBlob(id)
+  return !existing
 }
 
 export async function createNewProject(): Promise<void> {

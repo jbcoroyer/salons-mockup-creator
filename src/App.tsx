@@ -7,6 +7,7 @@ import {
   hydrateEditor,
   saveCurrentProject,
   startPersistence,
+  upgradeThumbnailFromScene,
 } from '@/lib/persistence'
 import { useEditorStore } from '@/store/editorStore'
 
@@ -164,9 +165,12 @@ export default function App() {
           ) : (
             <EditorLayout
               onBackToHub={() => {
-                void saveCurrentProject({ forceThumbnail: true }).finally(() =>
-                  setView('hub'),
-                )
+                void (async () => {
+                  // Capture WebGL tant que la scène est encore montée
+                  await upgradeThumbnailFromScene()
+                  await saveCurrentProject({ forceThumbnail: true })
+                  setView('hub')
+                })()
               }}
             />
           )}

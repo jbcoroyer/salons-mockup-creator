@@ -250,8 +250,11 @@ export function HomeHub({ onOpenEditor }: Props) {
                           draggable={false}
                         />
                       ) : (
-                        <div className="flex h-full items-center justify-center text-[11px] font-medium text-[var(--text-muted)]/80">
-                          Aperçu à venir
+                        <div className="flex h-full flex-col items-center justify-center gap-1 px-3 text-center text-[11px] font-medium text-[var(--text-muted)]/80">
+                          <span>Ouvrir une fois</span>
+                          <span className="font-normal opacity-80">
+                            pour générer l’aperçu 3D
+                          </span>
                         </div>
                       )}
                     </div>
