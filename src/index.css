@@ -212,3 +212,17 @@ select:focus {
   outline: 2px solid var(--outline-focus);
   outline-offset: 2px;
 }
+
+/* Barre de chargement Material You — indéterminée */
+@keyframes loading-bar-slide {
+  0% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(320%);
+  }
+}
+
+.loading-bar-indeterminate {
+  animation: loading-bar-slide 1.15s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}

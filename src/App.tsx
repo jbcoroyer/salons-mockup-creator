@@ -1,6 +1,8 @@
 import { Component, useEffect, useState, type ErrorInfo, type ReactNode } from 'react'
 import { EditorLayout } from '@/ui/EditorLayout'
 import { HomeHub } from '@/ui/HomeHub'
+import { LoadingBar } from '@/ui/LoadingBar'
+import { useAppLoading } from '@/lib/appLoading'
 import { hydrateEditor, startPersistence } from '@/lib/persistence'
 import { useEditorStore } from '@/store/editorStore'
 
@@ -35,6 +37,39 @@ function seedDemoFurnitureIfRequested() {
       }
     }
   }
+}
+
+/**
+ * QA / screenshots : `?demoLoading=project|scene|hydrate` force l’indicateur.
+ * Ne remplace pas les vrais chargements — utile pour captures media/.
+ */
+function useDemoLoadingBar() {
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const demo = new URLSearchParams(window.location.search).get('demoLoading')
+    if (!demo) return
+    const api = useAppLoading.getState()
+    if (demo === 'project') {
+      api.begin(
+        'demo-loading',
+        'project-open',
+        'Ouverture du projet…',
+        42,
+      )
+    } else if (demo === 'scene') {
+      api.begin(
+        'demo-loading',
+        'scene',
+        'Chargement 3D — hall.glb (2/5)',
+        67,
+      )
+    } else {
+      api.begin('demo-loading', 'hydrate', 'Préparation…')
+    }
+    return () => {
+      api.end('demo-loading')
+    }
+  }, [])
 }
 
 class AppErrorBoundary extends Component<
@@ -85,6 +120,8 @@ export default function App() {
     return 'hub'
   })
 
+  useDemoLoadingBar()
+
   useEffect(() => {
     let stop: (() => void) | undefined
     let cancelled = false
@@ -103,26 +140,28 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  if (!ready) {
-    return (
-      <div className="flex h-full items-center justify-center bg-[var(--bg-app)] text-sm text-[var(--text-muted)]">
-        Chargement…
-      </div>
-    )
-  }
-
   return (
-    <AppErrorBoundary>
-      {view === 'hub' ? (
-        <HomeHub
-          onOpenEditor={() => {
-            seedDemoFurnitureIfRequested()
-            setView('editor')
-          }}
+    <>
+      <LoadingBar />
+      {!ready ? (
+        <div
+          className="flex h-full items-center justify-center bg-[var(--bg-app)]"
+          aria-hidden={true}
         />
       ) : (
-        <EditorLayout onBackToHub={() => setView('hub')} />
+        <AppErrorBoundary>
+          {view === 'hub' ? (
+            <HomeHub
+              onOpenEditor={() => {
+                seedDemoFurnitureIfRequested()
+                setView('editor')
+              }}
+            />
+          ) : (
+            <EditorLayout onBackToHub={() => setView('hub')} />
+          )}
+        </AppErrorBoundary>
       )}
-    </AppErrorBoundary>
+    </>
   )
 }

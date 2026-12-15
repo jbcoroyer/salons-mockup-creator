@@ -1,4 +1,5 @@
 import type { VisualAsset } from '@/lib/assets'
+import { LOADING_IDS, useAppLoading } from '@/lib/appLoading'
 import type { ProjectMeta, ProjectSnapshot } from '@/lib/projectTypes'
 import { projectRepository } from '@/lib/projectRepository'
 import {
@@ -108,24 +109,38 @@ export async function listSavedProjects(): Promise<ProjectMeta[]> {
 }
 
 export async function loadProjectIntoStore(id: string): Promise<boolean> {
+  useAppLoading
+    .getState()
+    .begin(LOADING_IDS.projectOpen, 'project-open', 'Ouverture du projet…')
   useEditorStore.getState().setPersistenceStatus('loading')
-  const loaded = await projectRepository.loadProject(id)
-  if (!loaded) {
-    useEditorStore.getState().setPersistenceStatus('error')
-    return false
+  try {
+    const loaded = await projectRepository.loadProject(id)
+    if (!loaded) {
+      useEditorStore.getState().setPersistenceStatus('error')
+      return false
+    }
+    useEditorStore.getState().hydrateFromSnapshot(loaded.snapshot, loaded.assets)
+    await localKv.set(STORAGE_KEYS.activeProjectId, id)
+    useEditorStore.getState().setPersistenceStatus('saved')
+    return true
+  } finally {
+    useAppLoading.getState().end(LOADING_IDS.projectOpen)
   }
-  useEditorStore.getState().hydrateFromSnapshot(loaded.snapshot, loaded.assets)
-  await localKv.set(STORAGE_KEYS.activeProjectId, id)
-  useEditorStore.getState().setPersistenceStatus('saved')
-  return true
 }
 
 export async function createNewProject(): Promise<void> {
-  const id = newProjectId()
-  const now = Date.now()
-  clearLocalAutosave()
-  useEditorStore.getState().resetToNewProject(id, now)
-  await saveCurrentProject()
+  useAppLoading
+    .getState()
+    .begin(LOADING_IDS.projectCreate, 'project-create', 'Création du projet…')
+  try {
+    const id = newProjectId()
+    const now = Date.now()
+    clearLocalAutosave()
+    useEditorStore.getState().resetToNewProject(id, now)
+    await saveCurrentProject()
+  } finally {
+    useAppLoading.getState().end(LOADING_IDS.projectCreate)
+  }
 }
 
 /** Export JSON téléchargeable (stand, items mur, mobilier, refs visuels). */
@@ -138,8 +153,7 @@ export async function exportProjectJsonFile(): Promise<void> {
   await saveCurrentProject()
 }
 
-/** Import depuis un fichier `.json` / `.stand.json`. */
-export async function importProjectJsonText(raw: string): Promise<void> {
+async function applyImportedProjectRaw(raw: string): Promise<void> {
   const file = parseProjectFile(raw)
   const snapshot = projectFileToSnapshot(file)
   // Nouvel id pour ne pas écraser silencieusement un projet IndexedDB
@@ -150,9 +164,32 @@ export async function importProjectJsonText(raw: string): Promise<void> {
   await saveCurrentProject()
 }
 
+/** Import depuis un fichier `.json` / `.stand.json`. */
+export async function importProjectJsonText(raw: string): Promise<void> {
+  useAppLoading
+    .getState()
+    .begin(LOADING_IDS.projectImport, 'project-import', 'Import du projet…')
+  try {
+    await applyImportedProjectRaw(raw)
+  } finally {
+    useAppLoading.getState().end(LOADING_IDS.projectImport)
+  }
+}
+
 export async function importProjectJsonFile(file: File): Promise<void> {
-  const raw = await file.text()
-  await importProjectJsonText(raw)
+  useAppLoading
+    .getState()
+    .begin(
+      LOADING_IDS.projectImport,
+      'project-import',
+      `Import — ${file.name || 'projet'}…`,
+    )
+  try {
+    const raw = await file.text()
+    await applyImportedProjectRaw(raw)
+  } finally {
+    useAppLoading.getState().end(LOADING_IDS.projectImport)
+  }
 }
 
 /**
@@ -160,6 +197,9 @@ export async function importProjectJsonFile(file: File): Promise<void> {
  * Ne crée pas de projet — le hub propose « Créer de zéro » / ouvrir un récent.
  */
 export async function hydrateEditor(): Promise<void> {
+  useAppLoading
+    .getState()
+    .begin(LOADING_IDS.hydrate, 'hydrate', 'Préparation…')
   useEditorStore.getState().setPersistenceStatus('loading')
   try {
     // Merge index cloud → local si hybrid
@@ -190,6 +230,8 @@ export async function hydrateEditor(): Promise<void> {
     console.warn('[persistence] hydrate failed, session volatile', err)
     hydrated = true
     useEditorStore.getState().setPersistenceStatus('error')
+  } finally {
+    useAppLoading.getState().end(LOADING_IDS.hydrate)
   }
 }
 

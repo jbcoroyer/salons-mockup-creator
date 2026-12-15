@@ -2,6 +2,7 @@ import { FolderOpen, Plus, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { getShowPreset } from '@/presets'
 import type { ProjectMeta } from '@/lib/projectTypes'
+import { useAppLoading } from '@/lib/appLoading'
 import {
   createNewProject,
   deleteSavedProject,
@@ -9,6 +10,8 @@ import {
   listSavedProjects,
   loadProjectIntoStore,
 } from '@/lib/persistence'
+
+const HUB_LIST_LOADING_ID = 'hub-projects'
 
 type Props = {
   onOpenEditor: () => void
@@ -42,10 +45,14 @@ export function HomeHub({ onOpenEditor }: Props) {
 
   const refresh = useCallback(async () => {
     setLoading(true)
+    useAppLoading
+      .getState()
+      .begin(HUB_LIST_LOADING_ID, 'hydrate', 'Chargement des projets…')
     try {
       const list = await listSavedProjects()
       setProjects(list)
     } finally {
+      useAppLoading.getState().end(HUB_LIST_LOADING_ID)
       setLoading(false)
     }
   }, [])
