@@ -13,6 +13,8 @@ import {
 import type { ProjectMeta } from '@/lib/projectTypes'
 import {
   createNewProject,
+  exportProjectJsonFile,
+  importProjectJsonFile,
   listSavedProjects,
   loadProjectIntoStore,
 } from '@/lib/persistence'
@@ -82,15 +84,41 @@ export function StandSetupPanel() {
             onChange={(e) => setProjectName(e.target.value)}
           />
         </Field>
-        <button
-          type="button"
-          className="btn-ghost text-xs"
-          onClick={() => {
-            void createNewProject().then(refreshProjects)
-          }}
-        >
-          Nouveau projet
-        </button>
+        <div className="flex flex-wrap gap-1.5">
+          <button
+            type="button"
+            className="btn-ghost text-xs"
+            onClick={() => {
+              void createNewProject().then(refreshProjects)
+            }}
+          >
+            Nouveau
+          </button>
+          <button
+            type="button"
+            className="btn-ghost text-xs"
+            onClick={() => {
+              void exportProjectJsonFile()
+            }}
+          >
+            Enregistrer JSON
+          </button>
+          <label className="btn-ghost cursor-pointer text-xs">
+            Ouvrir JSON
+            <input
+              type="file"
+              accept="application/json,.json,.stand.json"
+              className="hidden"
+              onChange={(e) => {
+                const f = e.target.files?.[0]
+                e.target.value = ''
+                if (f) {
+                  void importProjectJsonFile(f).then(refreshProjects)
+                }
+              }}
+            />
+          </label>
+        </div>
         {projects.length > 1 ? (
           <ul className="flex max-h-28 flex-col gap-1 overflow-auto">
             {projects.map((p) => (
