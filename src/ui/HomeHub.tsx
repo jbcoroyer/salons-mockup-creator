@@ -103,23 +103,30 @@ export function HomeHub({ onOpenEditor }: Props) {
         }}
       />
 
-      <header className="relative z-10 flex shrink-0 items-center gap-4 border-b border-[var(--border)]/70 bg-[var(--bg-panel-elevated)]/85 px-5 py-3.5 backdrop-blur-md">
-        <img
-          src="/brand/logo-idena.svg"
-          alt="IDENA"
-          className="h-8 w-auto"
-          width={118}
-          height={32}
-        />
-        <div className="min-w-0">
-          <p className="text-[15px] font-semibold tracking-tight text-[var(--text)]">
-            Studio stand
-          </p>
-          <p className="text-[12px] text-[var(--text-muted)]">
-            Visualiseur 3D pour préparer les visuels de stand
-          </p>
+      <header className="relative z-10 flex shrink-0 items-center gap-3 border-b border-[var(--border)]/70 bg-[var(--bg-panel-elevated)]/85 px-5 py-3.5 backdrop-blur-md sm:gap-4">
+        <div className="flex min-w-0 shrink-0 items-center gap-3.5 sm:gap-5">
+          <img
+            src="/brand/logo-idena.svg"
+            alt="IDENA"
+            className="h-8 w-auto shrink-0"
+            width={118}
+            height={32}
+            draggable={false}
+          />
+          <div
+            className="hidden h-8 w-px shrink-0 bg-[var(--border)] sm:block"
+            aria-hidden
+          />
+          <div className="min-w-0 pl-0.5">
+            <p className="truncate text-[15px] font-semibold leading-tight tracking-tight text-[var(--text)]">
+              Studio stand
+            </p>
+            <p className="mt-0.5 hidden truncate text-[12px] leading-snug text-[var(--text-muted)] sm:block">
+              Visualiseur 3D pour préparer les visuels de stand
+            </p>
+          </div>
         </div>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex shrink-0 items-center gap-2">
           <button
             type="button"
             className="inline-flex h-10 items-center gap-2 rounded-[var(--radius-pill)] border border-[var(--border)] bg-[var(--bg-panel)] px-3.5 text-[13px] font-semibold text-[var(--text)] shadow-[var(--shadow-soft)] transition-colors hover:bg-[var(--bg-hover)]"
