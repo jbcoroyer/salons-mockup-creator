@@ -119,7 +119,6 @@ function CameraRig({
 }
 
 function SceneContents() {
-  const showAxes = useEditorStore((s) => s.showAxes)
   const stand = useEditorStore((s) => s.stand)
   const openCorner = useEditorStore((s) => s.openCorner)
   const showUpper = useEditorStore((s) => s.showUpperStructure)
@@ -204,7 +203,6 @@ function SceneContents() {
 
       <Ground />
       <HallShell />
-      {showAxes ? <axesHelper args={[120]} /> : null}
 
       <StandModel />
       {/* Suspense dédié : un GLB meuble ne doit pas blank toute la scène */}

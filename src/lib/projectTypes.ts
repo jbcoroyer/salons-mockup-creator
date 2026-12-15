@@ -35,6 +35,7 @@ export type ProjectSnapshot = {
   stand: Stand
   assetIds: string[]
   showGrid: boolean
+  /** @deprecated Helper axes XYZ retiré — toujours false (compat fichiers). */
   showAxes: boolean
   showUpperStructure: boolean
   showBleedOverlay: boolean
