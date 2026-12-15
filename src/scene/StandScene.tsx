@@ -10,9 +10,20 @@ import { EffectComposer, Bloom, SMAA } from '@react-three/postprocessing'
 import { Suspense, useEffect, useMemo } from 'react'
 import { ACESFilmicToneMapping, SRGBColorSpace } from 'three'
 import { useEditorStore } from '@/store/editorStore'
-import type { OpenCorner } from '@/lib/standGeometry'
 import { CameraBridge } from './CameraBridge'
-import { isoCameraPosition, isoOrthoZoom } from './cameraPresets'
+import {
+  aisleCameraPosition,
+  cornerCameraPosition,
+  EYE_HEIGHT_CM,
+  faceCameraPosition,
+  isoCameraPosition,
+  isoOrthoZoom,
+  isLockedRotatePreset,
+  isOrthoPreset,
+  normalizeCameraMode,
+  topCameraPosition,
+  topOrthoZoom,
+} from './cameraPresets'
 import { Ground } from './Ground'
 import { SceneGrid } from './Grid'
 import { StandModel } from './StandModel'
@@ -23,74 +34,71 @@ import { StandLighting } from './StandLighting'
 import { StudioEnvironment } from './StudioEnvironment'
 import { Superstructure } from './Superstructure'
 
-/** Hauteur d’œil DA / visiteur (cm). */
-export const EYE_HEIGHT_CM = 165
+export { EYE_HEIGHT_CM, aisleCameraPosition }
 
-/**
- * Position caméra côté allée (face visiteur) selon le coin ouvert.
- * Regarde vers le coin fermé / murs de fond.
- */
-export function aisleCameraPosition(
-  corner: OpenCorner,
-  widthCm: number,
-  depthCm: number,
-  extra = 0,
-): [number, number, number] {
-  const reach = Math.max(widthCm, depthCm) * 0.75 + 280 + extra
-  const y = EYE_HEIGHT_CM
-  switch (corner) {
-    case 'front-left':
-      return [-reach * 0.55, y, -reach * 0.85]
-    case 'back-right':
-      return [reach * 0.55, y, reach * 0.85]
-    case 'back-left':
-      return [-reach * 0.55, y, reach * 0.85]
-    case 'none':
-      return [0, y, -reach]
-    case 'front-right':
-    default:
-      return [reach * 0.55, y, -reach * 0.85]
-  }
-}
-
-/** Caméra + contrôles : orbit perspective ↔ iso orthographique. */
+/** Caméra + contrôles selon le preset actif. */
 function CameraRig({
   targetY,
-  orbitPos,
+  aislePos,
+  facePos,
+  cornerPos,
   isoPos,
+  topPos,
   isoZoom,
+  topZoom,
 }: {
   targetY: number
-  orbitPos: [number, number, number]
+  aislePos: [number, number, number]
+  facePos: [number, number, number]
+  cornerPos: [number, number, number]
   isoPos: [number, number, number]
+  topPos: [number, number, number]
   isoZoom: number
+  topZoom: number
 }) {
   const cameraMode = useEditorStore((s) => s.cameraMode)
   const orbitControlsEnabled = useEditorStore((s) => s.orbitControlsEnabled)
-  const isIso = cameraMode === 'iso'
+  const mode = normalizeCameraMode(cameraMode)
+  const ortho = isOrthoPreset(mode)
+  const lockRotate = isLockedRotatePreset(mode)
   const invalidate = useThree((s) => s.invalidate)
+
+  const perspPos =
+    mode === 'face' ? facePos : mode === 'corner' ? cornerPos : aislePos
+  const orthoPos = mode === 'top' ? topPos : isoPos
+  const orthoZoom = mode === 'top' ? topZoom : isoZoom
 
   useEffect(() => {
     invalidate()
-  }, [cameraMode, isoPos, orbitPos, isoZoom, invalidate])
+  }, [
+    cameraMode,
+    aislePos,
+    facePos,
+    cornerPos,
+    isoPos,
+    topPos,
+    isoZoom,
+    topZoom,
+    invalidate,
+  ])
 
   return (
     <>
-      {isIso ? (
+      {ortho ? (
         <OrthographicCamera
-          key="cam-iso"
+          key={`cam-ortho-${mode}`}
           makeDefault
-          position={isoPos}
-          zoom={isoZoom}
+          position={orthoPos}
+          zoom={orthoZoom}
           near={1}
           far={20000}
         />
       ) : (
         <PerspectiveCamera
-          key="cam-orbit"
+          key={`cam-persp-${mode}`}
           makeDefault
-          position={orbitPos}
-          fov={40}
+          position={perspPos}
+          fov={mode === 'face' ? 36 : 40}
           near={1}
           far={12000}
         />
@@ -98,10 +106,10 @@ function CameraRig({
       <OrbitControls
         makeDefault
         enabled={orbitControlsEnabled}
-        target={[0, targetY, 0]}
-        enableRotate={!isIso}
-        maxPolarAngle={Math.PI * 0.49}
-        minDistance={isIso ? 1 : 80}
+        target={[0, mode === 'top' ? 0 : targetY, 0]}
+        enableRotate={!lockRotate}
+        maxPolarAngle={mode === 'top' ? Math.PI / 2 : Math.PI * 0.49}
+        minDistance={ortho ? 1 : 80}
         maxDistance={3200}
         minZoom={0.18}
         maxZoom={4}
@@ -124,9 +132,24 @@ function SceneContents() {
   const shadowKey = `${stand.widthAxis}x${stand.depthAxis}:${stand.walls.length}`
   const shadowScale = Math.max(stand.widthAxis, stand.depthAxis) * 2.2
 
-  const orbitPos = useMemo(
+  const aislePos = useMemo(
     () =>
       aisleCameraPosition(
+        openCorner,
+        stand.widthAxis,
+        stand.depthAxis,
+        extra,
+      ),
+    [openCorner, stand.widthAxis, stand.depthAxis, extra],
+  )
+  const facePos = useMemo(
+    () =>
+      faceCameraPosition(openCorner, stand.widthAxis, stand.depthAxis, extra),
+    [openCorner, stand.widthAxis, stand.depthAxis, extra],
+  )
+  const cornerPos = useMemo(
+    () =>
+      cornerCameraPosition(
         openCorner,
         stand.widthAxis,
         stand.depthAxis,
@@ -139,8 +162,16 @@ function SceneContents() {
       isoCameraPosition(openCorner, stand.widthAxis, stand.depthAxis, extra),
     [openCorner, stand.widthAxis, stand.depthAxis, extra],
   )
+  const topPos = useMemo(
+    () => topCameraPosition(stand.widthAxis, stand.depthAxis, extra),
+    [stand.widthAxis, stand.depthAxis, extra],
+  )
   const isoZoom = useMemo(
     () => isoOrthoZoom(stand.widthAxis, stand.depthAxis),
+    [stand.widthAxis, stand.depthAxis],
+  )
+  const topZoom = useMemo(
+    () => topOrthoZoom(stand.widthAxis, stand.depthAxis),
     [stand.widthAxis, stand.depthAxis],
   )
 
@@ -209,9 +240,13 @@ function SceneContents() {
 
       <CameraRig
         targetY={targetY}
-        orbitPos={orbitPos}
+        aislePos={aislePos}
+        facePos={facePos}
+        cornerPos={cornerPos}
         isoPos={isoPos}
+        topPos={topPos}
         isoZoom={isoZoom}
+        topZoom={topZoom}
       />
     </>
   )
@@ -249,6 +284,7 @@ export function StandScene() {
           toneMappingExposure: 0.82,
           outputColorSpace: SRGBColorSpace,
           powerPreference: 'high-performance',
+          preserveDrawingBuffer: true,
         }}
         dpr={[1, 1.5]}
       >

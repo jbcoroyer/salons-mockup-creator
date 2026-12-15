@@ -27,6 +27,7 @@ Persistance : autosave IndexedDB + miroir `localStorage` ; export / import JSON 
 5. Onglet **Visuels** : zones d’impression (mur entier / rectangle), drag & drop PNG/JPG/PDF sur un mur, recadrage cover/contain, fond perdu, alerte DPI.
 6. Onglet **Objets** : cadres, caissons, logos, écrans, étagère, totem — glisser sur un mur (snap 5 cm / axe 160), visuel dans le cadre, alertes règlement / poids.
 7. Toolbar **Nouveau / Ouvrir / Enregistrer** : projet local (JSON portable avec stand, objets mur, mobilier, refs visuels).
+8. Presets caméra (**Allée / Face / 3/4 / Iso / Dessus**) et **export PNG** de la vue.
 
 ## Structure
 

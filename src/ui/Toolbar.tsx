@@ -1,11 +1,11 @@
 import {
   Box,
   Cloud,
-  Cuboid,
   FolderOpen,
   Grid3x3,
   HardDrive,
   FilePlus2,
+  ImageDown,
   Redo2,
   Save,
   Undo2,
@@ -13,6 +13,7 @@ import {
 import { useEffect, useRef, type ReactNode } from 'react'
 import { useStore } from 'zustand'
 import { getShowPreset } from '@/presets'
+import { exportViewPng } from '@/lib/exportView'
 import { presetNeedsCotesConfirmation } from '@/lib/presetCotes'
 import { OPEN_CORNER_OPTIONS } from '@/lib/standGeometry'
 import {
@@ -22,6 +23,10 @@ import {
   saveCurrentProject,
 } from '@/lib/persistence'
 import { isLocalOnlyStorage } from '@/lib/storage'
+import {
+  CAMERA_PRESET_OPTIONS,
+  normalizeCameraMode,
+} from '@/scene/cameraPresets'
 import { useEditorStore } from '@/store/editorStore'
 
 export function Toolbar() {
@@ -35,8 +40,9 @@ export function Toolbar() {
   const persistenceStatus = useEditorStore((s) => s.persistenceStatus)
   const toggleGrid = useEditorStore((s) => s.toggleGrid)
   const toggleAxes = useEditorStore((s) => s.toggleAxes)
-  const toggleCameraMode = useEditorStore((s) => s.toggleCameraMode)
+  const setCameraMode = useEditorStore((s) => s.setCameraMode)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const activeCam = normalizeCameraMode(cameraMode)
   const preset = getShowPreset(selectedPresetId)
   const cornerLabel =
     OPEN_CORNER_OPTIONS.find((o) => o.id === openCorner)?.label ?? ''
@@ -220,17 +226,61 @@ export function Toolbar() {
         <ToolbarButton label="Axes" active={showAxes} onClick={toggleAxes}>
           <span className="text-[10px] font-bold leading-none">XYZ</span>
         </ToolbarButton>
-        <ToolbarButton
-          label={
-            cameraMode === 'iso'
-              ? 'Vue isométrique (actif) — clic → orbit'
-              : 'Vue isométrique'
-          }
-          active={cameraMode === 'iso'}
-          onClick={toggleCameraMode}
+        <div className="mx-1 h-5 w-px bg-[var(--border)]" />
+        <div
+          className="hidden items-center gap-0.5 rounded-md border border-[var(--border)] bg-[var(--bg-panel-elevated)] p-0.5 sm:flex"
+          role="group"
+          aria-label="Presets caméra"
         >
-          <Cuboid className="h-4 w-4" />
-        </ToolbarButton>
+          {CAMERA_PRESET_OPTIONS.map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              title={`${opt.label} — ${opt.hint}`}
+              aria-label={opt.label}
+              aria-pressed={activeCam === opt.id}
+              onClick={() => setCameraMode(opt.id)}
+              className={[
+                'rounded px-1.5 py-1 text-[10px] font-medium transition-colors',
+                activeCam === opt.id
+                  ? 'bg-[var(--accent-soft)] text-[var(--accent-text)]'
+                  : 'text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text)]',
+              ].join(' ')}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+        <select
+          className="field-input h-8 py-0 text-[11px] sm:hidden"
+          aria-label="Preset caméra"
+          value={activeCam}
+          onChange={(e) =>
+            setCameraMode(
+              e.target.value as (typeof CAMERA_PRESET_OPTIONS)[number]['id'],
+            )
+          }
+        >
+          {CAMERA_PRESET_OPTIONS.map((opt) => (
+            <option key={opt.id} value={opt.id}>
+              {opt.label}
+            </option>
+          ))}
+        </select>
+        <ToolbarLabelButton
+          label="PNG"
+          title="Exporter la vue en PNG"
+          onClick={() => {
+            const ok = exportViewPng({ filename: projectName })
+            if (!ok) {
+              window.alert(
+                'Impossible de capturer la vue — attendez que la scène soit chargée.',
+              )
+            }
+          }}
+        >
+          <ImageDown className="h-3.5 w-3.5" />
+        </ToolbarLabelButton>
         <div className="mx-1 h-5 w-px bg-[var(--border)]" />
         <ToolbarButton
           label="Forcer l’autosave IndexedDB"

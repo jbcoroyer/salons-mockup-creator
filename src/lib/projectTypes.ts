@@ -1,8 +1,17 @@
 import type { OpenCorner } from '@/lib/standGeometry'
 import type { Stand } from '@/presets'
 
-/** Mode vue 3D (persisté légère). */
-export type CameraMode = 'orbit' | 'iso'
+/**
+ * Presets caméra persistés.
+ * `orbit` = alias legacy de `aisle` (vues libres depuis l’allée).
+ */
+export type CameraMode =
+  | 'orbit'
+  | 'aisle'
+  | 'face'
+  | 'iso'
+  | 'top'
+  | 'corner'
 
 /** Métadonnée légère pour la liste projets. */
 export type ProjectMeta = {
@@ -60,3 +69,14 @@ export const STORAGE_KEYS = {
   /** Original fichier (réoptimisation si preview noire). */
   assetOriginal: (id: string) => `asset:${id}:original`,
 } as const
+
+/** Normalise les anciens `orbit` → `aisle`. */
+export function normalizeCameraMode(
+  mode: CameraMode | undefined,
+): Exclude<CameraMode, 'orbit'> {
+  if (mode === 'iso') return 'iso'
+  if (mode === 'face') return 'face'
+  if (mode === 'top') return 'top'
+  if (mode === 'corner') return 'corner'
+  return 'aisle'
+}

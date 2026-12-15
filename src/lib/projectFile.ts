@@ -49,7 +49,9 @@ export const ProjectFileSchema = z.object({
     showAxes: z.boolean(),
     showUpperStructure: z.boolean(),
     showBleedOverlay: z.boolean(),
-    cameraMode: z.enum(['orbit', 'iso']).optional(),
+    cameraMode: z
+      .enum(['orbit', 'aisle', 'face', 'iso', 'top', 'corner'])
+      .optional(),
   }),
   assets: z.array(ProjectFileAssetSchema),
 })

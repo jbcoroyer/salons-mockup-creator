@@ -14,6 +14,7 @@ import { getCatalogElement } from '@/catalog/elements'
 import { getCatalogFurniture } from '@/catalog/furniture'
 import type { VisualAsset } from '@/lib/assets'
 import type { CameraMode, ProjectSnapshot } from '@/lib/projectTypes'
+import { normalizeCameraMode } from '@/lib/projectTypes'
 import { projectRepository } from '@/lib/projectRepository'
 import {
   clampItemToPrintable,
@@ -232,7 +233,7 @@ export const useEditorStore = create<EditorState>()(
     showAxes: false,
     showUpperStructure: true,
     showBleedOverlay: false,
-    cameraMode: 'orbit',
+    cameraMode: 'aisle',
     orbitControlsEnabled: true,
 
     setLibraryTab: (tab) =>
@@ -497,7 +498,7 @@ export const useEditorStore = create<EditorState>()(
         s.showAxes = snapshot.showAxes
         s.showUpperStructure = snapshot.showUpperStructure
         s.showBleedOverlay = snapshot.showBleedOverlay
-        s.cameraMode = snapshot.cameraMode === 'iso' ? 'iso' : 'orbit'
+        s.cameraMode = normalizeCameraMode(snapshot.cameraMode)
         s.selectedWallId = null
         s.selectedZone = null
         s.selectedItemId = null
@@ -527,7 +528,7 @@ export const useEditorStore = create<EditorState>()(
         s.showAxes = false
         s.showUpperStructure = true
         s.showBleedOverlay = false
-        s.cameraMode = 'orbit'
+        s.cameraMode = 'aisle'
         s.orbitControlsEnabled = true
         s.activeLibraryTab = 'structure'
       })
@@ -556,12 +557,13 @@ export const useEditorStore = create<EditorState>()(
 
     toggleCameraMode: () =>
       set((s) => {
-        s.cameraMode = s.cameraMode === 'iso' ? 'orbit' : 'iso'
+        const cur = normalizeCameraMode(s.cameraMode)
+        s.cameraMode = cur === 'iso' ? 'aisle' : 'iso'
       }),
 
     setCameraMode: (mode) =>
       set((s) => {
-        s.cameraMode = mode
+        s.cameraMode = normalizeCameraMode(mode)
       }),
 
     addAsset: (asset) =>
