@@ -847,14 +847,13 @@ export const useEditorStore = create<EditorState>()(
       set((s) => {
         s.selectedItemId = id
         if (id) {
+          // Toujours exclusif — même si l’item n’est pas encore résolu
+          s.selectedZone = null
+          s.selectedFurnitureId = null
+          s.selectedLightId = null
+          s.activeLibraryTab = 'elements'
           const item = (s.stand.placedItems ?? []).find((it) => it.id === id)
-          if (item) {
-            s.selectedWallId = item.attachedToWallId
-            s.selectedZone = null
-            s.selectedFurnitureId = null
-            s.selectedLightId = null
-            s.activeLibraryTab = 'elements'
-          }
+          if (item) s.selectedWallId = item.attachedToWallId
         }
       }),
 
@@ -891,6 +890,8 @@ export const useEditorStore = create<EditorState>()(
         s.selectedItemId = item.id
         s.selectedWallId = wallId
         s.selectedZone = null
+        s.selectedFurnitureId = null
+        s.selectedLightId = null
         s.activeLibraryTab = 'elements'
       })
     },
