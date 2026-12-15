@@ -16,7 +16,7 @@ Ouvre l’URL affichée (souvent `http://localhost:5173`).
 npm run build
 ```
 
-Persistance : IndexedDB (offline) + sync Supabase si les variables d’env sont présentes. Ne jamais committer `.env.local`.
+Persistance : autosave IndexedDB + miroir `localStorage` ; export / import JSON (`.stand.json`). Sync Supabase si les variables d’env sont présentes. Ne jamais committer `.env.local`.
 
 ## Édition
 
@@ -26,6 +26,8 @@ Persistance : IndexedDB (offline) + sync Supabase si les variables d’env sont 
 4. Bandeau haute : corniche, caissons France / Choose France, tubes, spots, dalle nom.
 5. Onglet **Visuels** : zones d’impression (mur entier / rectangle), drag & drop PNG/JPG/PDF sur un mur, recadrage cover/contain, fond perdu, alerte DPI.
 6. Onglet **Objets** : cadres, caissons, logos, écrans, étagère, totem — glisser sur un mur (snap 5 cm / axe 160), visuel dans le cadre, alertes règlement / poids.
+7. Toolbar **Nouveau / Ouvrir / Enregistrer** : projet local (JSON portable avec stand, objets mur, mobilier, refs visuels).
+8. Presets caméra (**Allée / Face / 3/4 / Iso / Dessus**) et **export PNG** de la vue.
 
 ## Structure
 

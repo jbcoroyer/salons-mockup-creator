@@ -1,20 +1,32 @@
 import {
   Box,
   Cloud,
-  Cuboid,
+  FolderOpen,
   Grid3x3,
   HardDrive,
+  FilePlus2,
+  ImageDown,
   Redo2,
   Save,
   Undo2,
 } from 'lucide-react'
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { useStore } from 'zustand'
 import { getShowPreset } from '@/presets'
+import { exportViewPng } from '@/lib/exportView'
 import { presetNeedsCotesConfirmation } from '@/lib/presetCotes'
 import { OPEN_CORNER_OPTIONS } from '@/lib/standGeometry'
-import { saveCurrentProject } from '@/lib/persistence'
+import {
+  createNewProject,
+  exportProjectJsonFile,
+  importProjectJsonFile,
+  saveCurrentProject,
+} from '@/lib/persistence'
 import { isLocalOnlyStorage } from '@/lib/storage'
+import {
+  CAMERA_PRESET_OPTIONS,
+  normalizeCameraMode,
+} from '@/scene/cameraPresets'
 import { useEditorStore } from '@/store/editorStore'
 
 export function Toolbar() {
@@ -28,7 +40,9 @@ export function Toolbar() {
   const persistenceStatus = useEditorStore((s) => s.persistenceStatus)
   const toggleGrid = useEditorStore((s) => s.toggleGrid)
   const toggleAxes = useEditorStore((s) => s.toggleAxes)
-  const toggleCameraMode = useEditorStore((s) => s.toggleCameraMode)
+  const setCameraMode = useEditorStore((s) => s.setCameraMode)
+  const fileInputRef = useRef<HTMLInputElement>(null)
+  const activeCam = normalizeCameraMode(cameraMode)
   const preset = getShowPreset(selectedPresetId)
   const cornerLabel =
     OPEN_CORNER_OPTIONS.find((o) => o.id === openCorner)?.label ?? ''
@@ -61,6 +75,12 @@ export function Toolbar() {
       } else if (key === 'y') {
         e.preventDefault()
         useEditorStore.temporal.getState().redo()
+      } else if (key === 's') {
+        e.preventDefault()
+        void exportProjectJsonFile()
+      } else if (key === 'o') {
+        e.preventDefault()
+        fileInputRef.current?.click()
       }
     }
     window.addEventListener('keydown', onKey)
@@ -109,7 +129,7 @@ export function Toolbar() {
         {localOnly ? (
           <span
             className="mr-2 hidden items-center gap-1 rounded-md bg-[var(--bg-app)] px-2 py-0.5 text-[10px] font-medium text-[var(--text-muted)] sm:inline-flex"
-            title="IndexedDB seul — Supabase désactivé sans session auth"
+            title="IndexedDB + localStorage — export JSON disponible"
           >
             <HardDrive className="h-3 w-3" aria-hidden />
             Local uniquement
@@ -140,6 +160,51 @@ export function Toolbar() {
             {statusLabel}
           </span>
         ) : null}
+
+        <ToolbarLabelButton
+          label="Nouveau"
+          title="Nouveau projet"
+          onClick={() => {
+            if (
+              window.confirm(
+                'Créer un nouveau projet ? Le projet actuel reste en autosave local.',
+              )
+            ) {
+              void createNewProject()
+            }
+          }}
+        >
+          <FilePlus2 className="h-3.5 w-3.5" />
+        </ToolbarLabelButton>
+        <ToolbarLabelButton
+          label="Ouvrir"
+          title="Ouvrir un fichier JSON (⌘O)"
+          onClick={() => fileInputRef.current?.click()}
+        >
+          <FolderOpen className="h-3.5 w-3.5" />
+        </ToolbarLabelButton>
+        <ToolbarLabelButton
+          label="Enregistrer"
+          title="Enregistrer en JSON + autosave (⌘S)"
+          onClick={() => {
+            void exportProjectJsonFile()
+          }}
+        >
+          <Save className="h-3.5 w-3.5" />
+        </ToolbarLabelButton>
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="application/json,.json,.stand.json"
+          className="hidden"
+          onChange={(e) => {
+            const f = e.target.files?.[0]
+            e.target.value = ''
+            if (f) void importProjectJsonFile(f)
+          }}
+        />
+
+        <div className="mx-1 h-5 w-px bg-[var(--border)]" />
         <ToolbarButton
           label="Annuler (⌘Z)"
           disabled={!canUndo}
@@ -161,25 +226,69 @@ export function Toolbar() {
         <ToolbarButton label="Axes" active={showAxes} onClick={toggleAxes}>
           <span className="text-[10px] font-bold leading-none">XYZ</span>
         </ToolbarButton>
-        <ToolbarButton
-          label={
-            cameraMode === 'iso'
-              ? 'Vue isométrique (actif) — clic → orbit'
-              : 'Vue isométrique'
-          }
-          active={cameraMode === 'iso'}
-          onClick={toggleCameraMode}
+        <div className="mx-1 h-5 w-px bg-[var(--border)]" />
+        <div
+          className="hidden items-center gap-0.5 rounded-md border border-[var(--border)] bg-[var(--bg-panel-elevated)] p-0.5 sm:flex"
+          role="group"
+          aria-label="Presets caméra"
         >
-          <Cuboid className="h-4 w-4" />
-        </ToolbarButton>
+          {CAMERA_PRESET_OPTIONS.map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              title={`${opt.label} — ${opt.hint}`}
+              aria-label={opt.label}
+              aria-pressed={activeCam === opt.id}
+              onClick={() => setCameraMode(opt.id)}
+              className={[
+                'rounded px-1.5 py-1 text-[10px] font-medium transition-colors',
+                activeCam === opt.id
+                  ? 'bg-[var(--accent-soft)] text-[var(--accent-text)]'
+                  : 'text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text)]',
+              ].join(' ')}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+        <select
+          className="field-input h-8 py-0 text-[11px] sm:hidden"
+          aria-label="Preset caméra"
+          value={activeCam}
+          onChange={(e) =>
+            setCameraMode(
+              e.target.value as (typeof CAMERA_PRESET_OPTIONS)[number]['id'],
+            )
+          }
+        >
+          {CAMERA_PRESET_OPTIONS.map((opt) => (
+            <option key={opt.id} value={opt.id}>
+              {opt.label}
+            </option>
+          ))}
+        </select>
+        <ToolbarLabelButton
+          label="PNG"
+          title="Exporter la vue en PNG"
+          onClick={() => {
+            const ok = exportViewPng({ filename: projectName })
+            if (!ok) {
+              window.alert(
+                'Impossible de capturer la vue — attendez que la scène soit chargée.',
+              )
+            }
+          }}
+        >
+          <ImageDown className="h-3.5 w-3.5" />
+        </ToolbarLabelButton>
         <div className="mx-1 h-5 w-px bg-[var(--border)]" />
         <ToolbarButton
-          label="Enregistrer maintenant"
+          label="Forcer l’autosave IndexedDB"
           onClick={() => {
             void saveCurrentProject()
           }}
         >
-          <Save className="h-4 w-4" />
+          <HardDrive className="h-4 w-4" />
         </ToolbarButton>
       </div>
     </header>
@@ -217,6 +326,31 @@ function ToolbarButton({
       ].join(' ')}
     >
       {children}
+    </button>
+  )
+}
+
+function ToolbarLabelButton({
+  label,
+  title,
+  children,
+  onClick,
+}: {
+  label: string
+  title: string
+  children: ReactNode
+  onClick?: () => void
+}) {
+  return (
+    <button
+      type="button"
+      title={title}
+      aria-label={title}
+      onClick={onClick}
+      className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--bg-panel-elevated)] px-2 text-[11px] font-medium text-[var(--text)] shadow-[var(--shadow-soft)] transition-colors hover:bg-[var(--bg-hover)]"
+    >
+      {children}
+      <span className="hidden sm:inline">{label}</span>
     </button>
   )
 }

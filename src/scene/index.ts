@@ -1,8 +1,16 @@
 export { StandScene } from './StandScene'
 export {
+  aisleCameraPosition,
+  CAMERA_PRESET_OPTIONS,
+  cornerCameraPosition,
+  EYE_HEIGHT_CM,
+  faceCameraPosition,
   isoCameraPosition,
   isoOrthoZoom,
   ISO_ELEVATION_RAD,
+  normalizeCameraMode,
+  topCameraPosition,
+  topOrthoZoom,
 } from './cameraPresets'
 export type { CameraMode } from './cameraPresets'
 export {

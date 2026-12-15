@@ -1,6 +1,17 @@
 import type { VisualAsset } from '@/lib/assets'
 import type { ProjectMeta, ProjectSnapshot } from '@/lib/projectTypes'
 import { projectRepository } from '@/lib/projectRepository'
+import {
+  buildProjectFile,
+  clearLocalAutosave,
+  downloadProjectJson,
+  parseProjectFile,
+  projectFileToAssets,
+  projectFileToSnapshot,
+  safeFilename,
+  serializeProjectFile,
+  writeLocalAutosave,
+} from '@/lib/projectFile'
 import { localKv, storage } from '@/lib/storage'
 import { STORAGE_KEYS } from '@/lib/projectTypes'
 import { useEditorStore } from '@/store/editorStore'
@@ -57,6 +68,15 @@ export async function saveCurrentProject(): Promise<void> {
     // Active id en cache local avant upload assets (chemin Storage)
     await localKv.set(STORAGE_KEYS.activeProjectId, snap.id)
     await projectRepository.saveProject(snap, assets)
+    // Miroir localStorage (structure, sans previews) — récupération rapide
+    try {
+      const file = await buildProjectFile(snap, assets, {
+        includePreviews: false,
+      })
+      writeLocalAutosave(file)
+    } catch (lsErr) {
+      console.warn('[persistence] localStorage mirror failed', lsErr)
+    }
     useEditorStore.getState().setPersistenceStatus('saved')
   } catch (err) {
     console.warn('[persistence] save failed', err)
@@ -103,8 +123,36 @@ export async function loadProjectIntoStore(id: string): Promise<boolean> {
 export async function createNewProject(): Promise<void> {
   const id = newProjectId()
   const now = Date.now()
+  clearLocalAutosave()
   useEditorStore.getState().resetToNewProject(id, now)
   await saveCurrentProject()
+}
+
+/** Export JSON téléchargeable (stand, items mur, mobilier, refs visuels). */
+export async function exportProjectJsonFile(): Promise<void> {
+  const snap = buildSnapshotFromStore()
+  const assets = useEditorStore.getState().assets
+  const file = await buildProjectFile(snap, assets, { includePreviews: true })
+  const json = serializeProjectFile(file)
+  downloadProjectJson(json, `${safeFilename(snap.name)}.stand.json`)
+  await saveCurrentProject()
+}
+
+/** Import depuis un fichier `.json` / `.stand.json`. */
+export async function importProjectJsonText(raw: string): Promise<void> {
+  const file = parseProjectFile(raw)
+  const snapshot = projectFileToSnapshot(file)
+  // Nouvel id pour ne pas écraser silencieusement un projet IndexedDB
+  snapshot.id = newProjectId()
+  snapshot.updatedAt = Date.now()
+  const assets = projectFileToAssets(file)
+  useEditorStore.getState().hydrateFromSnapshot(snapshot, assets)
+  await saveCurrentProject()
+}
+
+export async function importProjectJsonFile(file: File): Promise<void> {
+  const raw = await file.text()
+  await importProjectJsonText(raw)
 }
 
 /**
