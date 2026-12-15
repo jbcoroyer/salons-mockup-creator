@@ -75,6 +75,7 @@ type EditorState = {
   selectedFurnitureId: string | null
   furnitureCollisionWarning: string | null
   assets: Record<string, VisualAsset>
+  /** @deprecated Grille sol retirée — toujours false (compat fichiers). */
   showGrid: boolean
   showAxes: boolean
   showUpperStructure: boolean
@@ -105,7 +106,6 @@ type EditorState = {
   clearSelection: () => void
   setCompanyName: (name: string) => void
   setProjectName: (name: string) => void
-  toggleGrid: () => void
   toggleAxes: () => void
   toggleUpperStructure: () => void
   toggleBleedOverlay: () => void
@@ -229,7 +229,7 @@ export const useEditorStore = create<EditorState>()(
     selectedFurnitureId: null,
     furnitureCollisionWarning: null,
     assets: {},
-    showGrid: true,
+    showGrid: false,
     showAxes: false,
     showUpperStructure: true,
     showBleedOverlay: false,
@@ -494,7 +494,7 @@ export const useEditorStore = create<EditorState>()(
           furniture: snapshot.stand.furniture ?? [],
         }
         s.assets = assets
-        s.showGrid = snapshot.showGrid
+        s.showGrid = false
         s.showAxes = snapshot.showAxes
         s.showUpperStructure = snapshot.showUpperStructure
         s.showBleedOverlay = snapshot.showBleedOverlay
@@ -524,7 +524,7 @@ export const useEditorStore = create<EditorState>()(
         s.selectedZone = null
         s.selectedItemId = null
         s.hoveredWallId = null
-        s.showGrid = true
+        s.showGrid = false
         s.showAxes = false
         s.showUpperStructure = true
         s.showBleedOverlay = false
@@ -534,11 +534,6 @@ export const useEditorStore = create<EditorState>()(
       })
       clearHistory()
     },
-
-    toggleGrid: () =>
-      set((s) => {
-        s.showGrid = !s.showGrid
-      }),
 
     toggleAxes: () =>
       set((s) => {

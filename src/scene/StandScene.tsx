@@ -25,7 +25,6 @@ import {
   topOrthoZoom,
 } from './cameraPresets'
 import { Ground } from './Ground'
-import { SceneGrid } from './Grid'
 import { StandModel } from './StandModel'
 import { HallShell } from './HallShell'
 import { StandFurniture } from './FurnitureMesh'
@@ -90,8 +89,8 @@ function CameraRig({
           makeDefault
           position={orthoPos}
           zoom={orthoZoom}
-          near={1}
-          far={20000}
+          near={0.5}
+          far={24000}
         />
       ) : (
         <PerspectiveCamera
@@ -99,7 +98,7 @@ function CameraRig({
           makeDefault
           position={perspPos}
           fov={mode === 'face' ? 36 : 40}
-          near={1}
+          near={0.5}
           far={12000}
         />
       )}
@@ -111,7 +110,7 @@ function CameraRig({
         maxPolarAngle={mode === 'top' ? Math.PI / 2 : Math.PI * 0.49}
         minDistance={ortho ? 1 : 80}
         maxDistance={3200}
-        minZoom={0.18}
+        minZoom={0.22}
         maxZoom={4}
       />
     </>
@@ -119,7 +118,6 @@ function CameraRig({
 }
 
 function SceneContents() {
-  const showGrid = useEditorStore((s) => s.showGrid)
   const showAxes = useEditorStore((s) => s.showAxes)
   const stand = useEditorStore((s) => s.stand)
   const openCorner = useEditorStore((s) => s.openCorner)
@@ -205,7 +203,6 @@ function SceneContents() {
 
       <Ground />
       <HallShell />
-      {showGrid ? <SceneGrid /> : null}
       {showAxes ? <axesHelper args={[120]} /> : null}
 
       <StandModel />
@@ -275,7 +272,7 @@ export function StandScene() {
         camera={{
           position: camPos,
           fov: 40,
-          near: 1,
+          near: 0.5,
           far: 12000,
         }}
         gl={{
@@ -285,6 +282,7 @@ export function StandScene() {
           outputColorSpace: SRGBColorSpace,
           powerPreference: 'high-performance',
           preserveDrawingBuffer: true,
+          localClippingEnabled: true,
         }}
         dpr={[1, 1.5]}
       >

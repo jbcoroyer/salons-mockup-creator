@@ -67,7 +67,7 @@ describe('étape 7: localStorage autosave miroir', () => {
       openCorner: 'front-right',
       stand,
       assetIds: [],
-      showGrid: true,
+      showGrid: false,
       showAxes: false,
       showUpperStructure: true,
       showBleedOverlay: false,

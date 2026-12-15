@@ -2,7 +2,6 @@ import {
   Box,
   Cloud,
   FolderOpen,
-  Grid3x3,
   HardDrive,
   FilePlus2,
   ImageDown,
@@ -30,7 +29,6 @@ import {
 import { useEditorStore } from '@/store/editorStore'
 
 export function Toolbar() {
-  const showGrid = useEditorStore((s) => s.showGrid)
   const showAxes = useEditorStore((s) => s.showAxes)
   const cameraMode = useEditorStore((s) => s.cameraMode)
   const selectedPresetId = useEditorStore((s) => s.selectedPresetId)
@@ -38,7 +36,6 @@ export function Toolbar() {
   const openCorner = useEditorStore((s) => s.openCorner)
   const projectName = useEditorStore((s) => s.projectName)
   const persistenceStatus = useEditorStore((s) => s.persistenceStatus)
-  const toggleGrid = useEditorStore((s) => s.toggleGrid)
   const toggleAxes = useEditorStore((s) => s.toggleAxes)
   const setCameraMode = useEditorStore((s) => s.setCameraMode)
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -220,9 +217,6 @@ export function Toolbar() {
           <Redo2 className="h-4 w-4" />
         </ToolbarButton>
         <div className="mx-1 h-5 w-px bg-[var(--border)]" />
-        <ToolbarButton label="Grille" active={showGrid} onClick={toggleGrid}>
-          <Grid3x3 className="h-4 w-4" />
-        </ToolbarButton>
         <ToolbarButton label="Axes" active={showAxes} onClick={toggleAxes}>
           <span className="text-[10px] font-bold leading-none">XYZ</span>
         </ToolbarButton>

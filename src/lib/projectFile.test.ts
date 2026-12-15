@@ -57,7 +57,7 @@ function sampleSnapshot(): ProjectSnapshot {
     openCorner: 'front-right',
     stand,
     assetIds: ['asset-1'],
-    showGrid: true,
+    showGrid: false,
     showAxes: false,
     showUpperStructure: true,
     showBleedOverlay: false,
