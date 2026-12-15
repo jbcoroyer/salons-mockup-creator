@@ -28,6 +28,7 @@ import type { PlacedFurniture } from '@/presets'
 import { useEditorStore } from '@/store/editorStore'
 import {
   BfFurnitureMesh,
+  isBfCatalogItem,
   usesBfProceduralMesh,
 } from './BfFurnitureMeshes'
 import { SelectionGizmo } from './SelectionGizmo'
@@ -44,6 +45,8 @@ function prepareClone(
   scene: Object3D,
   finish: FurnitureFinish,
   tint: string,
+  /** GLB BF déjà teintés (blanc/chrome/verre) — ne pas écraser. */
+  preserveMaterials = false,
 ): Object3D {
   const clone = scene.clone(true)
   const tintColor = new Color(tint)
@@ -59,11 +62,19 @@ function prepareClone(
         roughness?: number
         metalness?: number
         envMapIntensity?: number
+        transparent?: boolean
         color?: Color
         map?: unknown
         clone: () => typeof mat
       }
       const copy = m.clone() as typeof m
+      if (preserveMaterials) {
+        if (copy.envMapIntensity != null) {
+          copy.envMapIntensity = Math.max(copy.envMapIntensity ?? 0.3, 0.3)
+        }
+        mesh.material = copy as Mesh['material']
+        continue
+      }
       if (copy.roughness != null) {
         copy.roughness = Math.min(Math.max(copy.roughness ?? 0.65, 0.45), 0.92)
       }
@@ -116,6 +127,7 @@ function FurnitureGlb({
   height,
   finish,
   tint,
+  preserveMaterials = false,
 }: {
   url: string
   width: number
@@ -123,11 +135,12 @@ function FurnitureGlb({
   height: number
   finish: FurnitureFinish
   tint: string
+  preserveMaterials?: boolean
 }) {
   const { scene } = useGLTF(url)
   const model = useMemo(
-    () => prepareClone(scene, finish, tint),
-    [scene, finish, tint],
+    () => prepareClone(scene, finish, tint, preserveMaterials),
+    [scene, finish, tint, preserveMaterials],
   )
   const fit = useMemo(
     () => fitModelToCatalog(model, width, depth, height),
@@ -184,7 +197,7 @@ function FurnitureProxy({
   )
 }
 
-/** Fallback Suspense : proxy + signal overlay (pas de freeze silencieux). */
+/** Fallback Suspense : mesh BF si catalogue guide, sinon proxy + overlay. */
 function FurnitureGlbFallback({
   cat,
   width,
@@ -209,6 +222,18 @@ function FurnitureGlbFallback({
       useAppLoading.getState().end(id)
     }
   }, [cat.id, cat.label])
+
+  if (isBfCatalogItem(cat)) {
+    return (
+      <BfFurnitureMesh
+        cat={cat}
+        width={width}
+        depth={depth}
+        height={height}
+        finish={finish}
+      />
+    )
+  }
 
   return (
     <FurnitureProxy
@@ -270,6 +295,7 @@ function FurnitureBody({
           height={height}
           finish={finish}
           tint={color}
+          preserveMaterials={isBfCatalogItem(cat)}
         />
       </Suspense>
     )
@@ -400,10 +426,9 @@ export function StandFurniture() {
   )
 }
 
-/** Précharge les GLB encore référencés (props hors BF). */
+/** Précharge tous les GLB catalogue (dont BF). */
 for (const url of new Set(
   catalogFurniture
-    .filter((c) => !usesBfProceduralMesh(c))
     .map((c) => furnitureModelUrl(c))
     .filter((u): u is string => !!u),
 )) {

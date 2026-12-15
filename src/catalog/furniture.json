@@ -11,7 +11,8 @@
       "finish": "white",
       "mount": "floor",
       "kit": true,
-      "notes": "Partie haute vitrée + LED + rangement. Logo façade 50×50 cm (forfait). Mesh procédural look BF.",
+      "model": "counter-vitrine-led.glb",
+      "notes": "Partie haute vitrée + LED + rangement. Logo façade 50×50 cm (forfait). GLB procédural look BF.",
       "cotesSource": "guide-bf"
     },
     {
@@ -24,7 +25,8 @@
       "finish": "white",
       "mount": "floor",
       "kit": false,
-      "notes": "Catalogue optionnel BF. Mesh procédural look BF.",
+      "model": "counter-full-glass-led.glb",
+      "notes": "Catalogue optionnel BF. GLB procédural look BF.",
       "cotesSource": "guide-bf"
     },
     {
@@ -38,6 +40,7 @@
       "mount": "floor",
       "kit": true,
       "shape": "round",
+      "model": "table-round-80.glb",
       "notes": "Dotation forfaitaire 9 m² (×2 dès 18 m²). Pied colonne chrome + plateau blanc.",
       "cotesSource": "guide-bf"
     },
@@ -51,6 +54,7 @@
       "finish": "white",
       "mount": "floor",
       "kit": false,
+      "model": "table-square-80.glb",
       "cotesSource": "guide-bf"
     },
     {
@@ -63,6 +67,7 @@
       "finish": "white",
       "mount": "floor",
       "kit": false,
+      "model": "table-rect-120.glb",
       "cotesSource": "guide-bf"
     },
     {
@@ -76,6 +81,7 @@
       "mount": "floor",
       "kit": false,
       "shape": "round",
+      "model": "table-high-60.glb",
       "cotesSource": "guide-bf"
     },
     {
@@ -89,6 +95,7 @@
       "mount": "floor",
       "kit": false,
       "shape": "round",
+      "model": "table-low-55.glb",
       "cotesSource": "guide-bf"
     },
     {
@@ -101,6 +108,7 @@
       "finish": "white",
       "mount": "floor",
       "kit": true,
+      "model": "chair-white.glb",
       "notes": "Forfaitaire BF (« chaises blanches ») — L×P×H non listés ; cotes salon standard. Coque blanche + pieds chrome.",
       "cotesSource": "standard-salon"
     },
@@ -115,6 +123,7 @@
       "mount": "floor",
       "kit": true,
       "shape": "round",
+      "model": "stool-high.glb",
       "notes": "Forfaitaire BF — cotes exactes non listées ; Ø36×H75 standard tabouret haut. Colonne chrome + repose-pieds.",
       "cotesSource": "standard-salon"
     },
@@ -128,6 +137,7 @@
       "finish": "white",
       "mount": "floor",
       "kit": false,
+      "model": "armchair-white.glb",
       "notes": "Guide : L79 × P71 × ht assise 42 / ht dossier 76. Coque tubulaire + pieds bois.",
       "cotesSource": "guide-bf"
     },
@@ -141,6 +151,7 @@
       "finish": "white",
       "mount": "floor",
       "kit": false,
+      "model": "storage-100.glb",
       "cotesSource": "guide-bf"
     },
     {
@@ -153,6 +164,7 @@
       "finish": "white",
       "mount": "floor",
       "kit": false,
+      "model": "column-glass-storage.glb",
       "notes": "Guide : L50 × p50 × ht 200 — base opaque + 2 étagères vitrées.",
       "cotesSource": "guide-bf"
     },
@@ -166,6 +178,7 @@
       "finish": "white",
       "mount": "floor",
       "kit": false,
+      "model": "column-glass-full.glb",
       "notes": "Guide : L50 × p50 × ht 200 — 2 étagères vitrées.",
       "cotesSource": "guide-bf"
     },
@@ -179,6 +192,7 @@
       "finish": "alu",
       "mount": "floor",
       "kit": false,
+      "model": "brochure-rack-150.glb",
       "notes": "Guide : ht 150 cm — largeur/profondeur non listées ; emprise 40×35 standard. Zig-zag alu.",
       "cotesSource": "guide-bf-partial"
     },
@@ -192,6 +206,7 @@
       "finish": "white",
       "mount": "floor",
       "kit": false,
+      "model": "podium-50.glb",
       "notes": "Guide : L50 × p50 × ht 50.",
       "cotesSource": "guide-bf"
     },
@@ -205,6 +220,7 @@
       "finish": "white",
       "mount": "floor",
       "kit": false,
+      "model": "podium-75.glb",
       "notes": "Guide : L50 × p50 × ht 75.",
       "cotesSource": "guide-bf"
     },
@@ -218,6 +234,7 @@
       "finish": "white",
       "mount": "floor",
       "kit": false,
+      "model": "podium-100.glb",
       "notes": "Guide : L50 × p50 × ht 100.",
       "cotesSource": "guide-bf"
     },
@@ -232,6 +249,7 @@
       "mount": "floor",
       "kit": true,
       "shape": "round",
+      "model": "waste-bin.glb",
       "notes": "Forfaitaire BF — cotes non listées ; Ø28×H40 indicatif. Blanc conique (look forfait).",
       "cotesSource": "standard-salon"
     }

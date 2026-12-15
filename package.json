@@ -9,7 +9,8 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "export:furniture-glb": "node scripts/export-bf-furniture-glb.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^9.121.4",
