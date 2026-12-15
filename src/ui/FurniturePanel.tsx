@@ -6,6 +6,7 @@ import {
   type FurnitureKind,
 } from '@/catalog/furniture'
 import { FURNITURE_DRAG_MIME } from '@/lib/assetDrag'
+import { preloadFurnitureModel } from '@/lib/placeFurniture'
 import type { PlacedFurniture } from '@/presets'
 import { useEditorStore } from '@/store/editorStore'
 import { CollapsibleSection } from './CollapsibleSection'
@@ -85,6 +86,7 @@ export function FurniturePanel() {
                     onDragStart={(e) => {
                       e.dataTransfer.setData(FURNITURE_DRAG_MIME, el.id)
                       e.dataTransfer.effectAllowed = 'copy'
+                      preloadFurnitureModel(el.id)
                     }}
                     className="flex w-full cursor-grab flex-col rounded-lg bg-[var(--bg-app)] px-2.5 py-2 text-left transition-colors hover:bg-[var(--bg-hover)] active:cursor-grabbing"
                   >

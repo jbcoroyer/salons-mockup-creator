@@ -207,7 +207,10 @@ function SceneContents() {
       {showAxes ? <axesHelper args={[120]} /> : null}
 
       <StandModel />
-      <StandFurniture />
+      {/* Suspense dédié : un GLB meuble ne doit pas blank toute la scène */}
+      <Suspense fallback={null}>
+        <StandFurniture />
+      </Suspense>
       <StandLighting />
       <StandUserLights />
       <Superstructure />

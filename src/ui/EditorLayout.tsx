@@ -10,11 +10,13 @@ import {
 import { isAcceptedVisual } from '@/lib/assets'
 import { hitFloorAtClient } from '@/lib/dropOnFloor'
 import { hitWallAtClient } from '@/lib/dropOnWall'
+import { placeFurnitureOnFloor } from '@/lib/placeFurniture'
 import { runVisualImport } from '@/lib/runVisualImport'
 import { useEditorStore } from '@/store/editorStore'
 import { ImportProgressModal } from './ImportProgressModal'
 import { InspectorPanel } from './InspectorPanel'
 import { LibraryPanel } from './LibraryPanel'
+import { SceneLoadingSync } from './SceneLoadingSync'
 import { Toolbar } from './Toolbar'
 
 function isTypingTarget(target: EventTarget | null): boolean {
@@ -88,7 +90,6 @@ export function EditorLayout({ onBackToHub }: Props) {
   }, [])
 
   const dropElementOnWall = useEditorStore((s) => s.dropElementOnWall)
-  const dropFurnitureOnFloor = useEditorStore((s) => s.dropFurnitureOnFloor)
   const dropLightInStand = useEditorStore((s) => s.dropLightInStand)
 
   const onDropFiles = useCallback(
@@ -114,7 +115,7 @@ export function EditorLayout({ onBackToHub }: Props) {
         return
       }
 
-      // Drag mobilier catalogue → sol
+      // Drag mobilier catalogue → sol (overlay pendant GLB / mesh)
       const furnitureId = e.dataTransfer.getData(FURNITURE_DRAG_MIME)
       if (furnitureId) {
         const { camera, canvas } = sceneBridge
@@ -123,8 +124,14 @@ export function EditorLayout({ onBackToHub }: Props) {
             ? hitFloorAtClient(e.clientX, e.clientY, canvas, camera)
             : null
         if (hit) {
-          dropFurnitureOnFloor(furnitureId, hit.x, hit.z)
-          setDropHint('Mobilier posé au sol')
+          try {
+            await placeFurnitureOnFloor(furnitureId, hit.x, hit.z)
+            setDropHint('Mobilier posé au sol')
+          } catch (err) {
+            setDropHint(
+              err instanceof Error ? err.message : 'Placement impossible',
+            )
+          }
         } else {
           setDropHint('Vise le sol du stand')
         }
@@ -207,7 +214,7 @@ export function EditorLayout({ onBackToHub }: Props) {
       }
       window.setTimeout(() => setDropHint(null), 2400)
     },
-    [dropAssetOnWall, dropElementOnWall, dropFurnitureOnFloor, dropLightInStand],
+    [dropAssetOnWall, dropElementOnWall, dropLightInStand],
   )
 
   return (
@@ -257,6 +264,7 @@ export function EditorLayout({ onBackToHub }: Props) {
         </main>
         <InspectorPanel />
       </div>
+      <SceneLoadingSync />
       <ImportProgressModal />
     </div>
   )
