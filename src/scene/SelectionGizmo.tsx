@@ -2,6 +2,7 @@ import { TransformControls } from '@react-three/drei'
 import { createPortal, useThree } from '@react-three/fiber'
 import {
   useEffect,
+  useLayoutEffect,
   useRef,
   type MutableRefObject,
   type RefObject,
@@ -41,6 +42,8 @@ type Props = {
   onDragEnd: (object: Object3D) => void
 }
 
+type AxisHolder = { axis: string | null }
+
 /**
  * Flèches de translation (TransformControls) — Orbit off pendant le drag.
  * Portail sur la scène racine pour éviter le double-transform des groupes mur.
@@ -59,7 +62,7 @@ export function SelectionGizmo({
   const setOrbitControlsEnabled = useEditorStore(
     (s) => s.setOrbitControlsEnabled,
   )
-  const { controls, scene } = useThree()
+  const { controls, scene, gl } = useThree()
   const dragging = useRef(false)
   const tcRef = useRef<TransformControlsImpl>(null)
 
@@ -70,23 +73,32 @@ export function SelectionGizmo({
     setOrbitControlsEnabled(enabled)
   }
 
-  useEffect(() => {
+  // Enregistre TC + sync axis (hover) avant les handlers R3F des murs
+  useLayoutEffect(() => {
     if (!active) {
       registerGizmoControls(null)
       return
     }
-    // ref dispo après montage du portail (.axis est privé côté types three-stdlib)
-    const id = requestAnimationFrame(() => {
-      const tc = tcRef.current as unknown as {
-        axis: string | null
-      } | null
+    const sync = () => {
+      const tc = tcRef.current as unknown as AxisHolder | null
+      if (!tc) return
       registerGizmoControls(tc)
-    })
+      noteGizmoAxis(tc.axis)
+    }
+    sync()
+    const id = window.setInterval(sync, 50)
+    const el = gl.domElement
+    // Capture : noter l’axe avant le bubble R3F (mur derrière la flèche)
+    const onPointerDownCapture = () => {
+      sync()
+    }
+    el.addEventListener('pointerdown', onPointerDownCapture, true)
     return () => {
-      cancelAnimationFrame(id)
+      window.clearInterval(id)
+      el.removeEventListener('pointerdown', onPointerDownCapture, true)
       registerGizmoControls(null)
     }
-  }, [active])
+  }, [active, gl])
 
   useEffect(
     () => () => {
@@ -116,11 +128,11 @@ export function SelectionGizmo({
       showZ={axes?.showZ ?? true}
       translationSnap={translationSnap}
       onChange={() => {
-        const tc = tcRef.current as unknown as { axis?: string | null } | null
+        const tc = tcRef.current as unknown as AxisHolder | null
         noteGizmoAxis(tc?.axis ?? null)
       }}
       onMouseDown={() => {
-        const tc = tcRef.current as unknown as { axis?: string | null } | null
+        const tc = tcRef.current as unknown as AxisHolder | null
         noteGizmoAxis(tc?.axis ?? null)
         dragging.current = true
         setGizmoBusy(true)

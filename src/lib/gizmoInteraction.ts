@@ -10,7 +10,7 @@ let gizmoBusy = false
 let activeControls: AxisReadable | null = null
 /** Dernier axe survolé (ms) — couvre l’ordre d’événements R3F vs TC. */
 let lastAxisAt = Number.NEGATIVE_INFINITY
-const AXIS_GRACE_MS = 120
+const AXIS_GRACE_MS = 200
 
 export function setGizmoBusy(busy: boolean) {
   gizmoBusy = busy

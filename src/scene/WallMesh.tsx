@@ -51,10 +51,25 @@ export function WallMesh({ wall }: WallMeshProps) {
 
   const onPointerDown = (e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation()
-    // Clic sur flèche gizmo d’un cadre (au-dessus du mur) : ne pas sélectionner le mur
+    // Flèche gizmo (souvent au-dessus du mur) : ne pas voler la sélection
     if (isGizmoPointerTarget()) return
+    const state = useEditorStore.getState()
+    // Cadre sélectionné sur ce mur : le raycast mur passe derrière les flèches —
+    // désélection uniquement via clic vide (onPointerMissed).
+    if (state.selectedItemId) {
+      const item = (state.stand.placedItems ?? []).find(
+        (it) => it.id === state.selectedItemId,
+      )
+      if (
+        item &&
+        !item.locked &&
+        item.attachedToWallId === wall.id
+      ) {
+        return
+      }
+    }
     selectWall(wall.id)
-    useEditorStore.getState().selectItem(null)
+    state.selectItem(null)
   }
 
   return (
