@@ -28,6 +28,7 @@ import { Ground } from './Ground'
 import { StandModel } from './StandModel'
 import { HallShell } from './HallShell'
 import { StandFurniture } from './FurnitureMesh'
+import { StandUserLights } from './PlacedLightMesh'
 import { ScaleHuman } from './ScaleHuman'
 import { StandLighting } from './StandLighting'
 import { StudioEnvironment } from './StudioEnvironment'
@@ -208,6 +209,7 @@ function SceneContents() {
       <StandModel />
       <StandFurniture />
       <StandLighting />
+      <StandUserLights />
       <Superstructure />
       <ScaleHuman />
       <CameraBridge />

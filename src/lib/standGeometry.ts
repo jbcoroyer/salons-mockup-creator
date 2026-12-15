@@ -397,6 +397,7 @@ export function createStudioStand(params: {
     walls,
     placedItems: [],
     furniture: [],
+    lights: [],
     company: { name: params.companyName ?? 'Studio' },
   }
 }

@@ -27,9 +27,28 @@ export {
   type FurnitureFinish,
 } from './furniture'
 
-import { catalogFurniture as furnitureItems } from './furniture'
+export {
+  catalogLights,
+  lightsCatalog,
+  getCatalogLight,
+  LIGHT_KIND_LABELS,
+  kelvinLabel,
+  CatalogLightSchema,
+  LightsCatalogSchema,
+  type CatalogLight,
+  type LightKind,
+  type LightMount,
+} from './lights'
 
-export type CatalogCategory = 'structure' | 'visual' | 'element' | 'furniture'
+import { catalogFurniture as furnitureItems } from './furniture'
+import { catalogLights as lightItems } from './lights'
+
+export type CatalogCategory =
+  | 'structure'
+  | 'visual'
+  | 'element'
+  | 'furniture'
+  | 'light'
 
 export type CatalogItem = {
   id: string
@@ -39,9 +58,17 @@ export type CatalogItem = {
 }
 
 /** Alias plat pour recherches génériques. */
-export const catalog: CatalogItem[] = furnitureItems.map((f) => ({
-  id: f.id,
-  label: f.label,
-  category: 'furniture' as const,
-  size: { w: f.width, h: f.height, d: f.depth },
-}))
+export const catalog: CatalogItem[] = [
+  ...furnitureItems.map((f) => ({
+    id: f.id,
+    label: f.label,
+    category: 'furniture' as const,
+    size: { w: f.width, h: f.height, d: f.depth },
+  })),
+  ...lightItems.map((l) => ({
+    id: l.id,
+    label: l.label,
+    category: 'light' as const,
+    size: { w: l.width, h: l.height, d: l.depth },
+  })),
+]

@@ -1,6 +1,7 @@
 import {
   Columns3,
   Frame,
+  Lightbulb,
   MousePointer2,
   Sofa as SofaIcon,
   Trash2,
@@ -16,8 +17,10 @@ import {
 import { resolvePlacedElement } from '@/lib/placedItems'
 import { useEditorStore } from '@/store/editorStore'
 import { getCatalogFurniture } from '@/catalog/furniture'
+import { getCatalogLight } from '@/catalog/lights'
 import { FurnitureInspector } from './FurnitureInspector'
 import { ItemInspector } from './ItemInspector'
+import { LightInspector } from './LightInspector'
 import { NumberField } from './NumberField'
 import { SidePane, SideRail, type RailItem } from './SideRail'
 import { ZoneInspector } from './ZoneInspector'
@@ -65,6 +68,7 @@ export function InspectorPanel() {
   const selectedZone = useEditorStore((s) => s.selectedZone)
   const selectedItemId = useEditorStore((s) => s.selectedItemId)
   const selectedFurnitureId = useEditorStore((s) => s.selectedFurnitureId)
+  const selectedLightId = useEditorStore((s) => s.selectedLightId)
   const addFullWallZone = useEditorStore((s) => s.addFullWallZone)
   const addRectZone = useEditorStore((s) => s.addRectZone)
   const selected = stand.walls.find((w) => w.id === selectedWallId) ?? null
@@ -91,9 +95,21 @@ export function InspectorPanel() {
       ? (getCatalogFurniture(selectedFurniture.catalogId)?.label ??
         selectedFurniture.catalogId)
       : null
+  const selectedLight = (stand.lights ?? []).find(
+    (it) => it.id === selectedLightId,
+  )
+  const selectedLightLabel =
+    selectedLight != null
+      ? (getCatalogLight(selectedLight.catalogId)?.label ??
+        selectedLight.catalogId)
+      : null
 
   const hasSelection = Boolean(
-    selectedFurnitureId || selectedItemId || selectedZone || selected,
+    selectedLightId ||
+      selectedFurnitureId ||
+      selectedItemId ||
+      selectedZone ||
+      selected,
   )
 
   const [openPanel, setOpenPanel] = useState<PanelId>(
@@ -102,6 +118,7 @@ export function InspectorPanel() {
 
   useEffect(() => {
     if (
+      selectedLightId ||
       selectedFurnitureId ||
       selectedItemId ||
       selectedZone ||
@@ -109,24 +126,34 @@ export function InspectorPanel() {
     ) {
       setOpenPanel('selection')
     }
-  }, [selectedFurnitureId, selectedItemId, selectedZone, selectedWallId])
+  }, [
+    selectedLightId,
+    selectedFurnitureId,
+    selectedItemId,
+    selectedZone,
+    selectedWallId,
+  ])
 
-  const selectionTitle = selectedFurnitureId
-    ? 'Mobilier'
-    : selectedItemId
-      ? 'Objet'
-      : selectedZone
-        ? 'Zone'
-        : selected
-          ? 'Mur'
-          : 'Sélection'
-  const SelectionIcon = selectedFurnitureId
-    ? SofaIcon
-    : selectedItemId
-      ? Frame
-      : selectedZone
+  const selectionTitle = selectedLightId
+    ? 'Lumière'
+    : selectedFurnitureId
+      ? 'Mobilier'
+      : selectedItemId
+        ? 'Objet'
+        : selectedZone
+          ? 'Zone'
+          : selected
+            ? 'Mur'
+            : 'Sélection'
+  const SelectionIcon = selectedLightId
+    ? Lightbulb
+    : selectedFurnitureId
+      ? SofaIcon
+      : selectedItemId
         ? Frame
-        : MousePointer2
+        : selectedZone
+          ? Frame
+          : MousePointer2
 
   const railItems: RailItem[] = useMemo(
     () => [
@@ -158,17 +185,19 @@ export function InspectorPanel() {
         }
       : {
           title: selectionTitle,
-          hint: selectedFurnitureId
-            ? (selectedFurnitureLabel ?? 'Propriétés mobilier')
-            : selectedItemId
-              ? (selectedItemLabel ?? 'Propriétés de l’objet')
-              : selectedZone
-                ? 'Recadrage et dimensions'
-                : selected
-                  ? selected.side
-                    ? SIDE_LABELS[selected.side]
-                    : 'Propriétés du mur'
-                  : 'Sélectionne un élément dans la vue',
+          hint: selectedLightId
+            ? (selectedLightLabel ?? 'Propriétés lumière')
+            : selectedFurnitureId
+              ? (selectedFurnitureLabel ?? 'Propriétés mobilier')
+              : selectedItemId
+                ? (selectedItemLabel ?? 'Propriétés de l’objet')
+                : selectedZone
+                  ? 'Recadrage et dimensions'
+                  : selected
+                    ? selected.side
+                      ? SIDE_LABELS[selected.side]
+                      : 'Propriétés du mur'
+                    : 'Sélectionne un élément dans la vue',
         }
 
   return (
@@ -240,15 +269,24 @@ export function InspectorPanel() {
 
         {openPanel === 'selection' ? (
           <>
-            {selectedFurnitureId ? <FurnitureInspector /> : null}
-            {selectedItemId && !selectedFurnitureId ? <ItemInspector /> : null}
-            {selectedZone && !selectedItemId && !selectedFurnitureId ? (
+            {selectedLightId ? <LightInspector /> : null}
+            {selectedFurnitureId && !selectedLightId ? (
+              <FurnitureInspector />
+            ) : null}
+            {selectedItemId && !selectedFurnitureId && !selectedLightId ? (
+              <ItemInspector />
+            ) : null}
+            {selectedZone &&
+            !selectedItemId &&
+            !selectedFurnitureId &&
+            !selectedLightId ? (
               <ZoneInspector />
             ) : null}
             {selected &&
             !selectedZone &&
             !selectedItemId &&
-            !selectedFurnitureId ? (
+            !selectedFurnitureId &&
+            !selectedLightId ? (
               <div className="flex min-w-0 flex-col gap-3">
                 <div className="grid grid-cols-2 gap-2 rounded-lg bg-[var(--bg-app)] px-2.5 py-2 text-xs">
                   <div>
@@ -318,14 +356,15 @@ export function InspectorPanel() {
                 </button>
               </div>
             ) : null}
-            {!selectedFurnitureId &&
+            {!selectedLightId &&
+            !selectedFurnitureId &&
             !selectedItemId &&
             !selectedZone &&
             !selected ? (
               <p className="rounded-xl border border-dashed border-[var(--border)] bg-[var(--bg-app)] px-3 py-8 text-center text-sm text-[var(--text-muted)]">
-                Clique un mur ou un objet
+                Clique un mur, un objet
                 <br />
-                dans la vue 3D
+                ou une lumière dans la vue 3D
               </p>
             ) : null}
           </>

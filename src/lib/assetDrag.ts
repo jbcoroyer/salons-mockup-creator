@@ -6,3 +6,6 @@ export const ELEMENT_DRAG_MIME = 'application/x-studio-element-id'
 
 /** MIME glisser un mobilier catalogue vers le sol. */
 export const FURNITURE_DRAG_MIME = 'application/x-studio-furniture-id'
+
+/** MIME glisser une lumière catalogue vers le volume stand. */
+export const LIGHT_DRAG_MIME = 'application/x-studio-light-id'

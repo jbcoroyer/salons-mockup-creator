@@ -163,6 +163,28 @@ export const PlacedFurnitureSchema = z.object({
 })
 export type PlacedFurniture = z.infer<typeof PlacedFurnitureSchema>
 
+/** Lumière placée dans le volume stand — centre (x,y,z) cm. */
+export const PlacedLightSchema = z.object({
+  id: z.string(),
+  catalogId: z.string(),
+  /** Centre (cm). */
+  x: z.number(),
+  /** Hauteur depuis le sol (cm). */
+  y: z.number().nonnegative(),
+  z: z.number(),
+  /** Orientation horizontale (degrés). */
+  rotationY: z.number().default(0),
+  /** Intensité UI 0–100. */
+  intensity: z.number().min(0).max(100).default(70),
+  /** Température de couleur (Kelvin). */
+  kelvin: z.number().min(2000).max(8000).default(4000),
+  /** Angle de faisceau (degrés). */
+  beamDeg: z.number().positive().max(160).optional(),
+  locked: z.boolean().default(false),
+  hidden: z.boolean().default(false),
+})
+export type PlacedLight = z.infer<typeof PlacedLightSchema>
+
 export const StandSchema = z.object({
   number: z.string(),
   widthAxis: z.number().positive(),
@@ -171,6 +193,7 @@ export const StandSchema = z.object({
   walls: z.array(WallSchema),
   placedItems: z.array(PlacedItemSchema).default([]),
   furniture: z.array(PlacedFurnitureSchema).default([]),
+  lights: z.array(PlacedLightSchema).default([]),
   company: z.object({
     name: z.string(),
     localName: z.string().optional(),

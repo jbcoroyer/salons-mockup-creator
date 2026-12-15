@@ -1,0 +1,112 @@
+{
+  "source": "Éclairage stand salon (types courants)",
+  "items": [
+    {
+      "id": "led-strip-100",
+      "label": "Bande LED 100 cm",
+      "kind": "led",
+      "width": 100,
+      "depth": 3,
+      "height": 2,
+      "defaultY": 250,
+      "defaultIntensity": 70,
+      "defaultKelvin": 4000,
+      "defaultBeamDeg": 120,
+      "mount": "free",
+      "notes": "Bande linéaire sous corniche ou plinthe"
+    },
+    {
+      "id": "led-strip-200",
+      "label": "Bande LED 200 cm",
+      "kind": "led",
+      "width": 200,
+      "depth": 3,
+      "height": 2,
+      "defaultY": 250,
+      "defaultIntensity": 75,
+      "defaultKelvin": 4000,
+      "defaultBeamDeg": 120,
+      "mount": "free"
+    },
+    {
+      "id": "spot-plafond",
+      "label": "Spot plafond",
+      "kind": "spot",
+      "width": 12,
+      "depth": 12,
+      "height": 8,
+      "defaultY": 245,
+      "defaultIntensity": 80,
+      "defaultKelvin": 3000,
+      "defaultBeamDeg": 35,
+      "mount": "ceiling"
+    },
+    {
+      "id": "spot-rail",
+      "label": "Spot sur rail",
+      "kind": "spot",
+      "width": 10,
+      "depth": 14,
+      "height": 12,
+      "defaultY": 240,
+      "defaultIntensity": 85,
+      "defaultKelvin": 3000,
+      "defaultBeamDeg": 28,
+      "mount": "ceiling"
+    },
+    {
+      "id": "canette-encastree",
+      "label": "Canette encastrée",
+      "kind": "recessed",
+      "width": 10,
+      "depth": 10,
+      "height": 6,
+      "defaultY": 250,
+      "defaultIntensity": 65,
+      "defaultKelvin": 3500,
+      "defaultBeamDeg": 45,
+      "mount": "ceiling"
+    },
+    {
+      "id": "applique-mur",
+      "label": "Applique murale",
+      "kind": "led",
+      "width": 20,
+      "depth": 8,
+      "height": 12,
+      "defaultY": 160,
+      "defaultIntensity": 55,
+      "defaultKelvin": 3200,
+      "defaultBeamDeg": 90,
+      "mount": "free",
+      "notes": "Hauteur typique visiteur ~160 cm"
+    },
+    {
+      "id": "suspension",
+      "label": "Suspension",
+      "kind": "pendant",
+      "width": 30,
+      "depth": 30,
+      "height": 40,
+      "defaultY": 180,
+      "defaultIntensity": 70,
+      "defaultKelvin": 2700,
+      "defaultBeamDeg": 60,
+      "mount": "free"
+    },
+    {
+      "id": "projecteur-wash",
+      "label": "Projecteur wash",
+      "kind": "wash",
+      "width": 16,
+      "depth": 22,
+      "height": 14,
+      "defaultY": 220,
+      "defaultIntensity": 90,
+      "defaultKelvin": 4000,
+      "defaultBeamDeg": 55,
+      "mount": "free",
+      "notes": "Lavage de mur / visuel"
+    }
+  ]
+}
