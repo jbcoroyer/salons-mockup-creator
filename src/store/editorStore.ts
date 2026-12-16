@@ -11,6 +11,10 @@ import {
   type PrintZone,
   type Stand,
 } from '@/presets'
+import {
+  buildCahe0419EditorSeed,
+  type Cahe0419EditorSeed,
+} from '@/lib/caseTestCahe0419'
 import { getCatalogElement } from '@/catalog/elements'
 import { getCatalogFurniture } from '@/catalog/furniture'
 import { getCatalogLight } from '@/catalog/lights'
@@ -133,6 +137,8 @@ type EditorState = {
     assets: Record<string, VisualAsset>,
   ) => void
   resetToNewProject: (id: string, createdAt: number) => void
+  /** Charge le stand modèle CAHE 0419-1 (cas test étape 9). */
+  loadCahe0419CaseTest: (id: string, createdAt: number) => void
 
   addAsset: (asset: VisualAsset) => void
   /** Ajoute seulement si `sourceKey` inconnu ; renvoie l’asset à utiliser. */
@@ -564,6 +570,35 @@ export const useEditorStore = create<EditorState>()(
         s.showUpperStructure = true
         s.showBleedOverlay = false
         s.cameraMode = 'aisle'
+        s.orbitControlsEnabled = true
+        s.activeLibraryTab = 'structure'
+      })
+      clearHistory()
+    },
+
+    loadCahe0419CaseTest: (id, createdAt) => {
+      const seed: Cahe0419EditorSeed = buildCahe0419EditorSeed()
+      set((s) => {
+        s.projectId = id
+        s.projectName = seed.projectName
+        s.projectCreatedAt = createdAt
+        s.selectedPresetId = seed.selectedPresetId
+        s.areaM2 = seed.areaM2
+        s.openCorner = seed.openCorner
+        s.stand = seed.stand
+        s.assets = {}
+        s.selectedWallId = null
+        s.selectedZone = null
+        s.selectedItemId = null
+        s.selectedFurnitureId = null
+        s.selectedLightId = null
+        s.furnitureCollisionWarning = null
+        s.hoveredWallId = null
+        s.showGrid = false
+        s.showAxes = false
+        s.showUpperStructure = seed.showUpperStructure
+        s.showBleedOverlay = seed.showBleedOverlay
+        s.cameraMode = seed.cameraMode
         s.orbitControlsEnabled = true
         s.activeLibraryTab = 'structure'
       })

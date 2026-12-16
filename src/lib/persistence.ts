@@ -231,6 +231,26 @@ export async function createNewProject(): Promise<void> {
   }
 }
 
+/** Cas test CAHE 0419-1 — stand modèle IDENA (étape 9). */
+export async function createCahe0419CaseTestProject(): Promise<void> {
+  useAppLoading
+    .getState()
+    .begin(
+      LOADING_IDS.projectCreate,
+      'project-create',
+      'Ouverture du cas test CAHE…',
+    )
+  try {
+    const id = newProjectId()
+    const now = Date.now()
+    clearLocalAutosave()
+    useEditorStore.getState().loadCahe0419CaseTest(id, now)
+    await saveCurrentProject()
+  } finally {
+    useAppLoading.getState().end(LOADING_IDS.projectCreate)
+  }
+}
+
 /** Export JSON téléchargeable (stand, items mur, mobilier, refs visuels). */
 export async function exportProjectJsonFile(): Promise<void> {
   const snap = buildSnapshotFromStore()
