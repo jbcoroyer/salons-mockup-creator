@@ -17,8 +17,8 @@ type OrbitVideoDialogProps = {
 }
 
 /**
- * Dialogue export vidéo orbit — Material You / Pixel OS.
- * Tour caméra court autour du stand, téléchargement WebM/MP4.
+ * Dialogue export vidéo présentation — clay Material You / Pixel.
+ * Trajectoire caméra murs / volume, téléchargement WebM/MP4.
  */
 export function OrbitVideoDialog({
   open,
@@ -147,10 +147,11 @@ export function OrbitVideoDialog({
               id={titleId}
               className="text-sm font-semibold tracking-tight text-[var(--text)]"
             >
-              Vidéo orbit
+              Vidéo présentation
             </h2>
             <p className="mt-0.5 text-xs text-[var(--text-muted)]">
-              Tour de caméra court autour du stand, puis téléchargement.
+              Caméra fluide sur chaque mur utile et le volume du stand, puis
+              téléchargement.
             </p>
           </div>
           <button
@@ -173,7 +174,7 @@ export function OrbitVideoDialog({
             <div
               className="chip-segment flex flex-wrap"
               role="group"
-              aria-label="Durée de la vidéo orbit"
+              aria-label="Durée de la vidéo présentation"
             >
               {ORBIT_DURATION_PRESETS.map((preset) => {
                 const active = durationId === preset.id
@@ -208,7 +209,7 @@ export function OrbitVideoDialog({
           {busy ? (
             <div className="flex flex-col gap-2" aria-live="polite">
               <div className="flex items-center justify-between text-[11px] font-medium text-[var(--text-muted)]">
-                <span>Enregistrement du tour…</span>
+                <span>Enregistrement de la présentation…</span>
                 <span className="font-mono text-[var(--text)]">
                   {Math.round(progress * 100)} %
                 </span>
@@ -258,7 +259,7 @@ export function OrbitVideoDialog({
           )}
           <button
             type="button"
-            title={`Enregistrer une vidéo orbit de ${durationSec} s`}
+            title={`Enregistrer une vidéo présentation de ${durationSec} s`}
             disabled={busy}
             onClick={runExport}
             className="btn btn-filled btn-sm gap-2"
