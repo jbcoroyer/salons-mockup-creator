@@ -7,7 +7,7 @@ import {
 } from '@/lib/appLoading'
 
 /**
- * Overlay Material You clay FR — centré H+V.
+ * Overlay Material You Pixel FR — centré H+V.
  * Visible dès qu’une source de chargement est active (hydrate, projet, scène/GLB).
  * pointer-events-none : n’empêche pas la lecture de l’UI derrière.
  */

@@ -18,7 +18,7 @@ type ExportDialogProps = {
 }
 
 /**
- * Dialogue export image — clay Material You / Pixel.
+ * Dialogue export image — Material You / Pixel OS.
  * Résolution (1080p / 2K / 4K…) + format PNG ou JPEG.
  */
 export function ExportDialog({

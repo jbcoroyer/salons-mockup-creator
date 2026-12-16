@@ -3,49 +3,49 @@
 :root {
   color-scheme: light only;
   /*
-   * Pixel OS / ChromeOS Material You × clay clair chaud.
-   * Surfaces tonales, coins soft, densité claire — jamais dark.
+   * Pixel OS / ChromeOS Material You — surfaces blanches / near-white.
+   * Pas de beige cream ; accent bleu Pixel ; jamais dark.
    */
-  --bg-app: #ebe4d8;
-  --bg-panel: #f3ece2;
-  --bg-panel-elevated: #faf6f0;
-  --bg-shelf: #e8dfd2;
-  --bg-hover: #e0d5c6;
-  --bg-pressed: #d6c9b8;
-  --bg-input: #fffdf9;
-  --bg-selected: #e6d5c3;
-  --bg-scrim: rgb(44 38 31 / 28%);
+  --bg-app: #f8f9fa;
+  --bg-panel: #ffffff;
+  --bg-panel-elevated: #ffffff;
+  --bg-shelf: #eef0f2;
+  --bg-hover: #e8eaed;
+  --bg-pressed: #dadce0;
+  --bg-input: #ffffff;
+  --bg-selected: #d3e3fd;
+  --bg-scrim: rgb(32 33 36 / 32%);
 
-  --border: #d6c9b8;
-  --border-strong: #c0ae97;
-  --outline-focus: #8b5e3c;
+  --border: #dadce0;
+  --border-strong: #bdc1c6;
+  --outline-focus: #0b57d0;
 
-  --text: #1f1b16;
-  --text-muted: #6a5f52;
-  --text-disabled: #9a8f80;
-  --text-on-accent: #fff8f1;
+  --text: #202124;
+  --text-muted: #5f6368;
+  --text-disabled: #9aa0a6;
+  --text-on-accent: #ffffff;
 
-  --accent: #8b5e3c;
-  --accent-hover: #7a5234;
-  --accent-pressed: #6a462c;
-  --accent-soft: #e8d5c4;
-  --accent-container: #f0e0d0;
-  --accent-text: #4a3220;
+  --accent: #0b57d0;
+  --accent-hover: #0842a0;
+  --accent-pressed: #062e70;
+  --accent-soft: #d3e3fd;
+  --accent-container: #d3e3fd;
+  --accent-text: #041e49;
 
-  --hall: #e6dfd4;
+  --hall: #e8eaed;
 
-  --danger: #9a4b32;
-  --danger-soft: #f3e0d8;
-  --danger-hover: #8a422c;
-  --warning: #8a5a18;
-  --warning-soft: #f5ebd8;
-  --warning-border: #e4d0a8;
+  --danger: #b3261e;
+  --danger-soft: #fce8e6;
+  --danger-hover: #8c1d18;
+  --warning: #a26b00;
+  --warning-soft: #fef7e0;
+  --warning-border: #f9e4a0;
 
-  --shadow-soft: 0 1px 2px rgb(31 27 22 / 5%);
-  --shadow-card: 0 2px 8px rgb(31 27 22 / 6%), 0 1px 2px rgb(31 27 22 / 4%);
-  --shadow-shelf: 0 1px 3px rgb(31 27 22 / 4%);
-  --shadow-menu: 0 4px 16px rgb(31 27 22 / 10%), 0 1px 3px rgb(31 27 22 / 6%);
-  --shadow-dialog: 0 8px 28px rgb(31 27 22 / 14%), 0 2px 8px rgb(31 27 22 / 6%);
+  --shadow-soft: 0 1px 2px rgb(60 64 67 / 8%);
+  --shadow-card: 0 1px 3px rgb(60 64 67 / 10%), 0 1px 2px rgb(60 64 67 / 6%);
+  --shadow-shelf: 0 1px 2px rgb(60 64 67 / 6%);
+  --shadow-menu: 0 4px 16px rgb(60 64 67 / 14%), 0 1px 3px rgb(60 64 67 / 8%);
+  --shadow-dialog: 0 8px 28px rgb(60 64 67 / 18%), 0 2px 8px rgb(60 64 67 / 8%);
 
   --radius-xs: 8px;
   --radius-sm: 12px;
@@ -61,9 +61,9 @@
 
   --touch-min: 2.25rem; /* 36px — densité Pixel */
 
-  --state-hover: rgb(31 27 22 / 6%);
-  --state-pressed: rgb(31 27 22 / 10%);
-  --state-focus: rgb(139 94 60 / 22%);
+  --state-hover: rgb(60 64 67 / 8%);
+  --state-pressed: rgb(60 64 67 / 12%);
+  --state-focus: rgb(11 87 208 / 24%);
   --state-disabled: 0.38;
 
   --motion: 160ms cubic-bezier(0.2, 0, 0, 1);
@@ -200,11 +200,11 @@ textarea:disabled {
   box-shadow: none;
 }
 
-/* Filled — action primaire */
+/* Filled — action primaire Pixel */
 .btn-filled {
   background: var(--accent);
   color: var(--text-on-accent);
-  box-shadow: var(--shadow-soft);
+  box-shadow: none;
 }
 
 .btn-filled:hover:not(:disabled) {
@@ -220,11 +220,11 @@ textarea:disabled {
   outline-offset: 2px;
 }
 
-/* Tonal — secondaire soft (accent container) */
+/* Tonal — secondaire soft (primary container Pixel) */
 .btn-tonal {
   background: var(--accent-container);
   color: var(--accent-text);
-  box-shadow: var(--shadow-soft);
+  box-shadow: none;
 }
 
 .btn-tonal:hover:not(:disabled) {
@@ -240,19 +240,20 @@ textarea:disabled {
   outline-offset: 2px;
 }
 
-/* Outlined — tertiaire (remplace l’ancien btn-ghost « carte ») */
+/* Outlined — tertiaire Pixel (bordure, fond blanc) */
 .btn-outlined,
 .btn-ghost {
-  background: var(--bg-panel-elevated);
-  border-color: var(--border);
-  color: var(--text);
-  box-shadow: var(--shadow-soft);
+  background: var(--bg-panel);
+  border-color: var(--border-strong);
+  color: var(--accent);
+  box-shadow: none;
 }
 
 .btn-outlined:hover:not(:disabled),
 .btn-ghost:hover:not(:disabled) {
   background: var(--bg-hover);
   border-color: var(--border-strong);
+  color: var(--accent-hover);
 }
 
 .btn-outlined:active:not(:disabled),
@@ -331,7 +332,7 @@ textarea:disabled {
   outline-offset: 2px;
 }
 
-/* Danger — tonal rouge clay */
+/* Danger — tonal Material You */
 .btn-danger {
   display: inline-flex;
   align-items: center;

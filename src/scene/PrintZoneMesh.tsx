@@ -133,8 +133,8 @@ export function PrintZoneMesh({ wall, zone }: Props) {
     selectZone({ wallId: wall.id, zoneId: zone.id })
   }
 
-  const emptyColor = selected ? '#e8d5c4' : hover ? '#f0e6da' : '#f7f2ea'
-  const edgeColor = selected ? '#8b5e3c' : hover ? '#bda992' : '#d4c8b8'
+  const emptyColor = selected ? '#d3e3fd' : hover ? '#e8f0fe' : '#f1f3f4'
+  const edgeColor = selected ? '#0b57d0' : hover ? '#5f6368' : '#dadce0'
 
   /**
    * Normale vers l’allée (FrontSide lisible, pas de DoubleSide = pas de miroir).
@@ -166,7 +166,7 @@ export function PrintZoneMesh({ wall, zone }: Props) {
             color={emptyColor}
             roughness={0.7}
             metalness={0.02}
-            emissive={selected ? '#8b5e3c' : '#000000'}
+            emissive={selected ? '#0b57d0' : '#000000'}
             emissiveIntensity={selected ? 0.1 : 0}
             side={THREE.FrontSide}
           />

@@ -35,7 +35,7 @@ function formatRelativeFr(ts: number): string {
 }
 
 /**
- * Hub projets type Canva — clay clair × Material You.
+ * Hub projets type Canva — Pixel OS Material You (blanc / near-white).
  * Un job : choisir ou créer un projet, puis entrer dans l’éditeur.
  */
 export function HomeHub({ onOpenEditor }: Props) {
@@ -128,17 +128,17 @@ export function HomeHub({ onOpenEditor }: Props) {
 
   return (
     <div className="relative flex h-full min-h-0 flex-col overflow-auto bg-[var(--bg-app)]">
-      {/* Atmosphere clay — soft tonal plane */}
+      {/* Atmosphere Pixel — soft white / cool gray */}
       <div
         className="pointer-events-none absolute inset-0"
         aria-hidden
         style={{
           background:
-            'radial-gradient(120% 80% at 10% -10%, #f7efe4 0%, transparent 55%), radial-gradient(90% 70% at 100% 0%, #e8dccb 0%, transparent 50%), linear-gradient(180deg, #ebe4d8 0%, #e4d9ca 100%)',
+            'radial-gradient(120% 80% at 8% -8%, #e8f0fe 0%, transparent 50%), radial-gradient(90% 70% at 100% 0%, #f1f3f4 0%, transparent 48%), linear-gradient(180deg, #f8f9fa 0%, #f1f3f4 100%)',
         }}
       />
 
-      <header className="relative z-10 flex shrink-0 items-center gap-3 border-b border-[var(--border)]/70 bg-[var(--bg-panel-elevated)]/90 px-5 py-3.5 backdrop-blur-md sm:gap-4">
+      <header className="relative z-10 flex shrink-0 items-center gap-3 border-b border-[var(--border)] bg-[var(--bg-panel-elevated)]/95 px-5 py-3.5 backdrop-blur-md sm:gap-4">
         <div className="flex min-w-0 shrink-0 items-center gap-3.5 sm:gap-5">
           <img
             src="/brand/logo-idena.svg"
@@ -269,7 +269,7 @@ export function HomeHub({ onOpenEditor }: Props) {
                     className="flex flex-1 flex-col items-stretch p-0 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--outline-focus)] disabled:opacity-[var(--state-disabled)]"
                   >
                     <div
-                      className="relative h-[7.25rem] overflow-hidden bg-[linear-gradient(135deg,#e8d5c4_0%,#f4efe8_45%,#d9e8f2_100%)]"
+                      className="relative h-[7.25rem] overflow-hidden bg-[linear-gradient(135deg,#d3e3fd_0%,#f8f9fa_48%,#e8f0fe_100%)]"
                       aria-hidden
                     >
                       {p.thumbnailUrl ? (

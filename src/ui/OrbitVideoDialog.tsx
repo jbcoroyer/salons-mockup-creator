@@ -17,7 +17,7 @@ type OrbitVideoDialogProps = {
 }
 
 /**
- * Dialogue export vidéo orbit — clay Material You / Pixel.
+ * Dialogue export vidéo orbit — Material You / Pixel OS.
  * Tour caméra court autour du stand, téléchargement WebM/MP4.
  */
 export function OrbitVideoDialog({

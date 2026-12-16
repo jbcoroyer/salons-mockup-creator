@@ -9,7 +9,7 @@ type Props = {
   children: ReactNode
 }
 
-/** Section locale repliable — densité Material You / clay (pas de labels UPPERCASE empilés). */
+/** Section locale repliable — densité Material You / Pixel (pas de labels UPPERCASE empilés). */
 export function CollapsibleSection({
   title,
   summary,

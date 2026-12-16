@@ -78,7 +78,7 @@ type ToolbarProps = {
 }
 
 /**
- * Chrome éditeur — densité Material You / Pixel (clay clair).
+ * Chrome éditeur — densité Material You / Pixel OS (blanc).
  * Brand + titre document à gauche ; actions en chips sans labels empilés.
  * Nouveau / Ouvrir uniquement dans le menu Fichier (pas en barre permanente).
  */

@@ -1,7 +1,7 @@
 import { Loader2 } from 'lucide-react'
 import { useImportProgress } from '@/lib/importProgress'
 
-/** Modale clay clair — progression import + optimisation HD. */
+/** Modale Pixel Material You — progression import + optimisation HD. */
 export function ImportProgressModal() {
   const open = useImportProgress((s) => s.open)
   const fileName = useImportProgress((s) => s.fileName)
