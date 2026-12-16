@@ -393,7 +393,7 @@ export function Toolbar({ onBackToHub }: ToolbarProps) {
         </ToolbarChipButton>
         <ToolbarChipButton
           label="Vidéo"
-          title="Vidéo orbit courte autour du stand"
+          title="Vidéo présentation des murs et du volume"
           onClick={() => setOrbitVideoOpen(true)}
         >
           <Clapperboard className="h-3.5 w-3.5" strokeWidth={1.85} />
