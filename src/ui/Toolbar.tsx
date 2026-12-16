@@ -5,7 +5,6 @@ import {
   HardDrive,
   Home,
   FilePlus2,
-  Clapperboard,
   ImageDown,
   Maximize2,
   Minimize2,
@@ -38,7 +37,6 @@ import {
 } from '@/scene/cameraPresets'
 import { useEditorStore } from '@/store/editorStore'
 import { ExportDialog } from './ExportDialog'
-import { OrbitVideoDialog } from './OrbitVideoDialog'
 
 function getFullscreenElement(): Element | null {
   const doc = document as Document & {
@@ -102,7 +100,6 @@ export function Toolbar({ onBackToHub }: ToolbarProps) {
 
   const [isFullscreen, setIsFullscreen] = useState(false)
   const [exportOpen, setExportOpen] = useState(false)
-  const [orbitVideoOpen, setOrbitVideoOpen] = useState(false)
 
   const syncFullscreen = useCallback(() => {
     setIsFullscreen(Boolean(getFullscreenElement()))
@@ -391,13 +388,6 @@ export function Toolbar({ onBackToHub }: ToolbarProps) {
         >
           <ImageDown className="h-3.5 w-3.5" strokeWidth={1.85} />
         </ToolbarChipButton>
-        <ToolbarChipButton
-          label="Vidéo"
-          title="Vidéo présentation des murs et du volume"
-          onClick={() => setOrbitVideoOpen(true)}
-        >
-          <Clapperboard className="h-3.5 w-3.5" strokeWidth={1.85} />
-        </ToolbarChipButton>
         <ToolbarIconButton
           label="Forcer l’autosave IndexedDB"
           onClick={() => {
@@ -411,11 +401,6 @@ export function Toolbar({ onBackToHub }: ToolbarProps) {
       <ExportDialog
         open={exportOpen}
         onClose={() => setExportOpen(false)}
-        projectName={projectName}
-      />
-      <OrbitVideoDialog
-        open={orbitVideoOpen}
-        onClose={() => setOrbitVideoOpen(false)}
         projectName={projectName}
       />
     </header>
