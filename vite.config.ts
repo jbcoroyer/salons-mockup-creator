@@ -8,6 +8,14 @@ const rootDir = path.dirname(fileURLToPath(import.meta.url))
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  server: {
+    proxy: {
+      '/api': {
+        target: 'http://127.0.0.1:8787',
+        changeOrigin: true,
+      },
+    },
+  },
   resolve: {
     alias: [
       // Barrels : match exact seulement (ne casse pas @/ui/EditorLayout)

@@ -17,7 +17,7 @@ import {
   serializeProjectFile,
   writeLocalAutosave,
 } from '@/lib/projectFile'
-import { localKv, storage } from '@/lib/storage'
+import { cloudStorage, localKv, probeCloudStorage } from '@/lib/storage'
 import { STORAGE_KEYS } from '@/lib/projectTypes'
 import { useEditorStore } from '@/store/editorStore'
 import type { OpenCorner } from '@/lib/standGeometry'
@@ -310,17 +310,22 @@ export async function hydrateEditor(): Promise<void> {
     .begin(LOADING_IDS.hydrate, 'hydrate', 'Préparation…')
   useEditorStore.getState().setPersistenceStatus('loading')
   try {
-    // Merge index cloud → local si hybrid
-    try {
-      const remoteIndex = await storage.get<string[]>(STORAGE_KEYS.projectIndex)
-      if (remoteIndex?.length) {
-        const localIndex =
-          (await localKv.get<string[]>(STORAGE_KEYS.projectIndex)) ?? []
-        const merged = [...new Set([...localIndex, ...remoteIndex])]
-        await localKv.set(STORAGE_KEYS.projectIndex, merged)
+    const cloudOk = await probeCloudStorage()
+    // Merge index Postgres → local (lecture cloud directe, pas le cache IDB)
+    if (cloudOk && cloudStorage) {
+      try {
+        const remoteIndex =
+          (await cloudStorage.get<string[]>(STORAGE_KEYS.projectIndex)) ?? []
+        if (remoteIndex.length) {
+          const localIndex =
+            (await localKv.get<string[]>(STORAGE_KEYS.projectIndex)) ?? []
+          const merged = [...new Set([...localIndex, ...remoteIndex])]
+          await localKv.set(STORAGE_KEYS.projectIndex, merged)
+          await cloudStorage.set(STORAGE_KEYS.projectIndex, merged)
+        }
+      } catch {
+        /* offline */
       }
-    } catch {
-      /* offline */
     }
 
     // Précharge le projet actif en mémoire (reprise rapide depuis le hub)
