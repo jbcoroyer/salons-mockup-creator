@@ -217,11 +217,10 @@ export function InspectorPanel() {
                         selectWall(wall.id)
                         setOpenPanel('selection')
                       }}
+                      aria-pressed={active}
                       className={[
-                        'flex min-w-0 flex-1 items-center justify-between rounded-lg px-2.5 py-2 text-left text-sm transition-colors',
-                        active
-                          ? 'bg-[var(--accent-soft)] text-[var(--accent-text)]'
-                          : 'bg-[var(--bg-app)] hover:bg-[var(--bg-hover)]',
+                        'list-row min-w-0 flex-1 justify-between text-sm',
+                        active ? 'is-active' : '',
                       ].join(' ')}
                     >
                       <span className="font-medium">{label}</span>
@@ -231,7 +230,7 @@ export function InspectorPanel() {
                     </button>
                     <button
                       type="button"
-                      className="rounded-lg p-2 text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-red-600"
+                      className="btn-icon hover:!text-[var(--danger)]"
                       title={`Supprimer ${label}`}
                       aria-label={`Supprimer ${label}`}
                       onClick={(e) => {
@@ -251,7 +250,7 @@ export function InspectorPanel() {
                   <button
                     key={side}
                     type="button"
-                    className="btn-ghost text-xs"
+                    className="btn btn-outlined btn-sm"
                     onClick={() => addWall(side)}
                   >
                     + {SIDE_LABELS[side]}
@@ -259,7 +258,7 @@ export function InspectorPanel() {
                 ))}
               </div>
             ) : null}
-            <p className="rounded-lg bg-[var(--bg-app)] px-2.5 py-2 text-[11px] leading-relaxed text-[var(--text-muted)]">
+            <p className="surface-muted px-2.5 py-2 text-[11px] leading-relaxed text-[var(--text-muted)]">
               Sol et surface m² → panneau{' '}
               <span className="font-medium text-[var(--text)]">Stand</span> à
               gauche.
@@ -288,7 +287,7 @@ export function InspectorPanel() {
             !selectedFurnitureId &&
             !selectedLightId ? (
               <div className="flex min-w-0 flex-col gap-3">
-                <div className="grid grid-cols-2 gap-2 rounded-lg bg-[var(--bg-app)] px-2.5 py-2 text-xs">
+                <div className="surface-muted grid grid-cols-2 gap-2 px-2.5 py-2 text-xs">
                   <div>
                     <span className="text-[var(--text-muted)]">Cote axe </span>
                     <span className="font-mono font-medium">
@@ -303,7 +302,7 @@ export function InspectorPanel() {
                   </div>
                 </div>
                 {lengthLocked ? (
-                  <p className="rounded-lg bg-[var(--bg-app)] px-2.5 py-2 text-xs text-[var(--text-muted)]">
+                  <p className="surface-muted px-2.5 py-2 text-xs text-[var(--text-muted)]">
                     Longueur liée au sol (
                     {Math.round(wallDisplayLength(selected))} cm).
                   </p>
@@ -333,14 +332,14 @@ export function InspectorPanel() {
                 <div className="flex flex-wrap gap-1.5">
                   <button
                     type="button"
-                    className="btn-ghost text-xs"
+                    className="btn btn-tonal btn-sm"
                     onClick={() => addFullWallZone(selected.id)}
                   >
                     Zone mur entier
                   </button>
                   <button
                     type="button"
-                    className="btn-ghost text-xs"
+                    className="btn btn-outlined btn-sm"
                     onClick={() => addRectZone(selected.id)}
                   >
                     + Zone
@@ -348,7 +347,7 @@ export function InspectorPanel() {
                 </div>
                 <button
                   type="button"
-                  className="btn-danger inline-flex items-center justify-center gap-2"
+                  className="btn-danger"
                   onClick={() => requestRemoveWall(selected, removeWall)}
                 >
                   <Trash2 className="h-3.5 w-3.5" aria-hidden />

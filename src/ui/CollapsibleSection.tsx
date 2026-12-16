@@ -9,7 +9,7 @@ type Props = {
   children: ReactNode
 }
 
-/** Section locale repliable — densité Material You / clay. */
+/** Section locale repliable — densité Material You / Pixel (pas de labels UPPERCASE empilés). */
 export function CollapsibleSection({
   title,
   summary,
@@ -34,7 +34,7 @@ export function CollapsibleSection({
           aria-hidden
         />
         <span className="min-w-0 flex-1">
-          <span className="block text-[11px] font-bold uppercase tracking-[0.06em] text-[var(--text)]">
+          <span className="block text-[13px] font-semibold tracking-tight text-[var(--text)]">
             {title}
           </span>
           {!open && summary ? (

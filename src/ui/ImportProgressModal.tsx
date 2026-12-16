@@ -1,7 +1,7 @@
 import { Loader2 } from 'lucide-react'
 import { useImportProgress } from '@/lib/importProgress'
 
-/** Modale clay clair — progression import + optimisation HD. */
+/** Modale Pixel Material You — progression import + optimisation HD. */
 export function ImportProgressModal() {
   const open = useImportProgress((s) => s.open)
   const fileName = useImportProgress((s) => s.fileName)
@@ -15,15 +15,15 @@ export function ImportProgressModal() {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#2c261f]/25 p-4 backdrop-blur-[2px]"
+      className="ui-scrim fixed inset-0 z-50 flex items-center justify-center p-4"
       role="alertdialog"
       aria-modal="true"
       aria-labelledby="import-progress-title"
       aria-busy="true"
     >
-      <div className="w-full max-w-sm rounded-2xl border border-[var(--border)] bg-[var(--bg-panel-elevated)] p-5 shadow-[var(--shadow-card)]">
+      <div className="ui-dialog w-full max-w-sm p-5">
         <div className="flex items-start gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-soft)]">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-[var(--accent-soft)]">
             <Loader2
               className="h-5 w-5 animate-spin text-[var(--accent-text)]"
               aria-hidden
@@ -46,7 +46,7 @@ export function ImportProgressModal() {
 
         {fileName ? (
           <p
-            className="mt-3 truncate rounded-lg bg-[var(--bg-app)] px-2.5 py-1.5 text-xs font-medium text-[var(--text)]"
+            className="surface-muted mt-3 truncate px-2.5 py-1.5 text-xs font-medium text-[var(--text)]"
             title={fileName}
           >
             {fileName}

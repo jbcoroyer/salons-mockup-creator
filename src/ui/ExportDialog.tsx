@@ -18,7 +18,7 @@ type ExportDialogProps = {
 }
 
 /**
- * Dialogue export image — clay Material You / Pixel.
+ * Dialogue export image — Material You / Pixel OS.
  * Résolution (1080p / 2K / 4K…) + format PNG ou JPEG.
  */
 export function ExportDialog({
@@ -98,7 +98,7 @@ export function ExportDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#2c261f]/25 p-4 backdrop-blur-[2px]"
+      className="ui-scrim fixed inset-0 z-50 flex items-center justify-center p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
@@ -108,7 +108,7 @@ export function ExportDialog({
     >
       <div
         ref={panelRef}
-        className="w-full max-w-md overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--bg-panel-elevated)] shadow-[var(--shadow-card)]"
+        className="ui-dialog w-full max-w-md"
       >
         <div className="flex items-start gap-3 border-b border-[var(--border)] px-5 py-4">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-soft)]">
@@ -135,7 +135,7 @@ export function ExportDialog({
             aria-label="Fermer"
             disabled={busy}
             onClick={onClose}
-            className="toolbar-chip inline-flex h-8 w-8 items-center justify-center text-[var(--text-muted)] disabled:opacity-40"
+            className="btn-icon disabled:opacity-40"
           >
             <X className="h-4 w-4" strokeWidth={2} />
           </button>
@@ -143,11 +143,11 @@ export function ExportDialog({
 
         <div className="flex flex-col gap-5 px-5 py-4">
           <fieldset className="min-w-0">
-            <legend className="mb-2 text-[11px] font-medium tracking-wide text-[var(--text-muted)]">
+            <legend className="label-meta mb-2">
               Résolution
             </legend>
             <div
-              className="flex flex-wrap gap-1.5 rounded-[var(--radius-md)] bg-[var(--bg-shelf)] p-1.5"
+              className="chip-segment flex flex-wrap"
               role="group"
               aria-label="Presets de résolution"
             >
@@ -164,12 +164,7 @@ export function ExportDialog({
                       setError(null)
                       setResolution(preset.id)
                     }}
-                    className={[
-                      'rounded-[var(--radius-pill)] px-2.5 py-1.5 text-[11px] font-semibold transition-colors',
-                      active
-                        ? 'bg-[var(--accent-soft)] text-[var(--accent-text)] shadow-[var(--shadow-soft)]'
-                        : 'text-[var(--text-muted)] hover:text-[var(--text)]',
-                    ].join(' ')}
+                    className={['chip', active ? 'is-active' : ''].join(' ')}
                   >
                     {preset.label}
                   </button>
@@ -209,11 +204,11 @@ export function ExportDialog({
           </fieldset>
 
           <fieldset className="min-w-0">
-            <legend className="mb-2 text-[11px] font-medium tracking-wide text-[var(--text-muted)]">
+            <legend className="label-meta mb-2">
               Format
             </legend>
             <div
-              className="inline-flex gap-0.5 rounded-[var(--radius-pill)] bg-[var(--bg-shelf)] p-0.5"
+              className="chip-segment"
               role="group"
               aria-label="Format de fichier"
             >
@@ -244,10 +239,8 @@ export function ExportDialog({
                       setFormat(opt.id)
                     }}
                     className={[
-                      'rounded-[var(--radius-pill)] px-3.5 py-1.5 text-[12px] font-semibold transition-colors',
-                      active
-                        ? 'bg-[var(--accent-soft)] text-[var(--accent-text)] shadow-[var(--shadow-soft)]'
-                        : 'text-[var(--text-muted)] hover:text-[var(--text)]',
+                      'chip px-3.5 text-[12px]',
+                      active ? 'is-active' : '',
                     ].join(' ')}
                   >
                     {opt.label}
@@ -285,10 +278,7 @@ export function ExportDialog({
           </fieldset>
 
           {error ? (
-            <p
-              className="rounded-[var(--radius-sm)] bg-[var(--danger-soft)] px-3 py-2 text-xs text-[var(--danger)]"
-              role="alert"
-            >
+            <p className="banner-danger" role="alert">
               {error}
             </p>
           ) : null}
@@ -300,7 +290,7 @@ export function ExportDialog({
             title="Annuler"
             disabled={busy}
             onClick={onClose}
-            className="btn-ghost px-3.5 py-2 text-[12px] font-semibold disabled:opacity-40"
+            className="btn btn-outlined btn-sm"
           >
             Annuler
           </button>
@@ -309,7 +299,7 @@ export function ExportDialog({
             title={`Exporter en ${format === 'jpeg' ? 'JPEG' : 'PNG'} (${preview.width}×${preview.height})`}
             disabled={busy}
             onClick={runExport}
-            className="inline-flex items-center gap-2 rounded-[var(--radius-pill)] bg-[var(--accent)] px-4 py-2 text-[12px] font-semibold text-[var(--text-on-accent)] shadow-[var(--shadow-soft)] transition-opacity disabled:opacity-50"
+            className="btn btn-filled btn-sm gap-2"
           >
             <ImageDown className="h-3.5 w-3.5" strokeWidth={2} aria-hidden />
             {busy ? 'Export…' : 'Exporter'}

@@ -255,7 +255,7 @@ export function EditorLayout({ onBackToHub }: Props) {
             </div>
           ) : null}
           {dropHint ? (
-            <div className="pointer-events-none absolute left-1/2 top-3 z-20 -translate-x-1/2 rounded-lg bg-[var(--bg-panel)] px-3 py-2 text-xs text-[var(--text)] shadow-[var(--shadow-card)]">
+            <div className="ui-tooltip pointer-events-none absolute left-1/2 top-3 z-20 -translate-x-1/2">
               {dropHint}
             </div>
           ) : null}

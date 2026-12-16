@@ -116,7 +116,7 @@ class AppErrorBoundary extends Component<
           </p>
           <button
             type="button"
-            className="btn-ghost text-sm"
+            className="btn btn-tonal"
             onClick={() => this.setState({ error: null })}
           >
             Réessayer

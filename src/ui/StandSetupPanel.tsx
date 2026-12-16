@@ -90,10 +90,8 @@ export function StandSetupPanel() {
                   type="button"
                   disabled={p.id === projectId}
                   className={[
-                    'w-full truncate rounded-lg px-2 py-1.5 text-left text-xs',
-                    p.id === projectId
-                      ? 'bg-[var(--accent-soft)] text-[var(--accent-text)]'
-                      : 'bg-[var(--bg-app)] hover:bg-[var(--bg-hover)]',
+                    'list-row w-full truncate text-xs',
+                    p.id === projectId ? 'is-active' : '',
                   ].join(' ')}
                   onClick={() => {
                     void loadProjectIntoStore(p.id).then(refreshProjects)
@@ -128,14 +126,11 @@ export function StandSetupPanel() {
           </select>
         </Field>
         {cotesPending && preset ? (
-          <p
-            role="status"
-            className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-2 text-[11px] leading-relaxed text-amber-950"
-          >
+          <p role="status" className="banner-warning">
             {cotesConfirmationMessage(preset)}
           </p>
         ) : null}
-        <label className="flex cursor-pointer items-center gap-2.5 rounded-lg bg-[var(--bg-app)] px-2.5 py-2 text-sm">
+        <label className="surface-muted flex cursor-pointer items-center gap-2.5 px-2.5 py-2 text-sm">
           <input
             type="checkbox"
             className="h-4 w-4 accent-[var(--accent)]"
@@ -237,11 +232,10 @@ export function StandSetupPanel() {
                 key={opt.id}
                 type="button"
                 onClick={() => setOpenCorner(opt.id as OpenCorner)}
+                aria-pressed={active}
                 className={[
-                  'rounded-lg px-2.5 py-2 text-left transition-colors',
-                  active
-                    ? 'bg-[var(--accent-soft)] text-[var(--accent-text)]'
-                    : 'bg-[var(--bg-app)] hover:bg-[var(--bg-hover)]',
+                  'list-row flex-col items-stretch !gap-0.5',
+                  active ? 'is-active' : '',
                 ].join(' ')}
               >
                 <span className="block text-sm font-medium">{opt.label}</span>

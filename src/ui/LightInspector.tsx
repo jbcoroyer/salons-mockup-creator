@@ -138,7 +138,7 @@ export function LightInspector() {
         <div className="mt-2 flex gap-2">
           <button
             type="button"
-            className="flex-1 rounded-lg border border-[var(--border)] px-2 py-1.5 text-xs disabled:opacity-50"
+            className="btn btn-outlined btn-sm flex-1"
             onClick={() => rotate(15)}
             disabled={item.locked}
           >
@@ -153,21 +153,21 @@ export function LightInspector() {
       <div className="flex flex-wrap gap-2 pt-1">
         <button
           type="button"
-          className="rounded-lg border border-[var(--border)] px-2.5 py-1.5 text-xs"
+          className="btn btn-outlined btn-sm"
           onClick={() => toggleLock()}
         >
           {item.locked ? 'Déverrouiller' : 'Verrouiller'}
         </button>
         <button
           type="button"
-          className="rounded-lg border border-[var(--border)] px-2.5 py-1.5 text-xs"
+          className="btn btn-tonal btn-sm"
           onClick={() => duplicate()}
         >
           Dupliquer
         </button>
         <button
           type="button"
-          className="rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs text-red-700"
+          className="btn-danger btn-sm"
           onClick={() => remove()}
         >
           Supprimer

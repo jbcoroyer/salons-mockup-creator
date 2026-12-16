@@ -7,7 +7,7 @@ import {
 } from '@/lib/appLoading'
 
 /**
- * Overlay Material You clay FR — centré H+V.
+ * Overlay Material You Pixel FR — centré H+V.
  * Visible dès qu’une source de chargement est active (hydrate, projet, scène/GLB).
  * pointer-events-none : n’empêche pas la lecture de l’UI derrière.
  */
@@ -32,12 +32,9 @@ export function LoadingBar() {
       aria-busy="true"
       aria-label={primary.label}
     >
-      <div
-        className="absolute inset-0 bg-[#2c261f]/22 backdrop-blur-[2px]"
-        aria-hidden
-      />
+      <div className="ui-scrim absolute inset-0" aria-hidden />
 
-      <div className="relative w-full max-w-[min(92vw,20.5rem)] rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--bg-panel-elevated)]/96 px-5 py-4 shadow-[var(--shadow-card)]">
+      <div className="ui-dialog relative w-full max-w-[min(92vw,20.5rem)] bg-[var(--bg-panel-elevated)]/96 px-5 py-4">
         <div className="flex items-start gap-3">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-[var(--accent-soft)]">
             <Loader2

@@ -78,7 +78,7 @@ type ToolbarProps = {
 }
 
 /**
- * Chrome éditeur — densité Material You / Pixel (clay clair).
+ * Chrome éditeur — densité Material You / Pixel OS (blanc).
  * Brand + titre document à gauche ; actions en chips sans labels empilés.
  * Nouveau / Ouvrir uniquement dans le menu Fichier (pas en barre permanente).
  */
@@ -209,9 +209,9 @@ export function Toolbar({ onBackToHub }: ToolbarProps) {
     .join(' · ')
 
   return (
-    <header className="flex h-14 shrink-0 items-center gap-3 border-b border-[var(--border)] bg-[var(--bg-panel-elevated)] px-3 shadow-[var(--shadow-soft)]">
-      {/* Brand + titre document — shrink-0, gap généreux (barème Pixel) */}
-      <div className="flex shrink-0 items-center gap-3">
+    <header className="flex h-14 shrink-0 items-center gap-2.5 border-b border-[var(--border)] bg-[var(--bg-panel-elevated)] px-3 shadow-[var(--shadow-soft)]">
+      {/* Brand + titre document — shrink-0, zéro chevauchement (barème Pixel) */}
+      <div className="flex shrink-0 items-center gap-2.5">
         {onBackToHub ? (
           <ToolbarIconButton
             label="Accueil — projets"
@@ -229,10 +229,10 @@ export function Toolbar({ onBackToHub }: ToolbarProps) {
           draggable={false}
         />
         <div
-          className="ml-0.5 hidden h-7 w-px shrink-0 bg-[var(--border)] sm:block"
+          className="hidden h-7 w-px shrink-0 bg-[var(--border)] sm:block"
           aria-hidden
         />
-        <div className="hidden min-w-0 flex-col justify-center gap-0.5 pl-0.5 sm:flex">
+        <div className="hidden min-w-0 flex-col justify-center gap-0.5 sm:flex">
           <p className="max-w-[11rem] truncate text-[13px] font-semibold leading-none tracking-tight text-[var(--text)] lg:max-w-[15rem]">
             {projectName || 'Sans nom'}
           </p>
@@ -243,7 +243,7 @@ export function Toolbar({ onBackToHub }: ToolbarProps) {
       </div>
 
       {cotesPending ? (
-        <span className="hidden shrink-0 rounded-[var(--radius-pill)] bg-amber-100 px-2.5 py-0.5 text-[10px] font-semibold text-amber-900 md:inline">
+        <span className="banner-warning hidden shrink-0 !rounded-[var(--radius-pill)] !px-2.5 !py-0.5 text-[10px] font-semibold md:inline">
           Cotes à confirmer
         </span>
       ) : null}
@@ -281,6 +281,7 @@ export function Toolbar({ onBackToHub }: ToolbarProps) {
         <ToolbarChipButton
           label="Enregistrer"
           title="Enregistrer en JSON + autosave (⌘S)"
+          variant="tonal"
           onClick={() => {
             void exportProjectJsonFile()
           }}
@@ -343,7 +344,7 @@ export function Toolbar({ onBackToHub }: ToolbarProps) {
         </ToolbarIconButton>
 
         <div
-          className="ml-0.5 hidden items-center gap-0.5 rounded-[var(--radius-pill)] bg-[var(--bg-shelf)] p-0.5 md:flex"
+          className="chip-segment ml-0.5 hidden md:inline-flex"
           role="group"
           aria-label="Presets caméra"
         >
@@ -356,10 +357,8 @@ export function Toolbar({ onBackToHub }: ToolbarProps) {
               aria-pressed={activeCam === opt.id}
               onClick={() => setCameraMode(opt.id)}
               className={[
-                'toolbar-chip rounded-[var(--radius-pill)] px-2.5 py-1.5 text-[11px] font-semibold transition-colors',
-                activeCam === opt.id
-                  ? 'bg-[var(--accent-soft)] text-[var(--accent-text)] shadow-[var(--shadow-soft)]'
-                  : 'text-[var(--text-muted)] hover:text-[var(--text)]',
+                'chip',
+                activeCam === opt.id ? 'is-active' : '',
               ].join(' ')}
             >
               {opt.label}
@@ -467,8 +466,8 @@ function FileMenu({
         aria-controls={menuId}
         onClick={() => setOpen((v) => !v)}
         className={[
-          'toolbar-chip inline-flex h-9 items-center gap-1 rounded-[var(--radius-pill)] border border-[var(--border)] bg-[var(--bg-panel)] px-3 text-[12px] font-semibold text-[var(--text)] shadow-[var(--shadow-soft)]',
-          open ? 'is-active border-[var(--border-strong)]' : '',
+          'btn btn-outlined btn-sm gap-1 px-3',
+          open ? 'border-[var(--border-strong)] bg-[var(--accent-container)] text-[var(--accent-text)]' : '',
         ].join(' ')}
       >
         Fichier
@@ -486,7 +485,7 @@ function FileMenu({
           id={menuId}
           role="menu"
           aria-label="Fichier"
-          className="absolute left-0 top-[calc(100%+6px)] z-50 min-w-[13.5rem] overflow-hidden rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--bg-panel-elevated)] py-1.5 shadow-[var(--shadow-card)]"
+          className="ui-menu absolute left-0 top-[calc(100%+6px)] z-50 min-w-[13.5rem]"
         >
           <FileMenuItem
             icon={<FilePlus2 className="h-4 w-4" strokeWidth={1.85} />}
@@ -533,7 +532,7 @@ function FileMenuItem({
       type="button"
       role="menuitem"
       onClick={onClick}
-      className="flex w-full items-center gap-3 px-3.5 py-2 text-left text-[13px] font-medium text-[var(--text)] transition-colors hover:bg-[var(--bg-hover)]"
+      className="ui-menu-item"
     >
       <span className="text-[var(--text-muted)]" aria-hidden>
         {icon}
@@ -596,11 +595,13 @@ function ToolbarChipButton({
   title,
   children,
   onClick,
+  variant = 'outlined',
 }: {
   label: string
   title: string
   children: ReactNode
   onClick?: () => void
+  variant?: 'outlined' | 'tonal'
 }) {
   return (
     <button
@@ -608,7 +609,10 @@ function ToolbarChipButton({
       title={title}
       aria-label={title}
       onClick={onClick}
-      className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--border)] bg-[var(--bg-panel)] px-2.5 text-[12px] font-semibold text-[var(--text)] shadow-[var(--shadow-soft)] transition-[background,border-color] duration-150 hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)]"
+      className={[
+        'btn btn-sm shrink-0 gap-1.5 px-2.5',
+        variant === 'tonal' ? 'btn-tonal' : 'btn-outlined',
+      ].join(' ')}
     >
       {children}
       <span className="hidden lg:inline">{label}</span>

@@ -118,12 +118,12 @@ export function ItemInspector() {
           key={a.code}
           role="alert"
           className={[
-            'rounded-lg px-2.5 py-2 text-xs font-medium',
+            'text-xs font-medium',
             a.level === 'error'
-              ? 'border border-red-300 bg-red-50 text-red-700'
+              ? 'banner-danger'
               : a.level === 'warning'
-                ? 'border border-amber-300 bg-amber-50 text-amber-800'
-                : 'border border-sky-200 bg-sky-50 text-sky-800',
+                ? 'banner-warning'
+                : 'surface-muted px-2.5 py-2 text-[var(--text-muted)]',
           ].join(' ')}
         >
           {a.message}
@@ -335,11 +335,10 @@ function FitButton({
       type="button"
       disabled={disabled}
       onClick={onClick}
+      aria-pressed={active}
       className={[
-        'min-w-0 flex-1 truncate rounded-lg px-1.5 py-1.5 text-xs font-medium transition-colors disabled:opacity-40',
-        active
-          ? 'bg-[var(--accent-soft)] text-[var(--accent-text)]'
-          : 'bg-[var(--bg-app)] text-[var(--text-muted)] hover:bg-[var(--bg-hover)]',
+        'chip min-w-0 flex-1 truncate',
+        active ? 'is-active' : '',
       ].join(' ')}
     >
       {labels[fit]}
@@ -367,10 +366,8 @@ function IconBtn({
       disabled={disabled}
       onClick={onClick}
       className={[
-        'rounded-md p-1.5 transition-colors disabled:opacity-40',
-        danger
-          ? 'text-red-600 hover:bg-red-50'
-          : 'text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text)]',
+        'btn-icon',
+        danger ? 'hover:!bg-[var(--danger-soft)] hover:!text-[var(--danger)]' : '',
       ].join(' ')}
     >
       {children}
