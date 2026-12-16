@@ -25,7 +25,7 @@ type Props = {
 
 /**
  * Rail type « shelf » Chromebook / Material You :
- * un job par icône, filled si actif / outlined sinon, libellé lisible.
+ * un job par icône, filled si actif / outlined sinon, libellé + tooltip FR.
  */
 export function SideRail({
   items,
@@ -37,7 +37,7 @@ export function SideRail({
   return (
     <nav
       className={[
-        'rail-shelf flex w-[4.25rem] shrink-0 flex-col items-center gap-1.5 py-3',
+        'rail-shelf flex w-[4.5rem] shrink-0 flex-col items-center gap-1 py-2.5',
         edge === 'right'
           ? 'border-r border-[var(--border)]'
           : 'border-l border-[var(--border)]',
@@ -56,7 +56,7 @@ export function SideRail({
             disabled={disabled}
             onClick={() => onSelect(id)}
             className={[
-              'rail-item relative flex w-[3.6rem] flex-col items-center gap-1 px-1 py-2 disabled:opacity-35',
+              'rail-item relative flex w-[3.85rem] flex-col items-center gap-0.5 px-1 py-1.5 disabled:opacity-[var(--state-disabled)]',
               active
                 ? 'text-[var(--accent-text)]'
                 : 'text-[var(--text-muted)]',
@@ -64,17 +64,17 @@ export function SideRail({
           >
             <span
               className={[
-                'flex h-9 w-9 items-center justify-center rounded-[var(--radius-md)] transition-[background,box-shadow] duration-150',
+                'flex h-10 w-10 items-center justify-center rounded-[var(--radius-md)] transition-[background,box-shadow,color] duration-150',
                 active
                   ? 'bg-[var(--accent-soft)] shadow-[var(--shadow-soft)]'
                   : 'bg-transparent',
               ].join(' ')}
             >
               <Icon
-                className="h-[1.2rem] w-[1.2rem] shrink-0"
-                strokeWidth={active ? 2.15 : 1.65}
+                className="h-[1.25rem] w-[1.25rem] shrink-0"
+                strokeWidth={active ? 2.2 : 1.7}
                 fill={active ? 'currentColor' : 'none'}
-                fillOpacity={active ? 0.22 : 0}
+                fillOpacity={active ? 0.2 : 0}
                 aria-hidden
               />
             </span>
@@ -88,7 +88,7 @@ export function SideRail({
             </span>
             {badge && !active ? (
               <span
-                className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[var(--accent)] ring-2 ring-[var(--bg-shelf)]"
+                className="absolute right-1 top-1 h-2 w-2 rounded-full bg-[var(--accent)] ring-2 ring-[var(--bg-shelf)]"
                 aria-hidden
               />
             ) : null}
@@ -119,7 +119,7 @@ export function SidePane({ title, hint, children }: PaneProps) {
           </p>
         ) : null}
       </div>
-      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-x-hidden overflow-y-auto p-3.5">
+      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-x-hidden overflow-y-auto p-3">
         {children}
       </div>
     </div>

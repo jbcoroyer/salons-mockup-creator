@@ -54,7 +54,7 @@ export function LightsPanel() {
                     }}
                     onDoubleClick={() => dropLightInStand(el.id, 0, 0)}
                     title="Double-clic : placer au centre"
-                    className="flex w-full cursor-grab flex-col rounded-lg bg-[var(--bg-app)] px-2.5 py-2 text-left transition-colors hover:bg-[var(--bg-hover)] active:cursor-grabbing"
+                    className="list-row w-full cursor-grab flex-col !items-stretch active:cursor-grabbing"
                   >
                     <span className="text-xs font-medium text-[var(--text)]">
                       {el.label}
@@ -89,11 +89,10 @@ export function LightsPanel() {
                   <button
                     type="button"
                     onClick={() => selectLight(it.id)}
+                    aria-pressed={active}
                     className={[
-                      'flex w-full flex-col rounded-lg px-2.5 py-2 text-left text-xs',
-                      active
-                        ? 'bg-[var(--accent-soft)] text-[var(--accent-text)]'
-                        : 'bg-[var(--bg-app)] hover:bg-[var(--bg-hover)]',
+                      'list-row w-full flex-col !items-stretch text-xs',
+                      active ? 'is-active' : '',
                     ].join(' ')}
                   >
                     <span className="font-medium">

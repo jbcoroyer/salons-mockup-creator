@@ -98,7 +98,7 @@ export function VisualsPanel() {
         </p>
         <button
           type="button"
-          className="btn-ghost text-xs"
+          className="btn btn-tonal btn-sm"
           disabled={importOpen}
           onClick={() => inputRef.current?.click()}
         >
@@ -130,9 +130,7 @@ export function VisualsPanel() {
       </div>
 
       {error ? (
-        <p className="rounded-lg bg-[var(--danger-soft)] px-2.5 py-2 text-xs text-[var(--danger)]">
-          {error}
-        </p>
+        <p className="banner-danger">{error}</p>
       ) : null}
 
       <label className="flex cursor-pointer items-center gap-2 text-sm text-[var(--text)]">
@@ -147,20 +145,20 @@ export function VisualsPanel() {
 
       {wallId ? (
         <div className="flex flex-col gap-2">
-          <p className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
+          <p className="label-meta">
             Zones sur ce mur
           </p>
           <div className="flex flex-wrap gap-1.5">
             <button
               type="button"
-              className="btn-ghost text-xs"
+              className="btn btn-tonal btn-sm"
               onClick={() => addFullWallZone(wallId)}
             >
               Mur entier
             </button>
             <button
               type="button"
-              className="btn-ghost text-xs"
+              className="btn btn-outlined btn-sm"
               onClick={() => addRectZone(wallId)}
             >
               + Rectangle
@@ -177,7 +175,7 @@ export function VisualsPanel() {
       )}
 
       <div className="flex flex-col gap-2">
-        <p className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
+        <p className="label-meta">
           Bibliothèque ({list.length})
         </p>
         {list.length === 0 ? (

@@ -138,7 +138,7 @@ export function HomeHub({ onOpenEditor }: Props) {
         }}
       />
 
-      <header className="relative z-10 flex shrink-0 items-center gap-3 border-b border-[var(--border)]/70 bg-[var(--bg-panel-elevated)]/85 px-5 py-3.5 backdrop-blur-md sm:gap-4">
+      <header className="relative z-10 flex shrink-0 items-center gap-3 border-b border-[var(--border)]/70 bg-[var(--bg-panel-elevated)]/90 px-5 py-3.5 backdrop-blur-md sm:gap-4">
         <div className="flex min-w-0 shrink-0 items-center gap-3.5 sm:gap-5">
           <img
             src="/brand/logo-idena.svg"
@@ -152,7 +152,7 @@ export function HomeHub({ onOpenEditor }: Props) {
             className="hidden h-8 w-px shrink-0 bg-[var(--border)] sm:block"
             aria-hidden
           />
-          <div className="min-w-0 pl-0.5">
+          <div className="min-w-0">
             <p className="truncate text-[15px] font-semibold leading-tight tracking-tight text-[var(--text)]">
               Studio stand
             </p>
@@ -164,7 +164,7 @@ export function HomeHub({ onOpenEditor }: Props) {
         <div className="ml-auto flex shrink-0 items-center gap-2">
           <button
             type="button"
-            className="inline-flex h-10 items-center gap-2 rounded-[var(--radius-pill)] border border-[var(--border)] bg-[var(--bg-panel)] px-3.5 text-[13px] font-semibold text-[var(--text)] shadow-[var(--shadow-soft)] transition-colors hover:bg-[var(--bg-hover)]"
+            className="btn btn-outlined gap-2"
             title="Ouvrir un fichier JSON"
             onClick={() => fileInputRef.current?.click()}
           >
@@ -213,7 +213,7 @@ export function HomeHub({ onOpenEditor }: Props) {
             type="button"
             disabled={busyId === 'new'}
             onClick={() => void createBlank()}
-            className="group flex min-h-[11.5rem] flex-col items-start justify-between rounded-[var(--radius-lg)] border border-dashed border-[var(--border-strong)] bg-[var(--bg-panel-elevated)]/90 p-5 text-left shadow-[var(--shadow-soft)] transition-[background,border-color,box-shadow,transform] duration-150 hover:border-[var(--accent)] hover:bg-[var(--accent-container)]/40 hover:shadow-[var(--shadow-card)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--outline-focus)] active:scale-[0.99] disabled:opacity-60"
+            className="group flex min-h-[11.5rem] flex-col items-start justify-between rounded-[var(--radius-xl)] border border-dashed border-[var(--border-strong)] bg-[var(--bg-panel-elevated)]/90 p-5 text-left shadow-[var(--shadow-soft)] transition-[background,border-color,box-shadow,transform] duration-150 hover:border-[var(--accent)] hover:bg-[var(--accent-container)]/40 hover:shadow-[var(--shadow-card)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--outline-focus)] active:scale-[0.99] disabled:opacity-[var(--state-disabled)]"
           >
             <span className="flex h-12 w-12 items-center justify-center rounded-[var(--radius-md)] bg-[var(--accent-soft)] text-[var(--accent-text)] shadow-[var(--shadow-soft)] transition-transform duration-150 group-hover:scale-105">
               <Plus className="h-6 w-6" strokeWidth={2.2} aria-hidden />
@@ -232,7 +232,7 @@ export function HomeHub({ onOpenEditor }: Props) {
             type="button"
             disabled={busyId === 'cahe'}
             onClick={() => void createCaheCase()}
-            className="group flex min-h-[11.5rem] flex-col items-start justify-between rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--bg-panel-elevated)]/95 p-5 text-left shadow-[var(--shadow-soft)] transition-[background,border-color,box-shadow,transform] duration-150 hover:border-[var(--accent)] hover:bg-[var(--accent-container)]/35 hover:shadow-[var(--shadow-card)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--outline-focus)] active:scale-[0.99] disabled:opacity-60"
+            className="group flex min-h-[11.5rem] flex-col items-start justify-between rounded-[var(--radius-xl)] border border-[var(--border)] bg-[var(--bg-panel-elevated)]/95 p-5 text-left shadow-[var(--shadow-soft)] transition-[background,border-color,box-shadow,transform] duration-150 hover:border-[var(--accent)] hover:bg-[var(--accent-container)]/35 hover:shadow-[var(--shadow-card)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--outline-focus)] active:scale-[0.99] disabled:opacity-[var(--state-disabled)]"
           >
             <span className="flex h-12 w-12 items-center justify-center rounded-[var(--radius-md)] bg-[var(--accent-soft)] text-[var(--accent-text)] shadow-[var(--shadow-soft)] transition-transform duration-150 group-hover:scale-105">
               <Sparkles className="h-6 w-6" strokeWidth={2} aria-hidden />
@@ -260,13 +260,13 @@ export function HomeHub({ onOpenEditor }: Props) {
               return (
                 <article
                   key={p.id}
-                  className="group relative flex min-h-[11.5rem] flex-col overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--bg-panel-elevated)] shadow-[var(--shadow-card)] transition-[box-shadow,transform] duration-150 hover:shadow-[0_6px_20px_rgb(31_27_22_/_10%)]"
+                  className="group relative flex min-h-[11.5rem] flex-col overflow-hidden rounded-[var(--radius-xl)] border border-[var(--border)] bg-[var(--bg-panel-elevated)] shadow-[var(--shadow-card)] transition-[box-shadow,transform] duration-150 hover:shadow-[var(--shadow-dialog)]"
                 >
                   <button
                     type="button"
                     disabled={busy}
                     onClick={() => void openProject(p.id)}
-                    className="flex flex-1 flex-col items-stretch p-0 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--outline-focus)] disabled:opacity-60"
+                    className="flex flex-1 flex-col items-stretch p-0 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--outline-focus)] disabled:opacity-[var(--state-disabled)]"
                   >
                     <div
                       className="relative h-[7.25rem] overflow-hidden bg-[linear-gradient(135deg,#e8d5c4_0%,#f4efe8_45%,#d9e8f2_100%)]"
@@ -311,7 +311,7 @@ export function HomeHub({ onOpenEditor }: Props) {
                       e.stopPropagation()
                       void removeProject(p.id, p.name || 'Sans nom')
                     }}
-                    className="absolute right-2 top-2 rounded-[var(--radius-sm)] bg-[var(--bg-panel-elevated)]/90 p-2 text-[var(--text-muted)] opacity-0 shadow-[var(--shadow-soft)] transition-opacity hover:bg-[var(--danger-soft)] hover:text-[var(--danger)] focus-visible:opacity-100 group-hover:opacity-100"
+                    className="btn-icon absolute right-2 top-2 bg-[var(--bg-panel-elevated)]/90 opacity-0 shadow-[var(--shadow-soft)] transition-opacity hover:!bg-[var(--danger-soft)] hover:!text-[var(--danger)] focus-visible:opacity-100 group-hover:opacity-100"
                   >
                     <Trash2 className="h-3.5 w-3.5" aria-hidden />
                   </button>

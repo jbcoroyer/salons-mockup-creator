@@ -47,10 +47,7 @@ export function ElementsPanel() {
   return (
     <div className="flex flex-col gap-2">
       {forbiddenCount > 0 ? (
-        <div
-          className="rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-xs font-medium text-red-700"
-          role="alert"
-        >
+        <div className="banner-danger font-medium" role="alert">
           {forbiddenCount} objet
           {forbiddenCount > 1 ? 's' : ''} interdit
           {forbiddenCount > 1 ? 's' : ''} sur ce salon
@@ -84,10 +81,8 @@ export function ElementsPanel() {
                         e.dataTransfer.effectAllowed = 'copy'
                       }}
                       className={[
-                        'flex w-full cursor-grab flex-col rounded-lg px-2.5 py-2 text-left transition-colors active:cursor-grabbing',
-                        banned
-                          ? 'bg-red-50/80'
-                          : 'bg-[var(--bg-app)] hover:bg-[var(--bg-hover)]',
+                        'list-row w-full cursor-grab flex-col !items-stretch active:cursor-grabbing',
+                        banned ? 'banner-danger !border-transparent' : '',
                       ].join(' ')}
                     >
                       <span className="text-xs font-medium text-[var(--text)]">
@@ -126,12 +121,11 @@ export function ElementsPanel() {
                   <button
                     type="button"
                     onClick={() => selectItem(it.id)}
+                    aria-pressed={selectedItemId === it.id}
                     className={[
-                      'flex w-full flex-col rounded-lg px-2.5 py-1.5 text-left text-xs',
-                      selectedItemId === it.id
-                        ? 'bg-[var(--accent-soft)] text-[var(--accent-text)]'
-                        : 'bg-[var(--bg-app)] hover:bg-[var(--bg-hover)]',
-                      err ? 'text-red-700' : '',
+                      'list-row w-full flex-col !items-stretch text-xs',
+                      selectedItemId === it.id ? 'is-active' : '',
+                      err ? 'text-[var(--danger)]' : '',
                     ].join(' ')}
                   >
                     <span className="font-medium">

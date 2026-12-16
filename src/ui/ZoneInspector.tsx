@@ -159,14 +159,14 @@ export function ZoneInspector() {
           )}
         </div>
       ) : (
-        <p className="rounded-lg bg-[var(--bg-app)] px-2.5 py-2 text-xs text-[var(--text-muted)]">
+        <p className="surface-muted px-2.5 py-2 text-xs text-[var(--text-muted)]">
           Dépose un PNG/JPG/PDF sur cette zone pour voir le rendu.
         </p>
       )}
 
       <button
         type="button"
-        className="btn-danger mt-1 inline-flex items-center justify-center gap-2"
+        className="btn-danger mt-1"
         onClick={removeSelectedZone}
       >
         <Trash2 className="h-3.5 w-3.5" aria-hidden />
@@ -194,12 +194,8 @@ function FitButton({
     <button
       type="button"
       onClick={onClick}
-      className={[
-        'flex-1 rounded-lg px-2 py-1.5 text-xs font-medium transition-colors',
-        active
-          ? 'bg-[var(--accent-soft)] text-[var(--accent-text)]'
-          : 'bg-[var(--bg-app)] text-[var(--text-muted)] hover:bg-[var(--bg-hover)]',
-      ].join(' ')}
+      aria-pressed={active}
+      className={['chip flex-1', active ? 'is-active' : ''].join(' ')}
     >
       {labels[fit]}
     </button>

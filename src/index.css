@@ -1,42 +1,76 @@
 @import 'tailwindcss';
 
 :root {
-  color-scheme: light;
+  color-scheme: light only;
   /*
-   * Clay clair chaud × Material You (Pixel / Chromebook) :
-   * surfaces tonales, coins soft, densité claire — pas dark Google.
+   * Pixel OS / ChromeOS Material You × clay clair chaud.
+   * Surfaces tonales, coins soft, densité claire — jamais dark.
    */
   --bg-app: #ebe4d8;
   --bg-panel: #f3ece2;
   --bg-panel-elevated: #faf6f0;
   --bg-shelf: #e8dfd2;
   --bg-hover: #e0d5c6;
+  --bg-pressed: #d6c9b8;
   --bg-input: #fffdf9;
   --bg-selected: #e6d5c3;
+  --bg-scrim: rgb(44 38 31 / 28%);
+
   --border: #d6c9b8;
   --border-strong: #c0ae97;
   --outline-focus: #8b5e3c;
+
   --text: #1f1b16;
   --text-muted: #6a5f52;
+  --text-disabled: #9a8f80;
   --text-on-accent: #fff8f1;
+
   --accent: #8b5e3c;
+  --accent-hover: #7a5234;
+  --accent-pressed: #6a462c;
   --accent-soft: #e8d5c4;
   --accent-container: #f0e0d0;
   --accent-text: #4a3220;
+
   --hall: #e6dfd4;
-  --danger-soft: #f3e0d8;
+
   --danger: #9a4b32;
+  --danger-soft: #f3e0d8;
+  --danger-hover: #8a422c;
+  --warning: #8a5a18;
+  --warning-soft: #f5ebd8;
+  --warning-border: #e4d0a8;
+
   --shadow-soft: 0 1px 2px rgb(31 27 22 / 5%);
-  --shadow-card: 0 2px 8px rgb(31 27 22 / 6%);
+  --shadow-card: 0 2px 8px rgb(31 27 22 / 6%), 0 1px 2px rgb(31 27 22 / 4%);
   --shadow-shelf: 0 1px 3px rgb(31 27 22 / 4%);
+  --shadow-menu: 0 4px 16px rgb(31 27 22 / 10%), 0 1px 3px rgb(31 27 22 / 6%);
+  --shadow-dialog: 0 8px 28px rgb(31 27 22 / 14%), 0 2px 8px rgb(31 27 22 / 6%);
+
   --radius-xs: 8px;
   --radius-sm: 12px;
   --radius-md: 16px;
   --radius-lg: 20px;
+  --radius-xl: 28px;
   --radius-pill: 999px;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+
+  --touch-min: 2.25rem; /* 36px — densité Pixel */
+
   --state-hover: rgb(31 27 22 / 6%);
+  --state-pressed: rgb(31 27 22 / 10%);
   --state-focus: rgb(139 94 60 / 22%);
+  --state-disabled: 0.38;
+
   --motion: 160ms cubic-bezier(0.2, 0, 0, 1);
+  --motion-emphasized: 220ms cubic-bezier(0.2, 0, 0, 1);
+
+  --font-ui:
+    'Figtree', 'Source Sans 3', 'Segoe UI', ui-sans-serif, system-ui, sans-serif;
 }
 
 * {
@@ -51,14 +85,9 @@ body,
 }
 
 body {
-  font-family:
-    'Figtree',
-    'Source Sans 3',
-    'Segoe UI',
-    ui-sans-serif,
-    system-ui,
-    sans-serif;
+  font-family: var(--font-ui);
   font-size: 14px;
+  font-weight: 500;
   line-height: 1.45;
   letter-spacing: 0.01em;
   background: var(--bg-app);
@@ -68,7 +97,8 @@ body {
 
 button,
 input,
-select {
+select,
+textarea {
   font: inherit;
 }
 
@@ -81,14 +111,19 @@ button:focus:not(:focus-visible) {
   outline: none;
 }
 
+/* ─── Inputs Material You ───────────────────────────────────────── */
+
 .field-input,
 input[type='number'],
 input[type='text'],
-select {
+input[type='search'],
+select,
+textarea {
   background: var(--bg-input);
   border: 1.5px solid var(--border);
   border-radius: var(--radius-sm);
   color: var(--text);
+  min-height: var(--touch-min);
   padding: 0.55rem 0.75rem;
   box-shadow: var(--shadow-soft);
   transition:
@@ -97,10 +132,12 @@ select {
     background var(--motion);
 }
 
-.field-input:hover,
-input[type='number']:hover,
-input[type='text']:hover,
-select:hover {
+.field-input:hover:not(:disabled),
+input[type='number']:hover:not(:disabled),
+input[type='text']:hover:not(:disabled),
+input[type='search']:hover:not(:disabled),
+select:hover:not(:disabled),
+textarea:hover:not(:disabled) {
   border-color: var(--border-strong);
   background: #fff;
 }
@@ -108,49 +145,241 @@ select:hover {
 .field-input:focus,
 input[type='number']:focus,
 input[type='text']:focus,
-select:focus {
+input[type='search']:focus,
+select:focus,
+textarea:focus {
   outline: none;
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--state-focus);
 }
 
-.btn-ghost {
-  border-radius: var(--radius-sm);
-  border: 1.5px solid var(--border);
-  background: var(--bg-panel-elevated);
-  color: var(--text);
-  padding: 0.45rem 0.8rem;
-  box-shadow: var(--shadow-soft);
+.field-input:disabled,
+input:disabled,
+select:disabled,
+textarea:disabled {
+  opacity: var(--state-disabled);
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+/* ─── Boutons Material You ──────────────────────────────────────── */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: var(--touch-min);
+  padding: 0.45rem 1rem;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid transparent;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+  cursor: pointer;
+  user-select: none;
   transition:
     background var(--motion),
     border-color var(--motion),
-    box-shadow var(--motion);
+    color var(--motion),
+    box-shadow var(--motion),
+    filter var(--motion),
+    opacity var(--motion),
+    transform var(--motion);
 }
 
-.btn-ghost:hover {
+.btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.btn:disabled {
+  opacity: var(--state-disabled);
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+/* Filled — action primaire */
+.btn-filled {
+  background: var(--accent);
+  color: var(--text-on-accent);
+  box-shadow: var(--shadow-soft);
+}
+
+.btn-filled:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.btn-filled:active:not(:disabled) {
+  background: var(--accent-pressed);
+}
+
+.btn-filled:focus-visible {
+  outline: 2px solid var(--outline-focus);
+  outline-offset: 2px;
+}
+
+/* Tonal — secondaire soft (accent container) */
+.btn-tonal {
+  background: var(--accent-container);
+  color: var(--accent-text);
+  box-shadow: var(--shadow-soft);
+}
+
+.btn-tonal:hover:not(:disabled) {
+  background: var(--accent-soft);
+}
+
+.btn-tonal:active:not(:disabled) {
+  background: var(--bg-selected);
+}
+
+.btn-tonal:focus-visible {
+  outline: 2px solid var(--outline-focus);
+  outline-offset: 2px;
+}
+
+/* Outlined — tertiaire (remplace l’ancien btn-ghost « carte ») */
+.btn-outlined,
+.btn-ghost {
+  background: var(--bg-panel-elevated);
+  border-color: var(--border);
+  color: var(--text);
+  box-shadow: var(--shadow-soft);
+}
+
+.btn-outlined:hover:not(:disabled),
+.btn-ghost:hover:not(:disabled) {
   background: var(--bg-hover);
   border-color: var(--border-strong);
 }
 
+.btn-outlined:active:not(:disabled),
+.btn-ghost:active:not(:disabled) {
+  background: var(--bg-pressed);
+}
+
+.btn-outlined:focus-visible,
 .btn-ghost:focus-visible {
   outline: 2px solid var(--outline-focus);
   outline-offset: 2px;
 }
 
+/* Text — action légère */
+.btn-text {
+  background: transparent;
+  color: var(--accent-text);
+  box-shadow: none;
+  padding-inline: 0.75rem;
+}
+
+.btn-text:hover:not(:disabled) {
+  background: var(--state-hover);
+}
+
+.btn-text:active:not(:disabled) {
+  background: var(--state-pressed);
+}
+
+.btn-text:focus-visible {
+  outline: 2px solid var(--outline-focus);
+  outline-offset: 2px;
+}
+
+/* Icon — 36×36 round soft */
+.btn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--touch-min);
+  min-width: var(--touch-min);
+  height: var(--touch-min);
+  padding: 0;
+  border-radius: var(--radius-md);
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition:
+    background var(--motion),
+    color var(--motion),
+    opacity var(--motion);
+}
+
+.btn-icon:hover:not(:disabled) {
+  background: var(--state-hover);
+  color: var(--text);
+}
+
+.btn-icon:active:not(:disabled) {
+  background: var(--state-pressed);
+}
+
+.btn-icon[aria-pressed='true'] {
+  background: var(--accent-container);
+  color: var(--accent-text);
+}
+
+.btn-icon:disabled {
+  opacity: var(--state-disabled);
+  cursor: not-allowed;
+}
+
+.btn-icon:focus-visible {
+  outline: 2px solid var(--outline-focus);
+  outline-offset: 2px;
+}
+
+/* Danger — tonal rouge clay */
 .btn-danger {
-  border-radius: var(--radius-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: var(--touch-min);
+  padding: 0.45rem 1rem;
+  border-radius: var(--radius-pill);
   border: 1.5px solid transparent;
   background: var(--danger-soft);
   color: var(--danger);
-  padding: 0.5rem 0.8rem;
   font-size: 0.8125rem;
   font-weight: 600;
-  transition: filter var(--motion);
+  box-shadow: var(--shadow-soft);
+  cursor: pointer;
+  transition:
+    filter var(--motion),
+    background var(--motion),
+    opacity var(--motion),
+    transform var(--motion);
 }
 
-.btn-danger:hover {
+.btn-danger:hover:not(:disabled) {
   filter: brightness(0.97);
 }
+
+.btn-danger:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.btn-danger:disabled {
+  opacity: var(--state-disabled);
+  cursor: not-allowed;
+}
+
+.btn-danger:focus-visible {
+  outline: 2px solid var(--danger);
+  outline-offset: 2px;
+}
+
+.btn-sm,
+.btn-danger.btn-sm {
+  min-height: 2rem;
+  padding: 0.3rem 0.75rem;
+  font-size: 0.75rem;
+}
+
+/* ─── Surfaces & listes ─────────────────────────────────────────── */
 
 .card-soft {
   border-radius: var(--radius-md);
@@ -160,7 +389,191 @@ select:focus {
   padding: 0.85rem;
 }
 
-/* Rail shelf — Chromebook / Material You navigation rail */
+.surface-muted {
+  border-radius: var(--radius-sm);
+  background: var(--bg-app);
+}
+
+.list-row {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: var(--radius-sm);
+  border: none;
+  background: var(--bg-app);
+  color: var(--text);
+  padding: 0.55rem 0.7rem;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background var(--motion),
+    color var(--motion),
+    box-shadow var(--motion);
+}
+
+.list-row:hover:not(:disabled) {
+  background: var(--bg-hover);
+}
+
+.list-row:active:not(:disabled) {
+  background: var(--bg-pressed);
+}
+
+.list-row[aria-pressed='true'],
+.list-row.is-active {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  box-shadow: var(--shadow-soft);
+}
+
+.list-row:disabled {
+  opacity: var(--state-disabled);
+  cursor: not-allowed;
+}
+
+.list-row:focus-visible {
+  outline: 2px solid var(--outline-focus);
+  outline-offset: 1px;
+}
+
+.chip-segment {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  border-radius: var(--radius-pill);
+  background: var(--bg-shelf);
+  padding: 0.15rem;
+}
+
+.chip {
+  border-radius: var(--radius-pill);
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  padding: 0.4rem 0.7rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background var(--motion),
+    color var(--motion),
+    box-shadow var(--motion);
+}
+
+.chip:hover:not(:disabled) {
+  color: var(--text);
+  background: var(--state-hover);
+}
+
+.chip[aria-pressed='true'],
+.chip.is-active {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  box-shadow: var(--shadow-soft);
+}
+
+.chip:disabled {
+  opacity: var(--state-disabled);
+  cursor: not-allowed;
+}
+
+.chip:focus-visible {
+  outline: 2px solid var(--outline-focus);
+  outline-offset: 2px;
+}
+
+.banner-warning {
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--warning-border);
+  background: var(--warning-soft);
+  color: var(--warning);
+  padding: 0.55rem 0.7rem;
+  font-size: 0.6875rem;
+  line-height: 1.45;
+}
+
+.banner-danger {
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  background: var(--danger-soft);
+  color: var(--danger);
+  padding: 0.55rem 0.7rem;
+  font-size: 0.75rem;
+  line-height: 1.45;
+}
+
+.label-meta {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--text-muted);
+}
+
+/* ─── Dialog / menu / scrim ─────────────────────────────────────── */
+
+.ui-scrim {
+  background: var(--bg-scrim);
+  backdrop-filter: blur(2px);
+}
+
+.ui-dialog {
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--border);
+  background: var(--bg-panel-elevated);
+  box-shadow: var(--shadow-dialog);
+  overflow: hidden;
+}
+
+.ui-menu {
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--bg-panel-elevated);
+  box-shadow: var(--shadow-menu);
+  overflow: hidden;
+  padding: 0.35rem 0;
+}
+
+.ui-menu-item {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.75rem;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  padding: 0.55rem 0.9rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--motion);
+}
+
+.ui-menu-item:hover {
+  background: var(--bg-hover);
+}
+
+.ui-menu-item:active {
+  background: var(--bg-pressed);
+}
+
+.ui-menu-item:focus-visible {
+  outline: 2px solid var(--outline-focus);
+  outline-offset: -2px;
+}
+
+.ui-tooltip {
+  border-radius: var(--radius-sm);
+  background: var(--bg-panel-elevated);
+  color: var(--text);
+  padding: 0.4rem 0.7rem;
+  font-size: 0.75rem;
+  box-shadow: var(--shadow-card);
+}
+
+/* ─── Rail shelf — Chromebook / Material You ────────────────────── */
+
 .rail-shelf {
   background: var(--bg-shelf);
   box-shadow: var(--shadow-shelf);
@@ -189,7 +602,8 @@ select:focus {
   outline-offset: 1px;
 }
 
-/* Toolbar chips Material You */
+/* ─── Toolbar chips ─────────────────────────────────────────────── */
+
 .toolbar-chip {
   border-radius: var(--radius-pill);
   transition:
@@ -213,7 +627,13 @@ select:focus {
   outline-offset: 2px;
 }
 
-/* Barre de chargement Material You — indéterminée */
+.toolbar-chip:disabled {
+  opacity: var(--state-disabled);
+  cursor: not-allowed;
+}
+
+/* ─── Barre de chargement Material You — indéterminée ───────────── */
+
 @keyframes loading-bar-slide {
   0% {
     transform: translateX(-120%);
