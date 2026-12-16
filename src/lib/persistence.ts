@@ -17,7 +17,7 @@ import {
   serializeProjectFile,
   writeLocalAutosave,
 } from '@/lib/projectFile'
-import { localKv, storage } from '@/lib/storage'
+import { cloudStorage, localKv, probeCloudStorage } from '@/lib/storage'
 import { STORAGE_KEYS } from '@/lib/projectTypes'
 import { useEditorStore } from '@/store/editorStore'
 import type { OpenCorner } from '@/lib/standGeometry'
@@ -231,6 +231,26 @@ export async function createNewProject(): Promise<void> {
   }
 }
 
+/** Cas test CAHE 0419-1 — stand modèle IDENA (étape 9). */
+export async function createCahe0419CaseTestProject(): Promise<void> {
+  useAppLoading
+    .getState()
+    .begin(
+      LOADING_IDS.projectCreate,
+      'project-create',
+      'Ouverture du cas test CAHE…',
+    )
+  try {
+    const id = newProjectId()
+    const now = Date.now()
+    clearLocalAutosave()
+    useEditorStore.getState().loadCahe0419CaseTest(id, now)
+    await saveCurrentProject()
+  } finally {
+    useAppLoading.getState().end(LOADING_IDS.projectCreate)
+  }
+}
+
 /** Export JSON téléchargeable (stand, items mur, mobilier, refs visuels). */
 export async function exportProjectJsonFile(): Promise<void> {
   const snap = buildSnapshotFromStore()
@@ -290,17 +310,22 @@ export async function hydrateEditor(): Promise<void> {
     .begin(LOADING_IDS.hydrate, 'hydrate', 'Préparation…')
   useEditorStore.getState().setPersistenceStatus('loading')
   try {
-    // Merge index cloud → local si hybrid
-    try {
-      const remoteIndex = await storage.get<string[]>(STORAGE_KEYS.projectIndex)
-      if (remoteIndex?.length) {
-        const localIndex =
-          (await localKv.get<string[]>(STORAGE_KEYS.projectIndex)) ?? []
-        const merged = [...new Set([...localIndex, ...remoteIndex])]
-        await localKv.set(STORAGE_KEYS.projectIndex, merged)
+    const cloudOk = await probeCloudStorage()
+    // Merge index Postgres → local (lecture cloud directe, pas le cache IDB)
+    if (cloudOk && cloudStorage) {
+      try {
+        const remoteIndex =
+          (await cloudStorage.get<string[]>(STORAGE_KEYS.projectIndex)) ?? []
+        if (remoteIndex.length) {
+          const localIndex =
+            (await localKv.get<string[]>(STORAGE_KEYS.projectIndex)) ?? []
+          const merged = [...new Set([...localIndex, ...remoteIndex])]
+          await localKv.set(STORAGE_KEYS.projectIndex, merged)
+          await cloudStorage.set(STORAGE_KEYS.projectIndex, merged)
+        }
+      } catch {
+        /* offline */
       }
-    } catch {
-      /* offline */
     }
 
     // Précharge le projet actif en mémoire (reprise rapide depuis le hub)

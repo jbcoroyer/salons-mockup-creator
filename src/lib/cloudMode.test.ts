@@ -13,7 +13,13 @@ describe('bug8: Supabase off sans auth', () => {
     expect(a.storage.kind).toBe('indexeddb')
   })
 
-  it('export runtime isLocalOnlyStorage', () => {
+  it('createStorageAdapters enablePostgresApi → hybrid IndexedDB+API', () => {
+    const a = createStorageAdapters({ enablePostgresApi: true })
+    expect(a.cloudStorage?.kind).toBe('cloud-api')
+    expect(a.storage.kind).toBe('hybrid')
+  })
+
+  it('isLocalOnlyStorage tant que probe cloud non OK', () => {
     expect(isLocalOnlyStorage()).toBe(true)
   })
 })

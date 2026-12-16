@@ -1,9 +1,10 @@
-import { FolderOpen, Plus, Trash2 } from 'lucide-react'
+import { FolderOpen, Plus, Sparkles, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { getShowPreset } from '@/presets'
 import type { ProjectMeta } from '@/lib/projectTypes'
 import { useAppLoading } from '@/lib/appLoading'
 import {
+  createCahe0419CaseTestProject,
   createNewProject,
   deleteSavedProject,
   importProjectJsonFile,
@@ -92,6 +93,16 @@ export function HomeHub({ onOpenEditor }: Props) {
     setBusyId('new')
     try {
       await createNewProject()
+      onOpenEditor()
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  const createCaheCase = async () => {
+    setBusyId('cahe')
+    try {
+      await createCahe0419CaseTestProject()
       onOpenEditor()
     } finally {
       setBusyId(null)
@@ -213,6 +224,25 @@ export function HomeHub({ onOpenEditor }: Props) {
               </span>
               <span className="mt-1 block text-[13px] text-[var(--text-muted)]">
                 Nouveau stand vide — sol, murs, ouverture
+              </span>
+            </span>
+          </button>
+
+          <button
+            type="button"
+            disabled={busyId === 'cahe'}
+            onClick={() => void createCaheCase()}
+            className="group flex min-h-[11.5rem] flex-col items-start justify-between rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--bg-panel-elevated)]/95 p-5 text-left shadow-[var(--shadow-soft)] transition-[background,border-color,box-shadow,transform] duration-150 hover:border-[var(--accent)] hover:bg-[var(--accent-container)]/35 hover:shadow-[var(--shadow-card)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--outline-focus)] active:scale-[0.99] disabled:opacity-60"
+          >
+            <span className="flex h-12 w-12 items-center justify-center rounded-[var(--radius-md)] bg-[var(--accent-soft)] text-[var(--accent-text)] shadow-[var(--shadow-soft)] transition-transform duration-150 group-hover:scale-105">
+              <Sparkles className="h-6 w-6" strokeWidth={2} aria-hidden />
+            </span>
+            <span>
+              <span className="block text-[16px] font-semibold text-[var(--text)]">
+                Cas test CAHE 0419-1
+              </span>
+              <span className="mt-1 block text-[13px] text-[var(--text-muted)]">
+                Stand IDENA ~18 m² — panneaux, TV, comptoir, table
               </span>
             </span>
           </button>

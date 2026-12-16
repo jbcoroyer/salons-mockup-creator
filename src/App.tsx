@@ -16,7 +16,9 @@ type AppView = 'hub' | 'editor'
 /** Seed scène démo look BF — `?demoFurniture=1` (captures / QA). */
 function seedDemoFurnitureIfRequested() {
   if (typeof window === 'undefined') return
-  if (!new URLSearchParams(window.location.search).has('demoFurniture')) return
+  const q = new URLSearchParams(window.location.search)
+  if (q.has('demoCahe')) return
+  if (!q.has('demoFurniture')) return
   const store = useEditorStore.getState()
   if ((store.stand.furniture ?? []).length > 0) return
   /** Dotation forfaitaire 9 m² + options catalogue guide (formes BF). */
@@ -42,6 +44,17 @@ function seedDemoFurnitureIfRequested() {
       }
     }
   }
+}
+
+/** Cas test CAHE 0419-1 — `?demoCahe=1` (entrée directe éditeur). */
+function seedDemoCaheIfRequested() {
+  if (typeof window === 'undefined') return
+  if (!new URLSearchParams(window.location.search).has('demoCahe')) return
+  const store = useEditorStore.getState()
+  if (store.stand.number === '0419-1' && store.selectedPresetId === 'cahe-2026') {
+    return
+  }
+  store.loadCahe0419CaseTest(store.projectId, store.projectCreatedAt)
 }
 
 /**
@@ -121,7 +134,9 @@ export default function App() {
     if (typeof window === 'undefined') return 'hub'
     const q = new URLSearchParams(window.location.search)
     // QA / captures : entrée directe éditeur
-    if (q.has('editor') || q.has('demoFurniture')) return 'editor'
+    if (q.has('editor') || q.has('demoFurniture') || q.has('demoCahe')) {
+      return 'editor'
+    }
     return 'hub'
   })
 
@@ -133,7 +148,10 @@ export default function App() {
     void (async () => {
       await hydrateEditor()
       if (cancelled) return
-      if (view === 'editor') seedDemoFurnitureIfRequested()
+      if (view === 'editor') {
+        seedDemoCaheIfRequested()
+        seedDemoFurnitureIfRequested()
+      }
       stop = startPersistence()
       setReady(true)
     })()
@@ -158,6 +176,7 @@ export default function App() {
           {view === 'hub' ? (
             <HomeHub
               onOpenEditor={() => {
+                seedDemoCaheIfRequested()
                 seedDemoFurnitureIfRequested()
                 setView('editor')
               }}

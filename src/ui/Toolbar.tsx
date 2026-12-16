@@ -256,14 +256,18 @@ export function Toolbar({ onBackToHub }: ToolbarProps) {
               ? 'text-[var(--danger)]'
               : 'text-[var(--text-muted)]',
           ].join(' ')}
-          title={localOnly ? 'IndexedDB + localStorage' : 'IndexedDB + Supabase'}
+          title={
+            localOnly
+              ? 'IndexedDB + localStorage (API cloud indisponible)'
+              : 'Postgres cloud (/api/storage) + cache IndexedDB'
+          }
         >
           {localOnly ? (
             <HardDrive className="h-3 w-3" aria-hidden />
           ) : (
             <Cloud className="h-3 w-3" aria-hidden />
           )}
-          {localOnly ? `Local · ${statusLabel}` : statusLabel}
+          {localOnly ? `Local · ${statusLabel}` : `Cloud · ${statusLabel}`}
         </span>
 
         <FileMenu

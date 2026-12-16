@@ -5,6 +5,7 @@
  */
 
 import { createStore, del, get, keys, set, clear, type UseStore } from 'idb-keyval'
+import { CloudApiStorageAdapter } from '@/lib/cloudApiStorage'
 import type { ProjectMeta, ProjectSnapshot, StoredAssetMeta } from '@/lib/projectTypes'
 import { STORAGE_KEYS } from '@/lib/projectTypes'
 import { getSupabaseClient, STAND_ASSETS_BUCKET } from '@/lib/supabaseClient'
@@ -15,7 +16,7 @@ export type { SupabaseEnv }
 export { readSupabaseEnv }
 
 export interface StorageAdapter {
-  readonly kind: 'memory' | 'indexeddb' | 'supabase' | 'hybrid'
+  readonly kind: 'memory' | 'indexeddb' | 'supabase' | 'hybrid' | 'cloud-api'
   get<T>(key: StorageKey): Promise<T | undefined>
   set<T>(key: StorageKey, value: T): Promise<void>
   delete(key: StorageKey): Promise<void>
@@ -390,7 +391,7 @@ export class HybridStorageAdapter implements StorageAdapter {
 
   constructor(
     private readonly local: IndexedDbStorageAdapter,
-    private readonly cloud: SupabaseStorageAdapter,
+    private readonly cloud: StorageAdapter,
   ) {}
 
   async get<T>(key: StorageKey): Promise<T | undefined> {
@@ -441,12 +442,22 @@ export class HybridStorageAdapter implements StorageAdapter {
 export function createStorageAdapters(options?: {
   /** true seulement avec session auth (évite RLS sans login). */
   enableCloud?: boolean
+  /** Prefer Postgres `/api/storage` (apps-database) over IndexedDB-only. */
+  enablePostgresApi?: boolean
 }): {
   storage: StorageAdapter
   cloudStorage: StorageAdapter | null
   localStorage: IndexedDbStorageAdapter
 } {
   const localStorage = new IndexedDbStorageAdapter()
+  if (options?.enablePostgresApi) {
+    const cloud = new CloudApiStorageAdapter()
+    return {
+      storage: new HybridStorageAdapter(localStorage, cloud),
+      cloudStorage: cloud,
+      localStorage,
+    }
+  }
   const env = readSupabaseEnv()
   // Point 8 : sans session auth → IndexedDB seul, même si VITE_SUPABASE_* sont set
   if (env && options?.enableCloud) {
@@ -460,18 +471,26 @@ export function createStorageAdapters(options?: {
   return { storage: localStorage, cloudStorage: null, localStorage }
 }
 
-const adapters = createStorageAdapters({ enableCloud: false })
+const adapters = createStorageAdapters({ enablePostgresApi: true })
 
-/** Backend actif : local par défaut ; hybrid seulement si auth (enableCloud). */
+/** Backend actif : IndexedDB + sync `/api/storage` (Postgres) dès que l’API répond. */
 export const storage: StorageAdapter = adapters.storage
 
-/** Cloud pur (null sans session / sans env). */
+/** Cloud API (Postgres) — toujours construit ; ping pour savoir s’il est joignable. */
 export const cloudStorage: StorageAdapter | null = adapters.cloudStorage
 
 /** Cache IndexedDB seul. */
 export const localKv: IndexedDbStorageAdapter = adapters.localStorage
 
+let postgresApiReachable = false
+
+/** Sonde `/api/storage?health=1` — à appeler au boot (hydrate). */
+export async function probeCloudStorage(): Promise<boolean> {
+  postgresApiReachable = await CloudApiStorageAdapter.ping()
+  return postgresApiReachable
+}
+
 /** true = pas de sync cloud (badge « Local uniquement »). */
 export function isLocalOnlyStorage(): boolean {
-  return cloudStorage == null
+  return !postgresApiReachable
 }

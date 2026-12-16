@@ -1,11 +1,15 @@
-import { existsSync } from 'node:fs'
-import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
   catalogFurniture,
   furnitureCatalog,
   getCatalogFurniture,
 } from './furniture'
+
+/** GLB présents sous public/models/furniture/ (Vite). */
+const furnitureGlbUrls = import.meta.glob(
+  '../../public/models/furniture/*.glb',
+  { eager: true, query: '?url', import: 'default' },
+) as Record<string, string>
 
 describe('catalogue mobilier BF', () => {
   it('parse le guide VIV Asia 2027', () => {
@@ -38,15 +42,13 @@ describe('catalogue mobilier BF', () => {
   })
 
   it('chaque item BF a un GLB catalogue (pas un cube proxy)', () => {
+    const glbNames = new Set(
+      Object.keys(furnitureGlbUrls).map((k) => k.split('/').pop()),
+    )
     for (const it of catalogFurniture) {
       expect(it.model).toMatch(/\.glb$/)
       expect(it.model).toBe(`${it.id}.glb`)
-      const file = path.resolve(
-        process.cwd(),
-        'public/models/furniture',
-        it.model!,
-      )
-      expect(existsSync(file), `manque ${it.model}`).toBe(true)
+      expect(glbNames.has(it.model!), `manque ${it.model}`).toBe(true)
     }
     const fauteuil = getCatalogFurniture('armchair-white')
     expect(fauteuil?.width).toBe(79)

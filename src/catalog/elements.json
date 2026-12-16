@@ -40,6 +40,19 @@
       "defaultFit": "contain"
     },
     {
+      "id": "frame-230x150",
+      "label": "Cadre 230×150",
+      "kind": "frame",
+      "width": 230,
+      "height": 150,
+      "depth": 3,
+      "finish": "alu",
+      "mount": "wall",
+      "acceptsVisual": true,
+      "weightKg": 9,
+      "defaultFit": "contain"
+    },
+    {
       "id": "frame-150x100",
       "label": "Cadre 150×100",
       "kind": "frame",
