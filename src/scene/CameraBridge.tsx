@@ -18,7 +18,7 @@ type Bridge = {
   invalidate: (() => void) | null
 }
 
-/** Accès impératif caméra/canvas pour drag & drop, export image et vidéo orbit. */
+/** Accès impératif caméra/canvas pour drag & drop et export image. */
 export const sceneBridge: Bridge = {
   camera: null,
   canvas: null,
