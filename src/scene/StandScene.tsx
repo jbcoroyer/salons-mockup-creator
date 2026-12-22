@@ -6,7 +6,7 @@ import {
   PerspectiveCamera,
   SoftShadows,
 } from '@react-three/drei'
-import { EffectComposer, Bloom, SMAA } from '@react-three/postprocessing'
+import { EffectComposer, Bloom, N8AO, SMAA } from '@react-three/postprocessing'
 import { Suspense, useEffect, useMemo } from 'react'
 import { ACESFilmicToneMapping, SRGBColorSpace } from 'three'
 import { useEditorStore } from '@/store/editorStore'
@@ -183,12 +183,12 @@ function SceneContents() {
 
       <StudioEnvironment />
 
-      {/* Fill cool hall + clé soft — niveaux bas (anti-surexpo) */}
-      <ambientLight intensity={0.1} color="#8a96a8" />
-      <hemisphereLight args={['#6a7688', '#12161c', 0.26]} />
+      {/* Fill hall bas : le volume vient des spots + HDRI, pas d’un bain plat */}
+      <ambientLight intensity={0.055} color="#8a96a8" />
+      <hemisphereLight args={['#6a7688', '#12161c', 0.16]} />
       <directionalLight
         position={[380, 920, 280]}
-        intensity={0.34}
+        intensity={0.4}
         castShadow
         shadow-mapSize={[1536, 1536]}
         shadow-bias={-0.00012}
@@ -217,22 +217,29 @@ function SceneContents() {
 
       <ContactShadows
         key={shadowKey}
-        frames={1}
+        frames={Infinity}
         position={[0, 0.12, 0]}
-        opacity={0.55}
+        opacity={0.48}
         scale={shadowScale}
-        blur={2.2}
+        blur={2.4}
         far={540}
         resolution={512}
         color="#0a0c10"
       />
 
-      {/* Bloom sélectif LED / logos + SMAA */}
+      {/* AO contact + bloom LED discret + SMAA */}
       <EffectComposer multisampling={0} enableNormalPass={false}>
+        <N8AO
+          quality="medium"
+          aoRadius={32}
+          intensity={1.55}
+          distanceFalloff={0.85}
+          halfRes
+        />
         <Bloom
           luminanceThreshold={0.94}
           luminanceSmoothing={0.45}
-          intensity={0.1}
+          intensity={0.08}
           mipmapBlur
         />
         <SMAA />
@@ -281,7 +288,7 @@ export function StandScene() {
         gl={{
           antialias: false,
           toneMapping: ACESFilmicToneMapping,
-          toneMappingExposure: 0.82,
+          toneMappingExposure: 0.92,
           outputColorSpace: SRGBColorSpace,
           powerPreference: 'high-performance',
           preserveDrawingBuffer: true,

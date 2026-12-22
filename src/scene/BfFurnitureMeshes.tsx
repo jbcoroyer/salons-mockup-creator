@@ -3,8 +3,16 @@
  * (Guide aménagement VIV Asia 2027 — images non contractuelles).
  * Blanc stratifié + chrome + verre. Emprise = cotes catalog (cm).
  */
+import { createContext, useContext } from 'react'
 import type { CatalogFurniture, FurnitureFinish } from '@/catalog/furniture'
 import { FURNITURE_FINISH_COLORS } from '@/catalog/furniture'
+import type { FurnitureMaps } from './furniturePbr'
+import {
+  furnitureSurfaceFromPbr,
+  useFurnitureSurfaceMaps,
+} from './pbrTextures'
+
+const FurnitureMapsContext = createContext<FurnitureMaps | null>(null)
 
 const WHITE = '#f4f2ed'
 const CHROME = '#c5cad0'
@@ -71,7 +79,47 @@ function mats(finish: FurnitureFinish, body = WHITE) {
 }
 
 function Mat({ m }: { m: Mat }) {
-  return <meshStandardMaterial {...m} />
+  const maps = useContext(FurnitureMapsContext)
+  const surface = furnitureSurfaceFromPbr(
+    m.metalness,
+    m.roughness,
+    Boolean(m.transparent),
+  )
+  if (surface === 'glass') {
+    return (
+      <meshPhysicalMaterial
+        {...m}
+        clearcoat={0.7}
+        clearcoatRoughness={0.14}
+        envMapIntensity={0.55}
+      />
+    )
+  }
+  const pbr = maps ? maps[surface === 'metal' ? 'metal' : surface] : null
+  if (surface === 'metal') {
+    return (
+      <meshPhysicalMaterial
+        {...m}
+        map={pbr?.map}
+        roughnessMap={pbr?.roughnessMap}
+        normalMap={pbr?.normalMap}
+        normalScale={pbr?.normalScale}
+        clearcoat={0.35}
+        clearcoatRoughness={0.22}
+        envMapIntensity={0.62}
+      />
+    )
+  }
+  return (
+    <meshStandardMaterial
+      {...m}
+      map={pbr?.map}
+      roughnessMap={pbr?.roughnessMap}
+      normalMap={pbr?.normalMap}
+      normalScale={pbr?.normalScale}
+      envMapIntensity={surface === 'fabric' ? 0.16 : 0.28}
+    />
+  )
 }
 
 /** Table ronde / mange-debout : plateau blanc + pied colonne chrome + base disque. */
@@ -796,9 +844,19 @@ export function BfFurnitureMesh({
 }) {
   const id = cat.id
   const kind = cat.kind
+  const maps = useFurnitureSurfaceMaps()
 
+  let mesh = (
+    <FallbackBox
+      width={width}
+      depth={depth}
+      height={height}
+      finish={finish}
+      round={cat.shape === 'round'}
+    />
+  )
   if (id === 'counter-vitrine-led') {
-    return (
+    mesh = (
       <CounterVitrine
         width={width}
         depth={depth}
@@ -806,9 +864,8 @@ export function BfFurnitureMesh({
         finish={finish}
       />
     )
-  }
-  if (id === 'counter-full-glass-led') {
-    return (
+  } else if (id === 'counter-full-glass-led') {
+    mesh = (
       <CounterFullGlass
         width={width}
         depth={depth}
@@ -816,9 +873,8 @@ export function BfFurnitureMesh({
         finish={finish}
       />
     )
-  }
-  if (id === 'reception-desk') {
-    return (
+  } else if (id === 'reception-desk') {
+    mesh = (
       <ReceptionDesk
         width={width}
         depth={depth}
@@ -826,12 +882,10 @@ export function BfFurnitureMesh({
         finish={finish}
       />
     )
-  }
-  if (id === 'table-round-80' || id === 'table-high-60') {
-    return <PedestalTable width={width} height={height} finish={finish} />
-  }
-  if (id === 'table-square-80' || id === 'table-rect-120') {
-    return (
+  } else if (id === 'table-round-80' || id === 'table-high-60') {
+    mesh = <PedestalTable width={width} height={height} finish={finish} />
+  } else if (id === 'table-square-80' || id === 'table-rect-120') {
+    mesh = (
       <FourLegTable
         width={width}
         depth={depth}
@@ -839,12 +893,10 @@ export function BfFurnitureMesh({
         finish={finish}
       />
     )
-  }
-  if (id === 'table-low-55') {
-    return <LowRoundTable width={width} height={height} finish={finish} />
-  }
-  if (id === 'chair-white' || kind === 'chair') {
-    return (
+  } else if (id === 'table-low-55') {
+    mesh = <LowRoundTable width={width} height={height} finish={finish} />
+  } else if (id === 'chair-white' || kind === 'chair') {
+    mesh = (
       <WhiteChair
         width={width}
         depth={depth}
@@ -852,12 +904,10 @@ export function BfFurnitureMesh({
         finish={finish}
       />
     )
-  }
-  if (id === 'stool-high' || id === 'stool-bar' || kind === 'stool') {
-    return <HighStool width={width} height={height} finish={finish} />
-  }
-  if (id === 'armchair-white' || kind === 'armchair') {
-    return (
+  } else if (id === 'stool-high' || id === 'stool-bar' || kind === 'stool') {
+    mesh = <HighStool width={width} height={height} finish={finish} />
+  } else if (id === 'armchair-white' || kind === 'armchair') {
+    mesh = (
       <WhiteArmchair
         width={width}
         depth={depth}
@@ -865,9 +915,8 @@ export function BfFurnitureMesh({
         finish={finish}
       />
     )
-  }
-  if (id.startsWith('podium-')) {
-    return (
+  } else if (id.startsWith('podium-')) {
+    mesh = (
       <WhitePodium
         width={width}
         depth={depth}
@@ -875,9 +924,8 @@ export function BfFurnitureMesh({
         finish={finish}
       />
     )
-  }
-  if (id === 'storage-100' || kind === 'storage') {
-    return (
+  } else if (id === 'storage-100' || kind === 'storage') {
+    mesh = (
       <StorageCabinet
         width={width}
         depth={depth}
@@ -885,9 +933,8 @@ export function BfFurnitureMesh({
         finish={finish}
       />
     )
-  }
-  if (id === 'brochure-rack-150') {
-    return (
+  } else if (id === 'brochure-rack-150') {
+    mesh = (
       <BrochureRack
         width={width}
         depth={depth}
@@ -895,12 +942,10 @@ export function BfFurnitureMesh({
         finish={finish}
       />
     )
-  }
-  if (id === 'waste-bin' || kind === 'bin') {
-    return <WasteBin width={width} height={height} finish={finish} />
-  }
-  if (id === 'column-glass-storage') {
-    return (
+  } else if (id === 'waste-bin' || kind === 'bin') {
+    mesh = <WasteBin width={width} height={height} finish={finish} />
+  } else if (id === 'column-glass-storage') {
+    mesh = (
       <GlassColumn
         width={width}
         depth={depth}
@@ -909,9 +954,8 @@ export function BfFurnitureMesh({
         withBase
       />
     )
-  }
-  if (id === 'column-glass-full') {
-    return (
+  } else if (id === 'column-glass-full') {
+    mesh = (
       <GlassColumn
         width={width}
         depth={depth}
@@ -921,14 +965,9 @@ export function BfFurnitureMesh({
       />
     )
   }
+
   return (
-    <FallbackBox
-      width={width}
-      depth={depth}
-      height={height}
-      finish={finish}
-      round={cat.shape === 'round'}
-    />
+    <FurnitureMapsContext.Provider value={maps}>{mesh}</FurnitureMapsContext.Provider>
   )
 }
 

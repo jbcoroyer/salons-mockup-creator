@@ -1,12 +1,44 @@
-import { getShowPreset } from '@/presets'
+import { getShowPreset, type WallMaterial } from '@/presets'
 import {
   closedCornerXZ,
   defaultCarpetColor,
-  wallMaterialColor,
 } from '@/lib/standGeometry'
 import { useEditorStore } from '@/store/editorStore'
 import { Carpet } from './Carpet'
 import { WallMesh } from './WallMesh'
+import { useWallPbrMaps } from './pbrTextures'
+
+function CornerPost({
+  x,
+  z,
+  height,
+  thickness,
+  material,
+}: {
+  x: number
+  z: number
+  height: number
+  thickness: number
+  material: WallMaterial | undefined
+}) {
+  const maps = useWallPbrMaps(thickness, height, material)
+  const wood = material === 'lightWood'
+  return (
+    <mesh position={[x, height / 2, z]} castShadow receiveShadow>
+      <boxGeometry args={[thickness, height, thickness]} />
+      <meshStandardMaterial
+        map={maps.map}
+        roughnessMap={maps.roughnessMap}
+        normalMap={maps.normalMap}
+        normalScale={maps.normalScale}
+        color={wood ? '#bdb8ae' : '#eef0f2'}
+        roughness={wood ? 0.74 : 0.62}
+        metalness={0.02}
+        envMapIntensity={wood ? 0.38 : 0.22}
+      />
+    </mesh>
+  )
+}
 
 export function StandModel() {
   const stand = useEditorStore((s) => s.stand)
@@ -21,9 +53,9 @@ export function StandModel() {
   const closed = closedCornerXZ(openCorner, halfW, halfD)
   const maxH = Math.max(0, ...stand.walls.map((w) => w.height))
   const maxT = Math.max(8, ...stand.walls.map((w) => w.thickness))
-  const mat = wallMaterialColor(preset?.wallMaterial)
+  const wallMat = (preset?.wallMaterial ??
+    stand.walls[0]?.material) as WallMaterial | undefined
 
-  // Coins fermés en mode U (façade ouverte)
   const uCorners =
     openCorner === 'none'
       ? [
@@ -50,14 +82,14 @@ export function StandModel() {
       ))}
       {uCorners.map((c, i) =>
         maxH > 0 ? (
-          <mesh
+          <CornerPost
             key={`corner-${i}`}
-            position={[c.x, maxH / 2, c.z]}
-            castShadow
-          >
-            <boxGeometry args={[maxT, maxH, maxT]} />
-            <meshStandardMaterial color={mat} roughness={0.82} metalness={0.02} />
-          </mesh>
+            x={c.x}
+            z={c.z}
+            height={maxH}
+            thickness={maxT}
+            material={wallMat}
+          />
         ) : null,
       )}
     </group>

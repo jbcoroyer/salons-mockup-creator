@@ -32,6 +32,8 @@ import {
   usesBfProceduralMesh,
 } from './BfFurnitureMeshes'
 import { SelectionGizmo } from './SelectionGizmo'
+import { dressFurnitureTree } from './furniturePbr'
+import { useFurnitureSurfaceMaps } from './pbrTextures'
 
 const EMPTY: PlacedFurniture[] = []
 
@@ -138,10 +140,12 @@ function FurnitureGlb({
   preserveMaterials?: boolean
 }) {
   const { scene } = useGLTF(url)
-  const model = useMemo(
-    () => prepareClone(scene, finish, tint, preserveMaterials),
-    [scene, finish, tint, preserveMaterials],
-  )
+  const maps = useFurnitureSurfaceMaps()
+  const model = useMemo(() => {
+    const clone = prepareClone(scene, finish, tint, preserveMaterials)
+    dressFurnitureTree(clone, maps)
+    return clone
+  }, [scene, finish, tint, preserveMaterials, maps])
   const fit = useMemo(
     () => fitModelToCatalog(model, width, depth, height),
     [model, width, depth, height],
@@ -170,14 +174,20 @@ function FurnitureProxy({
   color: string
 }) {
   const shape = cat.shape ?? 'box'
+  const maps = useFurnitureSurfaceMaps()
+  const surface = finish === 'alu' ? maps.metal : maps.laminate
   const mat = useMemo(
     () => ({
       color,
       roughness: 0.72,
       metalness: finish === 'alu' ? 0.35 : 0.04,
       envMapIntensity: 0.28,
+      map: surface.map,
+      roughnessMap: surface.roughnessMap,
+      normalMap: surface.normalMap,
+      normalScale: surface.normalScale,
     }),
-    [color, finish],
+    [color, finish, surface],
   )
 
   return (

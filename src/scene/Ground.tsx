@@ -1,8 +1,8 @@
 import { useHallFloorPbrMaps } from './pbrTextures'
 
 /**
- * Sol hall béton **mat** — textures fournies (albedo + normale).
- * Roughness forcée haute (pas de MeshReflector). Unité : 1 = 1 cm.
+ * Sol hall béton **mat** — albedo + roughness recadrée + normale.
+ * Pas de MeshReflector. Unité : 1 = 1 cm.
  */
 export function Ground() {
   const size = 5000
@@ -13,10 +13,11 @@ export function Ground() {
       <planeGeometry args={[size, size]} />
       <meshStandardMaterial
         map={maps.map}
+        roughnessMap={maps.roughnessMap}
         normalMap={maps.normalMap}
         normalScale={maps.normalScale}
         color="#4a515a"
-        roughness={0.97}
+        roughness={1}
         metalness={0}
         envMapIntensity={0}
       />

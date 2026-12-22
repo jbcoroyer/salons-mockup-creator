@@ -42,6 +42,7 @@ function AimedSpot({
   penumbra = 0.65,
   distance = 700,
   color = '#fff8f0',
+  castShadow = false,
 }: {
   position: [number, number, number]
   target: [number, number, number]
@@ -50,6 +51,7 @@ function AimedSpot({
   penumbra?: number
   distance?: number
   color?: string
+  castShadow?: boolean
 }) {
   const lightRef = useRef<SpotLight>(null)
   const targetRef = useRef<Object3D>(null)
@@ -74,7 +76,10 @@ function AimedSpot({
         distance={distance}
         decay={1.2}
         color={color}
-        castShadow={false}
+        castShadow={castShadow}
+        shadow-mapSize={castShadow ? [1024, 1024] : undefined}
+        shadow-bias={-0.00015}
+        shadow-normalBias={0.6}
       />
       <object3D ref={targetRef} position={target} />
     </>
@@ -115,15 +120,33 @@ function RecessedCan({
  * LED plinthe/corniche + spots encastrés sous corniche + wash invisibles.
  * Aucun mesh flottant dans le vide.
  */
+function fixtureCount(len: number) {
+  return Math.max(2, Math.min(5, Math.round(len / 150)))
+}
+
+/** Au plus 2 canettes projettent une ombre (milieu de cloison). */
+export function standShadowFixtureKeys(walls: Wall[]): Set<string> {
+  const keys = new Set<string>()
+  for (const wall of walls) {
+    if (keys.size >= 2) break
+    const len = wallLength(wall)
+    if (len < 1) continue
+    const n = fixtureCount(len)
+    keys.add(`${wall.id}:${Math.floor(n / 2)}`)
+  }
+  return keys
+}
+
 function WallLighting({
   wall,
   corniceH,
+  shadowKeys,
 }: {
   wall: Wall
   corniceH: number
+  shadowKeys: Set<string>
 }) {
   const len = wallLength(wall)
-  if (len < 1) return null
   const aisle = aisleLocalSign(wall.side)
   const [x0, z0] = wall.start
   const [x1, z1] = wall.end
@@ -135,13 +158,15 @@ function WallLighting({
   const corniceBottomY = wall.height + Math.max(corniceH, 8) - 1.8
 
   const fixtures = useMemo(() => {
-    const n = Math.max(2, Math.min(5, Math.round(len / 150)))
+    const n = fixtureCount(Math.max(len, 1))
     const list: { z: number }[] = []
     for (let i = 0; i < n; i++) {
       list.push({ z: -len / 2 + ((i + 0.5) / n) * len })
     }
     return list
   }, [len])
+
+  if (len < 1) return null
 
   return (
     <group position={[midX, 0, midZ]} rotation={[0, rotY, 0]}>
@@ -163,7 +188,7 @@ function WallLighting({
       {/* Fill invisible */}
       <pointLight
         position={[aisle * (wall.thickness / 2 + 50), wall.height * 0.48, 0]}
-        intensity={70}
+        intensity={38}
         distance={Math.max(180, len * 0.5)}
         decay={1.7}
         color="#fff5ea"
@@ -178,17 +203,19 @@ function WallLighting({
           wall.height * 0.4,
           f.z,
         ]
+        const cast = shadowKeys.has(`${wall.id}:${i}`)
         return (
           <group key={i}>
             <RecessedCan position={[canX, canY, f.z]} />
             <AimedSpot
               position={spotPos}
               target={tgt}
-              intensity={220}
+              intensity={260}
               angle={0.45}
               penumbra={0.8}
               distance={400}
               color="#fff6ea"
+              castShadow={cast}
             />
           </group>
         )
@@ -213,6 +240,10 @@ export function StandLighting() {
   const stand = useEditorStore((s) => s.stand)
   const showUpper = useEditorStore((s) => s.showUpperStructure)
   const corniceH = 30
+  const shadowKeys = useMemo(
+    () => standShadowFixtureKeys(stand.walls),
+    [stand.walls],
+  )
 
   return (
     <group>
@@ -221,6 +252,7 @@ export function StandLighting() {
           key={`lit-${wall.id}`}
           wall={wall}
           corniceH={showUpper ? corniceH : 0}
+          shadowKeys={shadowKeys}
         />
       ))}
     </group>
