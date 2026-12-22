@@ -21,13 +21,18 @@ function WoodWall({
   wall: IslandWall
   height: number
 }) {
+  const wallHeight = wall.low ? 4 : height
   return (
     <mesh
-      position={[wall.x + wall.width / 2, height / 2, wall.z + wall.depth / 2]}
-      castShadow
+      position={[
+        wall.x + wall.width / 2,
+        wallHeight / 2,
+        wall.z + wall.depth / 2,
+      ]}
+      castShadow={!wall.low}
       receiveShadow
     >
-      <boxGeometry args={[Math.max(wall.width, 4), height, Math.max(wall.depth, 4)]} />
+      <boxGeometry args={[wall.width, wallHeight, wall.depth]} />
       <meshStandardMaterial color={WOOD} roughness={0.86} metalness={0} />
     </mesh>
   )
@@ -78,7 +83,7 @@ function RoundTable({ item, radius }: { item: IslandFurniture; radius: number })
     <group position={[item.x, 0, item.z]}>
       <mesh position={[0, 74, 0]} castShadow receiveShadow>
         <cylinderGeometry args={[radius, radius, 3.5, 28]} />
-        <meshStandardMaterial color="#cfd6de" roughness={0.68} metalness={0} />
+        <meshStandardMaterial color="#f4f6f8" roughness={0.62} metalness={0} />
       </mesh>
       <mesh position={[0, 75.6, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <ringGeometry args={[radius - 3, radius, 28]} />
@@ -198,8 +203,24 @@ function FurnitureMesh({ item }: { item: IslandFurniture }) {
     return <Counter item={{ ...item, width: Math.max(item.width, 58), depth: Math.max(item.depth, 72) }} color="#efe7dc" height={92} />
   }
   if (item.kind === 'counter') {
-    const orange = item.depth > item.width * 1.3 || item.width > item.depth * 1.6
-    return <Counter item={item} color={orange ? '#e39a3c' : '#c4a574'} height={orange && item.depth > item.width ? 220 : 108} />
+    const panel = item.depth > item.width * 1.3
+    const mark = item.width > item.depth * 1.6
+    if (panel) {
+      return (
+        <Counter
+          item={{ ...item, width: Math.min(item.width, 12) }}
+          color="#e39a3c"
+          height={210}
+        />
+      )
+    }
+    return (
+      <Counter
+        item={item}
+        color={mark ? '#e39a3c' : '#c4a574'}
+        height={mark ? 8 : 108}
+      />
+    )
   }
   if (item.kind === 'fridge') {
     return (
@@ -318,11 +339,11 @@ function PerspectiveRig({
 
   useLayoutEffect(() => {
     const cam = camera as PerspCam
-    cam.fov = 34
-    cam.position.set(islandWidth * 0.34, islandDepth * 1.05, islandDepth * 1.28)
+    cam.fov = 30
+    cam.position.set(islandWidth * 0.18, islandDepth * 1.62, islandDepth * 1.18)
     cam.near = 20
     cam.far = 20000
-    cam.lookAt(0, 30, 40)
+    cam.lookAt(0, 0, 60)
     cam.updateProjectionMatrix()
   }, [camera, islandDepth, islandWidth])
 
@@ -340,8 +361,8 @@ export function IslandScene({ model }: { model: IslandSceneModel }) {
     >
       <PerspectiveCamera
         makeDefault
-        position={[300, 1750, 2050]}
-        fov={34}
+        position={[180, 2700, 1750]}
+        fov={32}
         near={20}
         far={16000}
       />

@@ -26,6 +26,7 @@ export type IslandWall = {
   z: number
   width: number
   depth: number
+  low?: boolean
 }
 
 export type IslandArc = {
@@ -280,6 +281,7 @@ function wallsFromPlan(
       z: southWest.z - depth,
       width,
       depth,
+      low: wall.low,
     }
   })
 }

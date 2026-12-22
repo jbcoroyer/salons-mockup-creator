@@ -11,7 +11,14 @@ export const VIV_ISLAND_PDF = {
   top: 1002.0,
 } as const
 
-export type VivPlanWall = { pdfX: number; pdfY: number; pdfW: number; pdfD: number }
+export type VivPlanWall = {
+  pdfX: number
+  pdfY: number
+  pdfW: number
+  pdfD: number
+  /** Traverse d’allée : trait au sol, pour laisser l’allée ouverte. */
+  low?: boolean
+}
 export type VivPlanArc = {
   pdfCx: number
   pdfCy: number
@@ -54,12 +61,12 @@ const AISLE_RAIL = 3.4
 export const VIV_ISLAND_WALLS: VivPlanWall[] = [
   { pdfX: AISLE_LEFT, pdfY: 296.4, pdfW: AISLE_RAIL, pdfD: 693.2 },
   { pdfX: AISLE_RIGHT, pdfY: 296.4, pdfW: AISLE_RAIL, pdfD: 693.2 },
-  { pdfX: AISLE_LEFT, pdfY: 991.0, pdfW: AISLE_RIGHT + AISLE_RAIL - AISLE_LEFT, pdfD: 1.6 },
-  { pdfX: AISLE_LEFT, pdfY: 995.4, pdfW: AISLE_RIGHT + AISLE_RAIL - AISLE_LEFT, pdfD: 1.6 },
-  { pdfX: AISLE_LEFT, pdfY: 999.2, pdfW: AISLE_RIGHT + AISLE_RAIL - AISLE_LEFT, pdfD: 1.8 },
-  { pdfX: AISLE_LEFT, pdfY: 285.0, pdfW: AISLE_RIGHT + AISLE_RAIL - AISLE_LEFT, pdfD: 1.8 },
-  { pdfX: AISLE_LEFT, pdfY: 288.8, pdfW: AISLE_RIGHT + AISLE_RAIL - AISLE_LEFT, pdfD: 1.6 },
-  { pdfX: AISLE_LEFT, pdfY: 293.2, pdfW: AISLE_RIGHT + AISLE_RAIL - AISLE_LEFT, pdfD: 1.6 },
+  { pdfX: AISLE_LEFT, pdfY: 991.0, pdfW: AISLE_RIGHT + AISLE_RAIL - AISLE_LEFT, pdfD: 1.6, low: true },
+  { pdfX: AISLE_LEFT, pdfY: 995.4, pdfW: AISLE_RIGHT + AISLE_RAIL - AISLE_LEFT, pdfD: 1.6, low: true },
+  { pdfX: AISLE_LEFT, pdfY: 999.2, pdfW: AISLE_RIGHT + AISLE_RAIL - AISLE_LEFT, pdfD: 1.8, low: true },
+  { pdfX: AISLE_LEFT, pdfY: 285.0, pdfW: AISLE_RIGHT + AISLE_RAIL - AISLE_LEFT, pdfD: 1.8, low: true },
+  { pdfX: AISLE_LEFT, pdfY: 288.8, pdfW: AISLE_RIGHT + AISLE_RAIL - AISLE_LEFT, pdfD: 1.6, low: true },
+  { pdfX: AISLE_LEFT, pdfY: 293.2, pdfW: AISLE_RIGHT + AISLE_RAIL - AISLE_LEFT, pdfD: 1.6, low: true },
   { pdfX: 338.0, pdfY: 811.5, pdfW: AISLE_LEFT - 338.0, pdfD: 3.2 },
   { pdfX: AISLE_RIGHT + AISLE_RAIL, pdfY: 849.3, pdfW: 525.5 - (AISLE_RIGHT + AISLE_RAIL), pdfD: 3.2 },
   { pdfX: 375.4, pdfY: 735.9, pdfW: AISLE_LEFT - 375.4, pdfD: 3.2 },
