@@ -330,16 +330,18 @@ function IslandModel({ model }: { model: IslandSceneModel }) {
       {model.labels.map((label) => (
         <Billboard
           key={label.name}
-          position={[label.x, 140, label.z]}
+          position={[label.x, 210, label.z]}
           follow
         >
           <Text
-            fontSize={28}
+            fontSize={20}
             color={label.isIdena ? '#0b57d0' : '#202124'}
             anchorX="center"
             anchorY="middle"
             font={FONT}
-            maxWidth={220}
+            maxWidth={210}
+            outlineWidth={1.6}
+            outlineColor="#ffffff"
           >
             {label.name}
           </Text>

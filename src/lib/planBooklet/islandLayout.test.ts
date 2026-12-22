@@ -110,6 +110,10 @@ describe('îlot VIV Asia — cotes lues seulement', () => {
     expect(phodeLabel?.z).toBeLessThan(idenaLabel?.z ?? 0)
     expect(hereLabel?.x).toBeGreaterThan(scene.islandWidth / 2)
     expect(hereLabel?.z).toBeGreaterThan(scene.islandDepth / 2)
+    for (const label of scene.labels) {
+      expect(label.x).toBeGreaterThan(0)
+      expect(label.x).toBeLessThan(scene.islandWidth)
+    }
   })
 
   it('ne construit pas l’îlot si l’unité manque', () => {

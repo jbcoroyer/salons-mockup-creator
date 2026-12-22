@@ -261,6 +261,24 @@ function furnitureFromPlan(
   }
 }
 
+/** Place le nom sur le stand, côté ouvert, pas dans la marge du plan. */
+function standLabelX(
+  labelX: number,
+  islandWidth: number,
+  walls: IslandWall[],
+): number {
+  const rails = walls
+    .filter((wall) => wall.depth > wall.width * 4)
+    .sort((a, b) => a.x - b.x)
+  const leftInner = rails[0]?.x ?? islandWidth / 2
+  const rightRail = rails[1]
+  const rightInner = rightRail
+    ? rightRail.x + rightRail.width
+    : islandWidth / 2
+  if (labelX < islandWidth / 2) return leftInner * 0.38
+  return rightInner + (islandWidth - rightInner) * 0.78
+}
+
 function wallsFromPlan(
   islandWidth: number,
   islandDepth: number,
@@ -519,7 +537,7 @@ export function buildIslandScene(draft: PlanSheetDraft): IslandSceneModel {
       const pos = pdfToIsland(label.pdfX, label.pdfY, spanD, sx, sz)
       labels.push({
         name: label.name,
-        x: pos.x,
+        x: standLabelX(pos.x, spanW, walls),
         z: pos.z,
         isIdena: label.isIdena,
       })
