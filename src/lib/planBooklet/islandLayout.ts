@@ -1,4 +1,11 @@
 import type { DraftBooth, PlanSheetDraft } from '@/lib/planBooklet/sheetDraft'
+import {
+  VIV_ISLAND_FURNITURE,
+  VIV_ISLAND_LABELS,
+  VIV_ISLAND_PDF,
+  VIV_ISLAND_WALLS,
+  type VivPlanFurniture,
+} from '@/lib/planBooklet/vivIslandPlan'
 
 export type OpenSide = 'gauche' | 'droite' | 'haut' | 'bas'
 
@@ -13,14 +20,54 @@ export type PlacedBooth = {
   openSides: OpenSide[]
 }
 
+export type IslandWall = {
+  x: number
+  z: number
+  width: number
+  depth: number
+}
+
+export type IslandFurnitureKind =
+  | 'table-round'
+  | 'table-snack'
+  | 'chair'
+  | 'stool'
+  | 'bin'
+  | 'storage'
+  | 'pod'
+  | 'counter'
+  | 'fridge'
+  | 'screen'
+  | 'db'
+
+export type IslandFurniture = {
+  kind: IslandFurnitureKind
+  x: number
+  z: number
+  width: number
+  depth: number
+  rotation: number
+}
+
+export type IslandLabel = {
+  name: string
+  x: number
+  z: number
+  isIdena: boolean
+}
+
 export type IslandSceneModel = {
   islandWidth: number
   islandDepth: number
   wallHeight: number | null
   wallThickness: number | null
   booths: PlacedBooth[]
+  walls: IslandWall[]
+  furniture: IslandFurniture[]
+  labels: IslandLabel[]
   pending: string[]
   blockers: string[]
+  fromPlan: boolean
 }
 
 function parseNumber(raw: string): number | null {
@@ -144,6 +191,136 @@ function placeColumn(
   return { placed, pending }
 }
 
+function isVivIslandDraft(draft: PlanSheetDraft): boolean {
+  const island = draft.island.value.replace(/\s+/g, '')
+  return (
+    draft.salon.value === 'VIV Asia' &&
+    draft.year.value === '2027' &&
+    island === '5-1332'
+  )
+}
+
+function pdfScale(islandWidth: number, islandDepth: number) {
+  return {
+    sx: islandWidth / (VIV_ISLAND_PDF.right - VIV_ISLAND_PDF.left),
+    sz: islandDepth / (VIV_ISLAND_PDF.top - VIV_ISLAND_PDF.bottom),
+  }
+}
+
+function pdfToIsland(
+  pdfX: number,
+  pdfY: number,
+  islandDepth: number,
+  sx: number,
+  sz: number,
+): { x: number; z: number } {
+  return {
+    x: (pdfX - VIV_ISLAND_PDF.left) * sx,
+    z: islandDepth - (pdfY - VIV_ISLAND_PDF.bottom) * sz,
+  }
+}
+
+function furnitureFromPlan(
+  item: VivPlanFurniture,
+  islandDepth: number,
+  sx: number,
+  sz: number,
+): IslandFurniture | null {
+  if (item.kind === 'chair' && item.faceX != null && item.faceY != null) {
+    const dist = Math.hypot(item.pdfX - item.faceX, item.pdfY - item.faceY)
+    if (dist < 16) return null
+  }
+  const pos = pdfToIsland(item.pdfX, item.pdfY, islandDepth, sx, sz)
+  let rotation = 0
+  if (item.faceX != null && item.faceY != null) {
+    const face = pdfToIsland(item.faceX, item.faceY, islandDepth, sx, sz)
+    rotation = Math.atan2(face.x - pos.x, face.z - pos.z)
+  } else if (item.kind === 'storage' || item.kind === 'pod' || item.kind === 'counter') {
+    rotation = item.pdfX < (VIV_ISLAND_PDF.left + VIV_ISLAND_PDF.right) / 2 ? Math.PI / 2 : -Math.PI / 2
+  }
+  const width =
+    item.kind === 'table-round' ? 80 : Math.max(8, item.pdfW * sx)
+  const depth =
+    item.kind === 'table-round' ? 80 : Math.max(8, item.pdfD * sz)
+  return {
+    kind: item.kind,
+    x: pos.x,
+    z: pos.z,
+    width,
+    depth,
+    rotation,
+  }
+}
+
+function wallsFromPlan(
+  islandWidth: number,
+  islandDepth: number,
+): IslandWall[] {
+  const { sx, sz } = pdfScale(islandWidth, islandDepth)
+  return VIV_ISLAND_WALLS.map((wall) => {
+    const southWest = pdfToIsland(
+      wall.pdfX,
+      wall.pdfY,
+      islandDepth,
+      sx,
+      sz,
+    )
+    const width = wall.pdfW * sx
+    const depth = wall.pdfD * sz
+    return {
+      x: southWest.x,
+      z: southWest.z - depth,
+      width,
+      depth,
+    }
+  })
+}
+
+function wallsFromBooths(
+  booths: PlacedBooth[],
+  islandDepth: number,
+  thickness: number,
+): IslandWall[] {
+  const walls: IslandWall[] = []
+  for (const booth of booths) {
+    const open = new Set(booth.openSides)
+    const zTop = islandDepth - (booth.z + booth.depth)
+    if (!open.has('gauche')) {
+      walls.push({
+        x: booth.x,
+        z: zTop,
+        width: thickness,
+        depth: booth.depth,
+      })
+    }
+    if (!open.has('droite')) {
+      walls.push({
+        x: booth.x + booth.width - thickness,
+        z: zTop,
+        width: thickness,
+        depth: booth.depth,
+      })
+    }
+    if (!open.has('haut')) {
+      walls.push({
+        x: booth.x,
+        z: zTop,
+        width: booth.width,
+        depth: thickness,
+      })
+    }
+    if (!open.has('bas')) {
+      walls.push({
+        x: booth.x,
+        z: zTop + booth.depth - thickness,
+        width: booth.width,
+        depth: thickness,
+      })
+    }
+  }
+  return walls
+}
+
 /**
  * Place l’îlot à partir des cotes de la fiche. Aucune cote manquante n’est inventée.
  * Repère : X vers la droite du plan, Z depuis le bas du plan.
@@ -265,13 +442,58 @@ export function buildIslandScene(draft: PlanSheetDraft): IslandSceneModel {
       ? Math.max(...booths.map((b) => b.z + b.depth))
       : 0)
 
+  const usePlan =
+    blockers.length === 0 &&
+    isVivIslandDraft(draft) &&
+    spanW > 0 &&
+    spanD > 0
+
+  const walls =
+    wallThickness && wallThickness > 0
+      ? usePlan
+        ? wallsFromPlan(spanW, spanD)
+        : wallsFromBooths(booths, spanD, wallThickness)
+      : []
+
+  const furniture: IslandFurniture[] = []
+  const labels: IslandLabel[] = []
+  if (usePlan) {
+    const { sx, sz } = pdfScale(spanW, spanD)
+    for (const item of VIV_ISLAND_FURNITURE) {
+      const placed = furnitureFromPlan(item, spanD, sx, sz)
+      if (placed) furniture.push(placed)
+    }
+    for (const label of VIV_ISLAND_LABELS) {
+      const pos = pdfToIsland(label.pdfX, label.pdfY, spanD, sx, sz)
+      labels.push({
+        name: label.name,
+        x: pos.x,
+        z: pos.z,
+        isIdena: label.isIdena,
+      })
+    }
+  } else {
+    for (const booth of booths) {
+      labels.push({
+        name: booth.name,
+        x: booth.x + booth.width / 2,
+        z: spanD - (booth.z + booth.depth / 2),
+        isIdena: booth.isIdena,
+      })
+    }
+  }
+
   return {
     islandWidth: spanW,
     islandDepth: spanD,
     wallHeight: wallHeight,
     wallThickness,
     booths,
+    walls,
+    furniture,
+    labels,
     pending: [...new Set(pending)],
     blockers,
+    fromPlan: usePlan,
   }
 }

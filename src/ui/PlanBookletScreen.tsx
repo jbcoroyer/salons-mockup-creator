@@ -102,8 +102,8 @@ function EditableRow({
 }
 
 /**
- * Étape 1 carnet de plan : déposer un PDF, identifier le salon, fiche IDENA
- * éditable. Aucune modélisation 3D. Aucune cote inventée.
+ * Carnet de plan : déposer un PDF, corriger la fiche, voir l’îlot.
+ * Aucune cote inventée.
  */
 export function PlanBookletScreen({ onBackToHub }: Props) {
   const inputRef = useRef<HTMLInputElement>(null)
@@ -628,7 +628,7 @@ export function PlanBookletScreen({ onBackToHub }: Props) {
               </div>
               <p className="mb-3 text-[12px] leading-relaxed text-[var(--text-muted)]">
                 Largeur et profondeur restent vides si elles ne sont pas écrites
-                à côté du stand. Un stand sans ces deux cotes n’est pas dessiné.
+                à côté du stand. Ces cotes ne sont pas inventées.
               </p>
               {draft.booths.length === 0 ? (
                 <p className="rounded-[var(--radius-md)] bg-[var(--warning-soft)] px-3 py-2 text-[12px] font-medium text-[var(--warning)]">
@@ -688,9 +688,9 @@ export function PlanBookletScreen({ onBackToHub }: Props) {
                 Îlot en 3D
               </h2>
               <p className="mt-1 text-[12px] leading-relaxed text-[var(--text-muted)]">
-                Seulement l’îlot du stand, avec les voisins dont les cotes sont
-                connues. Pas le hall entier. Hauteur de hall absente : pas de
-                plafond.
+                Seulement l’îlot du stand, vu comme sur le plan : cloisons,
+                allée et mobilier. Pas le hall entier. Hauteur de hall absente :
+                pas de plafond.
               </p>
               {islandModel && islandModel.blockers.length > 0 ? (
                 <ul className="mt-3 flex flex-col gap-1.5">
@@ -705,7 +705,7 @@ export function PlanBookletScreen({ onBackToHub }: Props) {
                 </ul>
               ) : null}
               {islandReady && islandModel ? (
-                <div className="mt-3 h-[28rem] overflow-hidden rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--bg-app)]">
+                <div className="mt-3 h-[42rem] overflow-hidden rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--bg-app)]">
                   <IslandScene model={islandModel} />
                 </div>
               ) : (
@@ -716,14 +716,14 @@ export function PlanBookletScreen({ onBackToHub }: Props) {
               )}
               {islandModel && islandModel.pending.length > 0 ? (
                 <p className="mt-3 text-[12px] leading-relaxed text-[var(--text-muted)]">
-                  Stands de l’îlot pas encore dessinés, cotes à confirmer :{' '}
+                  Cotes de stand non écrites, laissées vides :{' '}
                   {islandModel.pending.join(', ')}.
                 </p>
               ) : null}
-              {islandReady ? (
+              {islandReady && islandModel?.fromPlan ? (
                 <p className="mt-2 text-[12px] text-[var(--text-muted)]">
-                  Les ouvertures des voisins ne sont pas écrites : leurs volumes
-                  restent fermés. IDENA suit les côtés ouverts de la fiche.
+                  Les stands du milieu suivent le dessin. IDENA reste ouvert à
+                  gauche et en bas.
                 </p>
               ) : null}
             </section>

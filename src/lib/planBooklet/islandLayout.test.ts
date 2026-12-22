@@ -53,6 +53,17 @@ describe('îlot VIV Asia — cotes lues seulement', () => {
     expect(names.some((n) => n.includes('HERE'))).toBe(true)
     expect(scene.pending.some((n) => /BUSINESS/i.test(n))).toBe(true)
     expect(scene.booths.some((b) => /NUQO/i.test(b.name))).toBe(false)
+    expect(scene.fromPlan).toBe(true)
+    expect(scene.walls.length).toBeGreaterThan(4)
+    expect(scene.furniture.some((f) => f.kind === 'table-round')).toBe(true)
+    expect(scene.furniture.some((f) => f.kind === 'chair')).toBe(true)
+    expect(scene.furniture.some((f) => f.kind === 'counter')).toBe(true)
+    expect(scene.furniture.some((f) => f.kind === 'storage')).toBe(true)
+    expect(scene.labels.some((l) => /REAL DYM/i.test(l.name))).toBe(true)
+    expect(scene.labels.some((l) => /NUTRI/i.test(l.name))).toBe(true)
+    const idenaLabel = scene.labels.find((l) => l.isIdena)
+    expect(idenaLabel?.x).toBeLessThan(scene.islandWidth / 2)
+    expect(idenaLabel?.z).toBeGreaterThan(scene.islandDepth / 2)
   })
 
   it('ne construit pas l’îlot si l’unité manque', () => {
@@ -83,6 +94,8 @@ describe('autres plans — pas de cotes VIV Asia', () => {
     expect(scene.booths).toHaveLength(1)
     expect(scene.booths[0]?.width).toBe(400)
     expect(scene.booths[0]?.depth).toBe(900)
+    expect(scene.fromPlan).toBe(false)
+    expect(scene.furniture).toHaveLength(0)
   })
 
   it('Plan de PF : aucune 3D tant que les cotes manquent', () => {
