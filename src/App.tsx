@@ -2,6 +2,7 @@ import { Component, useEffect, useState, type ErrorInfo, type ReactNode } from '
 import { EditorLayout } from '@/ui/EditorLayout'
 import { HomeHub } from '@/ui/HomeHub'
 import { LoadingBar } from '@/ui/LoadingBar'
+import { PlanBookletScreen } from '@/ui/PlanBookletScreen'
 import { useAppLoading } from '@/lib/appLoading'
 import {
   hydrateEditor,
@@ -11,7 +12,7 @@ import {
 } from '@/lib/persistence'
 import { useEditorStore } from '@/store/editorStore'
 
-type AppView = 'hub' | 'editor'
+type AppView = 'hub' | 'editor' | 'carnet'
 
 /** Seed scène démo look BF — `?demoFurniture=1` (captures / QA). */
 function seedDemoFurnitureIfRequested() {
@@ -137,6 +138,9 @@ export default function App() {
     if (q.has('editor') || q.has('demoFurniture') || q.has('demoCahe')) {
       return 'editor'
     }
+    if (q.has('carnet')) {
+      return 'carnet'
+    }
     return 'hub'
   })
 
@@ -180,7 +184,10 @@ export default function App() {
                 seedDemoFurnitureIfRequested()
                 setView('editor')
               }}
+              onOpenPlanBooklet={() => setView('carnet')}
             />
+          ) : view === 'carnet' ? (
+            <PlanBookletScreen onBackToHub={() => setView('hub')} />
           ) : (
             <EditorLayout
               onBackToHub={() => {

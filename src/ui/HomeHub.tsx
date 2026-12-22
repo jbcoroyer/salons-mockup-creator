@@ -1,4 +1,4 @@
-import { FolderOpen, Plus, Sparkles, Trash2 } from 'lucide-react'
+import { FileText, FolderOpen, Plus, Sparkles, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { getShowPreset } from '@/presets'
 import type { ProjectMeta } from '@/lib/projectTypes'
@@ -16,6 +16,7 @@ const HUB_LIST_LOADING_ID = 'hub-projects'
 
 type Props = {
   onOpenEditor: () => void
+  onOpenPlanBooklet: () => void
 }
 
 function formatRelativeFr(ts: number): string {
@@ -38,7 +39,7 @@ function formatRelativeFr(ts: number): string {
  * Hub projets type Canva — Pixel OS Material You (blanc / near-white).
  * Un job : choisir ou créer un projet, puis entrer dans l’éditeur.
  */
-export function HomeHub({ onOpenEditor }: Props) {
+export function HomeHub({ onOpenEditor, onOpenPlanBooklet }: Props) {
   const [projects, setProjects] = useState<ProjectMeta[]>([])
   const [loading, setLoading] = useState(true)
   const [busyId, setBusyId] = useState<string | null>(null)
@@ -243,6 +244,24 @@ export function HomeHub({ onOpenEditor }: Props) {
               </span>
               <span className="mt-1 block text-[13px] text-[var(--text-muted)]">
                 Stand IDENA ~18 m² — panneaux, TV, comptoir, table
+              </span>
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenPlanBooklet}
+            className="group flex min-h-[11.5rem] flex-col items-start justify-between rounded-[var(--radius-xl)] border border-[var(--border)] bg-[var(--bg-panel-elevated)]/95 p-5 text-left shadow-[var(--shadow-soft)] transition-[background,border-color,box-shadow,transform] duration-150 hover:border-[var(--accent)] hover:bg-[var(--accent-container)]/35 hover:shadow-[var(--shadow-card)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--outline-focus)] active:scale-[0.99]"
+          >
+            <span className="flex h-12 w-12 items-center justify-center rounded-[var(--radius-md)] bg-[var(--accent-soft)] text-[var(--accent-text)] shadow-[var(--shadow-soft)] transition-transform duration-150 group-hover:scale-105">
+              <FileText className="h-6 w-6" strokeWidth={1.85} aria-hidden />
+            </span>
+            <span>
+              <span className="block text-[16px] font-semibold text-[var(--text)]">
+                Lire un carnet de plan
+              </span>
+              <span className="mt-1 block text-[13px] text-[var(--text-muted)]">
+                Déposer un PDF, identifier le salon, fiche IDENA
               </span>
             </span>
           </button>
