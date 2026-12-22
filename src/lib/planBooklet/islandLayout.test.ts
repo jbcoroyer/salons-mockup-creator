@@ -61,9 +61,18 @@ describe('îlot VIV Asia — cotes lues seulement', () => {
     expect(scene.furniture.some((f) => f.kind === 'storage')).toBe(true)
     expect(scene.labels.some((l) => /REAL DYM/i.test(l.name))).toBe(true)
     expect(scene.labels.some((l) => /NUTRI/i.test(l.name))).toBe(true)
+    expect(scene.furniture.some((f) => f.kind === 'pod')).toBe(true)
+    expect(scene.furniture.some((f) => f.kind === 'stool')).toBe(true)
     const idenaLabel = scene.labels.find((l) => l.isIdena)
+    const phodeLabel = scene.labels.find((l) => /PHODE/i.test(l.name))
+    const mgLabel = scene.labels.find((l) => /MG2MIX/i.test(l.name))
+    const hereLabel = scene.labels.find((l) => /HERE/i.test(l.name))
     expect(idenaLabel?.x).toBeLessThan(scene.islandWidth / 2)
     expect(idenaLabel?.z).toBeGreaterThan(scene.islandDepth / 2)
+    expect(mgLabel?.z).toBeLessThan(phodeLabel?.z ?? 0)
+    expect(phodeLabel?.z).toBeLessThan(idenaLabel?.z ?? 0)
+    expect(hereLabel?.x).toBeGreaterThan(scene.islandWidth / 2)
+    expect(hereLabel?.z).toBeGreaterThan(scene.islandDepth / 2)
   })
 
   it('ne construit pas l’îlot si l’unité manque', () => {

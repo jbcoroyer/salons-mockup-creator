@@ -218,16 +218,16 @@ export const VIV_ISLAND_FURNITURE: VivPlanFurniture[] = [
 ]
 
 export const VIV_ISLAND_LABELS: VivPlanLabel[] = [
-  { name: 'MG2MIX', pdfX: 328, pdfY: 980, isIdena: false },
-  { name: 'CELTILAIT', pdfX: 536, pdfY: 980, isIdena: false },
-  { name: 'BUSINESS FRANCE', pdfX: 332, pdfY: 800, isIdena: false },
-  { name: 'SERVAL', pdfX: 536, pdfY: 828, isIdena: false },
-  { name: 'REAL DYM', pdfX: 332, pdfY: 718, isIdena: false },
-  { name: 'SYNETICS', pdfX: 536, pdfY: 718, isIdena: false },
-  { name: 'NUTRI FUTURE', pdfX: 332, pdfY: 648, isIdena: false },
-  { name: 'FERTILEO', pdfX: 536, pdfY: 648, isIdena: false },
-  { name: 'PHODE', pdfX: 328, pdfY: 560, isIdena: false },
-  { name: 'VALOREX', pdfX: 536, pdfY: 560, isIdena: false },
-  { name: 'IDENA', pdfX: 328, pdfY: 318, isIdena: true },
-  { name: 'HERE & THERE', pdfX: 536, pdfY: 318, isIdena: false },
+  { name: 'MG2MIX', pdfX: 248, pdfY: 914, isIdena: false },
+  { name: 'CELTILAIT', pdfX: 612, pdfY: 933, isIdena: false },
+  { name: 'BUSINESS FRANCE', pdfX: 236, pdfY: 775, isIdena: false },
+  { name: 'SERVAL', pdfX: 612, pdfY: 800, isIdena: false },
+  { name: 'REAL DYM', pdfX: 236, pdfY: 706, isIdena: false },
+  { name: 'SYNETICS', pdfX: 616, pdfY: 706, isIdena: false },
+  { name: 'NUTRI FUTURE', pdfX: 236, pdfY: 630, isIdena: false },
+  { name: 'FERTILEO', pdfX: 616, pdfY: 630, isIdena: false },
+  { name: 'LABORATOIRE PHODE', pdfX: 228, pdfY: 517, isIdena: false },
+  { name: 'VALOREX', pdfX: 616, pdfY: 517, isIdena: false },
+  { name: 'IDENA', pdfX: 248, pdfY: 366, isIdena: true },
+  { name: 'HERE & THERE', pdfX: 616, pdfY: 366, isIdena: false },
 ]

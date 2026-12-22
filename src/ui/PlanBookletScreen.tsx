@@ -705,7 +705,7 @@ export function PlanBookletScreen({ onBackToHub }: Props) {
                 </ul>
               ) : null}
               {islandReady && islandModel ? (
-                <div className="mt-3 h-[42rem] overflow-hidden rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--bg-app)]">
+                <div className="mt-3 h-[52rem] overflow-hidden rounded-[var(--radius-md)] border border-[var(--border)] bg-white">
                   <IslandScene model={islandModel} />
                 </div>
               ) : (
