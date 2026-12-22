@@ -268,7 +268,7 @@ function standLabelX(
   walls: IslandWall[],
 ): number {
   const rails = walls
-    .filter((wall) => wall.depth > wall.width * 4)
+    .filter((wall) => wall.depth > wall.width * 4 && wall.depth > 400)
     .sort((a, b) => a.x - b.x)
   const leftInner = rails[0]?.x ?? islandWidth / 2
   const rightRail = rails[1]

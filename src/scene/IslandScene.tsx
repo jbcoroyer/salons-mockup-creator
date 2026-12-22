@@ -1,10 +1,11 @@
 import { Canvas, useThree } from '@react-three/fiber'
-import { Billboard, OrbitControls, PerspectiveCamera, Text } from '@react-three/drei'
+import { OrbitControls, PerspectiveCamera, Text } from '@react-three/drei'
 import { useLayoutEffect } from 'react'
 import type { PerspectiveCamera as PerspCam } from 'three'
 import type {
   IslandArc,
   IslandFurniture,
+  IslandLabel,
   IslandSceneModel,
   IslandWall,
 } from '@/lib/planBooklet/islandLayout'
@@ -299,6 +300,160 @@ function IslandBorder({
   )
 }
 
+type SignMount = {
+  x: number
+  y: number
+  z: number
+  width: number
+  rotationY: number
+}
+
+function aisleRails(walls: IslandWall[]): IslandWall[] {
+  return walls
+    .filter((wall) => wall.depth > wall.width * 4 && wall.depth > 400)
+    .sort((a, b) => a.x - b.x)
+}
+
+function standPartitions(
+  walls: IslandWall[],
+  left: boolean,
+  rails: IslandWall[],
+): IslandWall[] {
+  const rail = left ? rails[0] : rails[1]
+  if (!rail) return []
+  return walls
+    .filter((wall) => {
+      if (wall.width <= wall.depth * 3) return false
+      if (left) return Math.abs(wall.x + wall.width - rail.x) < 6
+      return Math.abs(wall.x - (rail.x + rail.width)) < 6
+    })
+    .sort((a, b) => a.z - b.z)
+}
+
+function signWidth(name: string): number {
+  return Math.min(168, Math.max(92, name.length * 11))
+}
+
+function frontPartition(
+  label: IslandLabel,
+  partitions: IslandWall[],
+): IslandWall | null {
+  return partitions.find((wall) => wall.z >= label.z - 40) ?? null
+}
+
+function wallMount(
+  wall: IslandWall,
+  left: boolean,
+  y: number,
+  width: number,
+): SignMount {
+  const fitted =
+    wall.width >= width + 12 ? Math.min(width, wall.width - 12) : width
+  const outer = left
+    ? wall.x + fitted / 2 + 8
+    : wall.x + wall.width - fitted / 2 - 8
+  const minX = wall.x + fitted / 2 + 4
+  const maxX = wall.x + wall.width - fitted / 2 - 4
+  const x =
+    fitted <= wall.width - 8
+      ? Math.min(maxX, Math.max(minX, outer))
+      : left
+        ? wall.x + wall.width - fitted / 2 - 4
+        : wall.x + fitted / 2 + 4
+  return {
+    x,
+    y,
+    z: wall.z + wall.depth + 1.8,
+    width: fitted,
+    rotationY: 0,
+  }
+}
+
+/** Enseigne verticale sur le mur du stand, face caméra, au-dessus du mobilier. */
+function signMount(
+  label: IslandLabel,
+  labels: IslandLabel[],
+  walls: IslandWall[],
+  islandWidth: number,
+): SignMount {
+  const left = label.x < islandWidth / 2
+  const rails = aisleRails(walls)
+  const partitions = standPartitions(walls, left, rails)
+  const width = signWidth(label.name)
+  const ahead = frontPartition(label, partitions)
+  const behind = [...partitions]
+    .reverse()
+    .find((wall) => wall.z < label.z - 40)
+  const wall = ahead ?? behind ?? null
+  if (!wall) {
+    return { x: label.x, y: 206, z: label.z, width, rotationY: 0 }
+  }
+  const mates = labels.filter((other) => {
+    if (other.x < islandWidth / 2 !== left) return false
+    const otherAhead = frontPartition(other, partitions)
+    const otherBehind = [...partitions]
+      .reverse()
+      .find((item) => item.z < other.z - 40)
+    const otherWall = otherAhead ?? otherBehind ?? null
+    return (
+      otherWall != null && otherWall.x === wall.x && otherWall.z === wall.z
+    )
+  })
+  const ordered = [...mates].sort((a, b) => a.z - b.z)
+  const index = Math.max(
+    0,
+    ordered.findIndex((item) => item.name === label.name),
+  )
+  const backStand = ahead == null
+  const y =
+    ordered.length > 1
+      ? index === 0
+        ? 216
+        : 172
+      : backStand
+        ? 188
+        : 200
+  // MG2MIX : la cloison de Business France masque le bas du mur.
+  const raised = wall.z < 520 && left ? 228 : y
+  return wallMount(wall, left, raised, width)
+}
+
+function StandSign({
+  label,
+  labels,
+  walls,
+  islandWidth,
+}: {
+  label: IslandLabel
+  labels: IslandLabel[]
+  walls: IslandWall[]
+  islandWidth: number
+}) {
+  const mount = signMount(label, labels, walls, islandWidth)
+  return (
+    <group
+      position={[mount.x, mount.y, mount.z]}
+      rotation={[0, mount.rotationY, 0]}
+    >
+      <mesh>
+        <boxGeometry args={[mount.width, 26, 2.2]} />
+        <meshStandardMaterial color="#f7f4ef" roughness={0.7} metalness={0} />
+      </mesh>
+      <Text
+        position={[0, 0, 1.4]}
+        fontSize={label.name.length > 14 ? 11 : 13}
+        color={label.isIdena ? '#0b57d0' : '#202124'}
+        anchorX="center"
+        anchorY="middle"
+        font={FONT}
+        maxWidth={mount.width - 10}
+      >
+        {label.name}
+      </Text>
+    </group>
+  )
+}
+
 function IslandModel({ model }: { model: IslandSceneModel }) {
   const cx = model.islandWidth / 2
   const cz = model.islandDepth / 2
@@ -328,24 +483,13 @@ function IslandModel({ model }: { model: IslandSceneModel }) {
         <FurnitureMesh key={`furn-${index}`} item={item} />
       ))}
       {model.labels.map((label) => (
-        <Billboard
+        <StandSign
           key={label.name}
-          position={[label.x, 210, label.z]}
-          follow
-        >
-          <Text
-            fontSize={20}
-            color={label.isIdena ? '#0b57d0' : '#202124'}
-            anchorX="center"
-            anchorY="middle"
-            font={FONT}
-            maxWidth={210}
-            outlineWidth={1.6}
-            outlineColor="#ffffff"
-          >
-            {label.name}
-          </Text>
-        </Billboard>
+          label={label}
+          labels={model.labels}
+          walls={model.walls}
+          islandWidth={model.islandWidth}
+        />
       ))}
     </group>
   )
