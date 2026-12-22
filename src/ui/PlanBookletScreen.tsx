@@ -688,8 +688,8 @@ export function PlanBookletScreen({ onBackToHub }: Props) {
                 Îlot en 3D
               </h2>
               <p className="mt-1 text-[12px] leading-relaxed text-[var(--text-muted)]">
-                Seulement l’îlot du stand, vu comme sur le plan : cloisons,
-                allée et mobilier. Pas le hall entier. Hauteur de hall absente :
+                Seulement l’îlot du stand, en perspective : cloisons, allée et
+                mobilier du plan. Pas le hall entier. Hauteur de hall absente :
                 pas de plafond.
               </p>
               {islandModel && islandModel.blockers.length > 0 ? (
@@ -710,8 +710,8 @@ export function PlanBookletScreen({ onBackToHub }: Props) {
                 </div>
               ) : (
                 <p className="mt-3 text-[13px] text-[var(--text-muted)]">
-                  L’îlot s’affiche dès que l’unité, les cotes, les côtés ouverts
-                  et la hauteur des cloisons sont renseignés.
+                  L’îlot s’affiche dès que l’unité, les cotes et les côtés
+                  ouverts sont renseignés.
                 </p>
               )}
               {islandModel && islandModel.pending.length > 0 ? (

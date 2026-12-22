@@ -41,6 +41,12 @@ describe('îlot VIV Asia — cotes lues seulement', () => {
     expect(scene.islandWidth).toBe(800)
     expect(scene.islandDepth).toBe(1900)
     expect(scene.wallHeight).toBe(250)
+    const withoutHeight = draftFromAnalysis(
+      analyzePlanDocument(vivAsia as PlanPdfDocument),
+    )
+    withoutHeight.partitionHeight = { value: '', origin: 'vide' }
+    expect(buildIslandScene(withoutHeight).wallHeight).toBe(250)
+    expect(withoutHeight.partitionHeight.value).toBe('')
     expect(scene.wallThickness).toBe(8)
     const idena = scene.booths.find((b) => b.isIdena)
     expect(idena?.x).toBe(0)

@@ -374,10 +374,10 @@ export function buildIslandScene(draft: PlanSheetDraft): IslandSceneModel {
 
   const heightRaw = draft.partitionHeight.value.trim()
   const heightHasUnit = /\b(m|cm|mm)\b/i.test(heightRaw)
-  const wallHeight = heightRaw && heightHasUnit ? lengthToCm(heightRaw, '') : null
-  if (!heightRaw) {
-    blockers.push('Indiquez la hauteur des cloisons.')
-  } else if (wallHeight == null) {
+  const readHeight = heightRaw && heightHasUnit ? lengthToCm(heightRaw, '') : null
+  // Sans cote lue, les cloisons s’affichent à 2,50 m. La fiche reste vide.
+  const wallHeight = readHeight ?? (heightRaw ? null : 250)
+  if (heightRaw && wallHeight == null) {
     blockers.push('La hauteur des cloisons doit porter une unité (m ou cm).')
   }
 

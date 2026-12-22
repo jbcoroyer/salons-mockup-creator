@@ -1,7 +1,7 @@
 import { Canvas, useThree } from '@react-three/fiber'
-import { OrbitControls, OrthographicCamera, Text } from '@react-three/drei'
+import { Billboard, OrbitControls, PerspectiveCamera, Text } from '@react-three/drei'
 import { useLayoutEffect } from 'react'
-import type { OrthographicCamera as OrthoCam } from 'three'
+import type { PerspectiveCamera as PerspCam } from 'three'
 import type {
   IslandArc,
   IslandFurniture,
@@ -11,8 +11,8 @@ import type {
 
 const FONT = '/fonts/fascia.ttf'
 const WOOD = '#6f5438'
-const FLOOR = '#ffffff'
-const INK = '#2f3338'
+const FLOOR = '#f4f5f6'
+const SEAT = '#d9dde2'
 
 function WoodWall({
   wall,
@@ -27,261 +27,207 @@ function WoodWall({
       castShadow
       receiveShadow
     >
-      <boxGeometry args={[wall.width, height, wall.depth]} />
+      <boxGeometry args={[Math.max(wall.width, 4), height, Math.max(wall.depth, 4)]} />
       <meshStandardMaterial color={WOOD} roughness={0.86} metalness={0} />
     </mesh>
   )
 }
 
-function FlatDisc({
-  x,
-  z,
-  radius,
-  fill,
-  ring,
-}: {
-  x: number
-  z: number
-  radius: number
-  fill: string
-  ring: string
-}) {
-  return (
-    <group position={[x, 3, z]}>
-      <mesh rotation={[-Math.PI / 2, 0, 0]}>
-        <circleGeometry args={[radius, 36]} />
-        <meshBasicMaterial color={fill} />
-      </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.4, 0]}>
-        <ringGeometry args={[Math.max(2, radius - 3.2), radius, 36]} />
-        <meshBasicMaterial color={ring} />
-      </mesh>
-    </group>
-  )
-}
-
-function RectOutline({
-  width,
-  depth,
-  color,
-}: {
-  width: number
-  depth: number
-  color: string
-}) {
-  const t = 2.4
-  const bars = [
-    { x: 0, z: -depth / 2, w: width, d: t },
-    { x: 0, z: depth / 2, w: width, d: t },
-    { x: -width / 2, z: 0, w: t, d: depth },
-    { x: width / 2, z: 0, w: t, d: depth },
-  ]
-  return (
-    <>
-      {bars.map((bar) => (
-        <mesh
-          key={`${bar.x}-${bar.z}`}
-          rotation={[-Math.PI / 2, 0, 0]}
-          position={[bar.x, 0.35, bar.z]}
-        >
-          <planeGeometry args={[bar.w, bar.d]} />
-          <meshBasicMaterial color={color} toneMapped={false} />
-        </mesh>
-      ))}
-    </>
-  )
-}
-
-function FlatRect({
-  item,
-  fill,
-  edge,
-  y = 3,
-}: {
-  item: Pick<IslandFurniture, 'x' | 'z' | 'width' | 'depth' | 'rotation'>
-  fill: string
-  edge: string
-  y?: number
-}) {
-  return (
-    <group position={[item.x, y, item.z]} rotation={[0, item.rotation, 0]}>
-      <mesh rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[item.width, item.depth]} />
-        <meshBasicMaterial color={fill} toneMapped={false} />
-      </mesh>
-      <RectOutline width={item.width} depth={item.depth} color={edge} />
-    </group>
-  )
-}
-
-function ChairGlyph({ item }: { item: IslandFurniture }) {
-  return (
-    <group position={[item.x, 3.2, item.z]} rotation={[0, item.rotation, 0]}>
-      <mesh rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[28, 26]} />
-        <meshBasicMaterial color="#ffffff" />
-      </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.3, -16]}>
-        <planeGeometry args={[30, 7]} />
-        <meshBasicMaterial color={INK} />
-      </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.2, 0]}>
-        <ringGeometry args={[12, 15, 20]} />
-        <meshBasicMaterial color={INK} />
-      </mesh>
-    </group>
-  )
-}
-
-function StorageGlyph({ item }: { item: IslandFurniture }) {
-  const w = Math.max(item.width, 58)
-  const d = Math.max(item.depth, 72)
-  return (
-    <group position={[item.x, 3, item.z]}>
-      <mesh rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[w, d]} />
-        <meshBasicMaterial color="#ffffff" toneMapped={false} />
-      </mesh>
-      <RectOutline width={w} depth={d} color={INK} />
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.45, -d * 0.28]}>
-        <planeGeometry args={[w * 0.72, d * 0.32]} />
-        <meshBasicMaterial color="#9ec4e0" toneMapped={false} />
-      </mesh>
-    </group>
-  )
-}
-
-function SquareTableGlyph({ item }: { item: IslandFurniture }) {
-  const w = Math.max(item.width, 64)
-  const d = Math.max(item.depth, 64)
-  return (
-    <group position={[item.x, 3, item.z]}>
-      <mesh rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[w, d]} />
-        <meshBasicMaterial color="#ffffff" toneMapped={false} />
-      </mesh>
-      <RectOutline width={w} depth={d} color={INK} />
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.45, 0]}>
-        <planeGeometry args={[16, 16]} />
-        <meshBasicMaterial color="#5b7c99" toneMapped={false} />
-      </mesh>
-    </group>
-  )
-}
-
-function PlanArc({ arc }: { arc: IslandArc }) {
-  const steps = 28
+function ArcWall({ arc, height }: { arc: IslandArc; height: number }) {
+  const steps = 16
   let delta = arc.end - arc.start
   while (delta <= -Math.PI) delta += Math.PI * 2
   while (delta > Math.PI) delta -= Math.PI * 2
-  const marks = Array.from({ length: steps }, (_, index) => {
-    const t = index / (steps - 1)
-    const angle = arc.start + delta * t
+  const segments = Array.from({ length: steps }, (_, index) => {
+    const t0 = index / steps
+    const t1 = (index + 1) / steps
+    const a0 = arc.start + delta * t0
+    const a1 = arc.start + delta * t1
+    const x0 = arc.x + Math.cos(a0) * arc.radius
+    const z0 = arc.z + Math.sin(a0) * arc.radius
+    const x1 = arc.x + Math.cos(a1) * arc.radius
+    const z1 = arc.z + Math.sin(a1) * arc.radius
+    const length = Math.hypot(x1 - x0, z1 - z0)
     return {
-      x: arc.x + Math.cos(angle) * arc.radius,
-      z: arc.z + Math.sin(angle) * arc.radius,
+      x: (x0 + x1) / 2,
+      z: (z0 + z1) / 2,
+      length,
+      rotation: Math.atan2(x1 - x0, z1 - z0),
     }
   })
   return (
     <>
-      {marks.map((mark, index) => (
+      {segments.map((segment, index) => (
         <mesh
-          key={`arc-${index}`}
-          rotation={[-Math.PI / 2, 0, 0]}
-          position={[mark.x, 4.2, mark.z]}
+          key={`arc-wall-${index}`}
+          position={[segment.x, height / 2, segment.z]}
+          rotation={[0, segment.rotation, 0]}
+          castShadow
+          receiveShadow
         >
-          <planeGeometry args={[5.5, 5.5]} />
-          <meshBasicMaterial color="#3a3a3a" toneMapped={false} />
+          <boxGeometry args={[8, height, segment.length + 1]} />
+          <meshStandardMaterial color={WOOD} roughness={0.86} metalness={0} />
         </mesh>
       ))}
     </>
   )
 }
 
-function FurnitureGlyph({ item }: { item: IslandFurniture }) {
-  if (item.kind === 'table-round') {
-    return <FlatDisc x={item.x} z={item.z} radius={40} fill="#ffffff" ring={INK} />
-  }
+function RoundTable({ item, radius }: { item: IslandFurniture; radius: number }) {
+  return (
+    <group position={[item.x, 0, item.z]}>
+      <mesh position={[0, 74, 0]} castShadow receiveShadow>
+        <cylinderGeometry args={[radius, radius, 3.5, 28]} />
+        <meshStandardMaterial color="#cfd6de" roughness={0.68} metalness={0} />
+      </mesh>
+      <mesh position={[0, 75.6, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[radius - 3, radius, 28]} />
+        <meshStandardMaterial color="#3f444a" roughness={0.8} metalness={0} />
+      </mesh>
+      <mesh position={[0, 36, 0]} castShadow>
+        <cylinderGeometry args={[4.5, 6, 72, 12]} />
+        <meshStandardMaterial color="#8d939a" roughness={0.6} metalness={0} />
+      </mesh>
+    </group>
+  )
+}
+
+function SquareTable({ item }: { item: IslandFurniture }) {
+  const w = Math.max(item.width, 64)
+  const d = Math.max(item.depth, 64)
+  return (
+    <group position={[item.x, 0, item.z]}>
+      <mesh position={[0, 74, 0]} castShadow receiveShadow>
+        <boxGeometry args={[w, 4, d]} />
+        <meshStandardMaterial color="#f7f7f8" roughness={0.7} metalness={0} />
+      </mesh>
+      <mesh position={[0, 76.4, 0]}>
+        <boxGeometry args={[16, 1.2, 16]} />
+        <meshStandardMaterial color="#5b7c99" roughness={0.8} metalness={0} />
+      </mesh>
+      {(
+        [
+          [-w / 2 + 6, -d / 2 + 6],
+          [w / 2 - 6, -d / 2 + 6],
+          [-w / 2 + 6, d / 2 - 6],
+          [w / 2 - 6, d / 2 - 6],
+        ] as const
+      ).map(([x, z]) => (
+        <mesh key={`${x}-${z}`} position={[x, 36, z]} castShadow>
+          <boxGeometry args={[4, 72, 4]} />
+          <meshStandardMaterial color="#8d939a" roughness={0.6} metalness={0} />
+        </mesh>
+      ))}
+    </group>
+  )
+}
+
+function Chair({ item }: { item: IslandFurniture }) {
+  return (
+    <group position={[item.x, 0, item.z]} rotation={[0, item.rotation, 0]}>
+      <mesh position={[0, 44, 0]} castShadow receiveShadow>
+        <boxGeometry args={[46, 5, 44]} />
+        <meshStandardMaterial color="#6d737a" roughness={0.75} metalness={0} />
+      </mesh>
+      <mesh position={[0, 68, -18]} castShadow>
+        <boxGeometry args={[46, 46, 5]} />
+        <meshStandardMaterial color="#4e545b" roughness={0.75} metalness={0} />
+      </mesh>
+      {(
+        [
+          [-16, -14],
+          [16, -14],
+          [-16, 14],
+          [16, 14],
+        ] as const
+      ).map(([x, z]) => (
+        <mesh key={`${x}-${z}`} position={[x, 21, z]} castShadow>
+          <boxGeometry args={[4, 42, 4]} />
+          <meshStandardMaterial color="#6b7178" roughness={0.7} metalness={0} />
+        </mesh>
+      ))}
+    </group>
+  )
+}
+
+function Stool({ item }: { item: IslandFurniture }) {
+  return (
+    <group position={[item.x, 0, item.z]}>
+      <mesh position={[0, 68, 0]} castShadow>
+        <cylinderGeometry args={[16, 16, 5, 18]} />
+        <meshStandardMaterial color={SEAT} roughness={0.75} metalness={0} />
+      </mesh>
+      <mesh position={[0, 34, 0]} castShadow>
+        <cylinderGeometry args={[3, 4, 66, 10]} />
+        <meshStandardMaterial color="#6b7178" roughness={0.7} metalness={0} />
+      </mesh>
+    </group>
+  )
+}
+
+function Counter({
+  item,
+  color,
+  height,
+}: {
+  item: IslandFurniture
+  color: string
+  height: number
+}) {
+  return (
+    <mesh
+      position={[item.x, height / 2, item.z]}
+      castShadow
+      receiveShadow
+    >
+      <boxGeometry args={[item.width, height, item.depth]} />
+      <meshStandardMaterial color={color} roughness={0.72} metalness={0} />
+    </mesh>
+  )
+}
+
+function FurnitureMesh({ item }: { item: IslandFurniture }) {
+  if (item.kind === 'table-round') return <RoundTable item={item} radius={40} />
   if (item.kind === 'table-snack') {
-    return (
-      <FlatDisc
-        x={item.x}
-        z={item.z}
-        radius={Math.max(22, item.width / 2)}
-        fill="#ffffff"
-        ring={INK}
-      />
-    )
+    return <RoundTable item={item} radius={Math.max(22, item.width / 2)} />
   }
-  if (item.kind === 'chair') return <ChairGlyph item={item} />
-  if (item.kind === 'stool') {
-    return (
-      <FlatDisc
-        x={item.x}
-        z={item.z}
-        radius={16}
-        fill="#ffffff"
-        ring="#5f6368"
-      />
-    )
+  if (item.kind === 'chair') return <Chair item={item} />
+  if (item.kind === 'stool') return <Stool item={item} />
+  if (item.kind === 'pod') return <SquareTable item={item} />
+  if (item.kind === 'storage') {
+    return <Counter item={{ ...item, width: Math.max(item.width, 58), depth: Math.max(item.depth, 72) }} color="#efe7dc" height={92} />
   }
-  if (item.kind === 'bin') {
-    return (
-      <FlatDisc x={item.x} z={item.z} radius={12} fill="#eef1f4" ring="#80868b" />
-    )
-  }
-  if (item.kind === 'storage') return <StorageGlyph item={item} />
-  if (item.kind === 'pod') return <SquareTableGlyph item={item} />
   if (item.kind === 'counter') {
     const orange = item.depth > item.width * 1.3 || item.width > item.depth * 1.6
+    return <Counter item={item} color={orange ? '#e39a3c' : '#c4a574'} height={orange && item.depth > item.width ? 220 : 108} />
+  }
+  if (item.kind === 'fridge') {
     return (
-      <FlatRect
-        item={{ ...item, rotation: 0 }}
-        fill={orange ? '#e39a3c' : '#f4c27a'}
-        edge="#8a5a22"
+      <Counter
+        item={{
+          ...item,
+          width: Math.max(item.width, 42),
+          depth: Math.max(item.depth, 36),
+        }}
+        color="#e8eef4"
+        height={150}
       />
     )
   }
   if (item.kind === 'screen') {
     return (
-      <FlatRect
+      <Counter
         item={{
           ...item,
           width: Math.max(item.width, 36),
-          depth: Math.max(item.depth, 16),
-          rotation: 0,
+          depth: Math.max(item.depth, 8),
         }}
-        fill="#3c4043"
-        edge="#202124"
+        color="#3c4043"
+        height={70}
       />
     )
   }
-  if (item.kind === 'fridge') {
-    return (
-      <FlatRect
-        item={{
-          ...item,
-          width: Math.max(item.width, 42),
-          depth: Math.max(item.depth, 36),
-          rotation: 0,
-        }}
-        fill="#e8eef4"
-        edge={INK}
-      />
-    )
-  }
-  return (
-    <FlatRect
-      item={{
-        ...item,
-        width: Math.max(item.width, 22),
-        depth: Math.max(item.depth, 22),
-        rotation: 0,
-      }}
-      fill="#dadce0"
-      edge={INK}
-    />
-  )
+  return <Counter item={item} color="#dadce0" height={40} />
 }
 
 function IslandBorder({
@@ -291,7 +237,7 @@ function IslandBorder({
   width: number
   depth: number
 }) {
-  const t = 4
+  const t = 3
   const edges = [
     { x: width / 2, z: 0, w: width, d: t },
     { x: width / 2, z: depth, w: width, d: t },
@@ -303,11 +249,11 @@ function IslandBorder({
       {edges.map((edge) => (
         <mesh
           key={`${edge.x}-${edge.z}`}
-          rotation={[-Math.PI / 2, 0, 0]}
           position={[edge.x, 1.2, edge.z]}
+          receiveShadow
         >
-          <planeGeometry args={[edge.w, edge.d]} />
-          <meshBasicMaterial color="#5f6368" />
+          <boxGeometry args={[edge.w, 2.4, edge.d]} />
+          <meshStandardMaterial color="#8b9096" roughness={0.9} metalness={0} />
         </mesh>
       ))}
     </>
@@ -317,82 +263,51 @@ function IslandBorder({
 function IslandModel({ model }: { model: IslandSceneModel }) {
   const cx = model.islandWidth / 2
   const cz = model.islandDepth / 2
-  const height = model.wallHeight ?? 0
+  const height = model.wallHeight ?? 250
 
   return (
     <group position={[-cx, 0, -cz]}>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[cx, 0, cz]} receiveShadow>
-        <planeGeometry args={[model.islandWidth + 420, model.islandDepth + 220]} />
-        <meshBasicMaterial color="#ffffff" toneMapped={false} />
+        <planeGeometry args={[model.islandWidth + 520, model.islandDepth + 280]} />
+        <meshStandardMaterial color="#ffffff" roughness={0.96} metalness={0} />
       </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[cx, 0.2, cz]}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[cx, 0.3, cz]} receiveShadow>
         <planeGeometry args={[model.islandWidth, model.islandDepth]} />
-        <meshBasicMaterial color={FLOOR} toneMapped={false} />
+        <meshStandardMaterial color={FLOOR} roughness={0.94} metalness={0} />
       </mesh>
       <IslandBorder width={model.islandWidth} depth={model.islandDepth} />
-      {height > 0
-        ? model.walls.map((wall, index) => (
-            <WoodWall key={`wall-${index}`} wall={wall} height={height} />
-          ))
-        : null}
-      {height > 0
-        ? model.walls.map((wall, index) => (
-            <mesh
-              key={`wall-top-${index}`}
-              rotation={[-Math.PI / 2, 0, 0]}
-              position={[
-                wall.x + wall.width / 2,
-                height + 1,
-                wall.z + wall.depth / 2,
-              ]}
-            >
-              <planeGeometry
-                args={[
-                  wall.width < wall.depth
-                    ? Math.max(wall.width, 10)
-                    : wall.width < 170
-                      ? wall.width
-                      : Math.max(wall.width, 16),
-                  wall.depth < wall.width
-                    ? wall.width < 170
-                      ? Math.max(wall.depth, 5)
-                      : Math.max(wall.depth, 16)
-                    : Math.max(wall.depth, 10),
-                ]}
-              />
-              <meshBasicMaterial color="#1c1c1c" toneMapped={false} />
-            </mesh>
-          ))
-        : null}
+      {model.walls.map((wall, index) => (
+        <WoodWall key={`wall-${index}`} wall={wall} height={height} />
+      ))}
       {(model.arcs ?? []).map((arc, index) => (
-        <PlanArc key={`arc-${index}`} arc={arc} />
+        <ArcWall key={`arc-${index}`} arc={arc} height={height} />
       ))}
       {model.furniture.map((item, index) => (
-        <FurnitureGlyph key={`furn-${index}`} item={item} />
+        <FurnitureMesh key={`furn-${index}`} item={item} />
       ))}
-      {model.labels.map((label) => {
-        const onLeft = label.x < model.islandWidth / 2
-        return (
+      {model.labels.map((label) => (
+        <Billboard
+          key={label.name}
+          position={[label.x, 140, label.z]}
+          follow
+        >
           <Text
-            key={label.name}
-            position={[label.x, 8, label.z]}
-            rotation={[-Math.PI / 2, 0, 0]}
-            fontSize={24}
+            fontSize={28}
             color={label.isIdena ? '#0b57d0' : '#202124'}
-            anchorX={onLeft ? 'right' : 'left'}
+            anchorX="center"
             anchorY="middle"
             font={FONT}
-            maxWidth={190}
+            maxWidth={220}
           >
             {label.name}
           </Text>
-        )
-      })}
+        </Billboard>
+      ))}
     </group>
   )
 }
 
-function TopCamera({
+function PerspectiveRig({
   islandWidth,
   islandDepth,
 }: {
@@ -400,56 +315,62 @@ function TopCamera({
   islandDepth: number
 }) {
   const camera = useThree((state) => state.camera)
-  const size = useThree((state) => state.size)
 
   useLayoutEffect(() => {
-    const cam = camera as OrthoCam
-    const padX = 260
-    const padZ = 70
-    const zoom = Math.min(
-      size.width / (islandWidth + padX * 2),
-      size.height / (islandDepth + padZ * 2),
-    )
-    cam.zoom = zoom
-    cam.position.set(0, 2400, 0)
-    cam.up.set(0, 0, -1)
-    cam.lookAt(0, 0, 0)
-    cam.near = 10
-    cam.far = 8000
+    const cam = camera as PerspCam
+    cam.fov = 34
+    cam.position.set(islandWidth * 0.34, islandDepth * 1.05, islandDepth * 1.28)
+    cam.near = 20
+    cam.far = 20000
+    cam.lookAt(0, 30, 40)
     cam.updateProjectionMatrix()
-  }, [camera, islandDepth, islandWidth, size.height, size.width])
+  }, [camera, islandDepth, islandWidth])
 
   return null
 }
 
-/** Vue 3D de l’îlot seulement — pas le hall. Unité : 1 = 1 cm. */
+/** Vue 3D en perspective de l’îlot seulement — pas le hall. Unité : 1 = 1 cm. */
 export function IslandScene({ model }: { model: IslandSceneModel }) {
   return (
     <Canvas
-      flat
+      shadows
       dpr={[1, 2]}
       gl={{ antialias: true, preserveDrawingBuffer: true }}
       style={{ width: '100%', height: '100%', background: '#ffffff' }}
     >
-      <OrthographicCamera
+      <PerspectiveCamera
         makeDefault
-        position={[0, 2400, 0]}
-        up={[0, 0, -1]}
-        near={10}
-        far={8000}
+        position={[300, 1750, 2050]}
+        fov={34}
+        near={20}
+        far={16000}
       />
-      <TopCamera islandWidth={model.islandWidth} islandDepth={model.islandDepth} />
+      <PerspectiveRig islandWidth={model.islandWidth} islandDepth={model.islandDepth} />
       <color attach="background" args={['#ffffff']} />
-      <ambientLight intensity={0.9} />
-      <directionalLight position={[400, 1800, 200]} intensity={0.55} />
+      <hemisphereLight args={['#ffffff', '#d5d8dc', 0.85]} />
+      <ambientLight intensity={0.45} />
+      <directionalLight
+        castShadow
+        position={[600, 1800, 900]}
+        intensity={1.05}
+        shadow-mapSize-width={2048}
+        shadow-mapSize-height={2048}
+        shadow-camera-near={100}
+        shadow-camera-far={5000}
+        shadow-camera-left={-1400}
+        shadow-camera-right={1400}
+        shadow-camera-top={1600}
+        shadow-camera-bottom={-1600}
+      />
       <IslandModel model={model} />
       <OrbitControls
         makeDefault
         enableDamping
         enableRotate
-        target={[0, 0, 0]}
-        minZoom={0.15}
-        maxZoom={8}
+        target={[0, 20, 0]}
+        minDistance={900}
+        maxDistance={7000}
+        maxPolarAngle={Math.PI / 2.05}
       />
     </Canvas>
   )
