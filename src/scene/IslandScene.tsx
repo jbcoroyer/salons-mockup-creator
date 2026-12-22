@@ -29,11 +29,28 @@ function WoodWall({
         wallHeight / 2,
         wall.z + wall.depth / 2,
       ]}
-      castShadow={!wall.low}
+      castShadow={false}
       receiveShadow
     >
       <boxGeometry args={[wall.width, wallHeight, wall.depth]} />
       <meshStandardMaterial color={WOOD} roughness={0.86} metalness={0} />
+    </mesh>
+  )
+}
+
+function WallCap({ wall, height }: { wall: IslandWall; height: number }) {
+  if (wall.low) return null
+  return (
+    <mesh
+      rotation={[-Math.PI / 2, 0, 0]}
+      position={[
+        wall.x + wall.width / 2,
+        height + 0.6,
+        wall.z + wall.depth / 2,
+      ]}
+    >
+      <planeGeometry args={[wall.width, wall.depth]} />
+      <meshBasicMaterial color="#4a3424" toneMapped={false} />
     </mesh>
   )
 }
@@ -83,7 +100,7 @@ function RoundTable({ item, radius }: { item: IslandFurniture; radius: number })
     <group position={[item.x, 0, item.z]}>
       <mesh position={[0, 74, 0]} castShadow receiveShadow>
         <cylinderGeometry args={[radius, radius, 3.5, 28]} />
-        <meshStandardMaterial color="#f4f6f8" roughness={0.62} metalness={0} />
+        <meshStandardMaterial color="#eef1f4" roughness={0.62} metalness={0} />
       </mesh>
       <mesh position={[0, 75.6, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <ringGeometry args={[radius - 3, radius, 28]} />
@@ -300,6 +317,9 @@ function IslandModel({ model }: { model: IslandSceneModel }) {
       {model.walls.map((wall, index) => (
         <WoodWall key={`wall-${index}`} wall={wall} height={height} />
       ))}
+      {model.walls.map((wall, index) => (
+        <WallCap key={`wall-cap-${index}`} wall={wall} height={height} />
+      ))}
       {(model.arcs ?? []).map((arc, index) => (
         <ArcWall key={`arc-${index}`} arc={arc} height={height} />
       ))}
@@ -339,11 +359,11 @@ function PerspectiveRig({
 
   useLayoutEffect(() => {
     const cam = camera as PerspCam
-    cam.fov = 30
-    cam.position.set(islandWidth * 0.18, islandDepth * 1.62, islandDepth * 1.18)
-    cam.near = 20
-    cam.far = 20000
-    cam.lookAt(0, 0, 60)
+    cam.fov = 10.4
+    cam.position.set(0, islandDepth * 7.4, islandDepth * 0.03)
+    cam.near = 40
+    cam.far = 50000
+    cam.lookAt(0, 0, 0)
     cam.updateProjectionMatrix()
   }, [camera, islandDepth, islandWidth])
 
@@ -390,7 +410,7 @@ export function IslandScene({ model }: { model: IslandSceneModel }) {
         enableRotate
         target={[0, 20, 0]}
         minDistance={900}
-        maxDistance={7000}
+        maxDistance={40000}
         maxPolarAngle={Math.PI / 2.05}
       />
     </Canvas>
