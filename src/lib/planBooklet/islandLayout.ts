@@ -1,5 +1,6 @@
 import type { DraftBooth, PlanSheetDraft } from '@/lib/planBooklet/sheetDraft'
 import {
+  VIV_ISLAND_ARCS,
   VIV_ISLAND_FURNITURE,
   VIV_ISLAND_LABELS,
   VIV_ISLAND_PDF,
@@ -25,6 +26,14 @@ export type IslandWall = {
   z: number
   width: number
   depth: number
+}
+
+export type IslandArc = {
+  x: number
+  z: number
+  radius: number
+  start: number
+  end: number
 }
 
 export type IslandFurnitureKind =
@@ -63,6 +72,7 @@ export type IslandSceneModel = {
   wallThickness: number | null
   booths: PlacedBooth[]
   walls: IslandWall[]
+  arcs: IslandArc[]
   furniture: IslandFurniture[]
   labels: IslandLabel[]
   pending: string[]
@@ -235,8 +245,6 @@ function furnitureFromPlan(
   if (item.faceX != null && item.faceY != null) {
     const face = pdfToIsland(item.faceX, item.faceY, islandDepth, sx, sz)
     rotation = Math.atan2(face.x - pos.x, face.z - pos.z)
-  } else if (item.kind === 'storage' || item.kind === 'pod' || item.kind === 'counter') {
-    rotation = item.pdfX < (VIV_ISLAND_PDF.left + VIV_ISLAND_PDF.right) / 2 ? Math.PI / 2 : -Math.PI / 2
   }
   const width =
     item.kind === 'table-round' ? 80 : Math.max(8, item.pdfW * sx)
@@ -272,6 +280,33 @@ function wallsFromPlan(
       z: southWest.z - depth,
       width,
       depth,
+    }
+  })
+}
+
+function arcsFromPlan(islandDepth: number, sx: number, sz: number): IslandArc[] {
+  return VIV_ISLAND_ARCS.map((arc) => {
+    const center = pdfToIsland(arc.pdfCx, arc.pdfCy, islandDepth, sx, sz)
+    const startPt = pdfToIsland(
+      arc.pdfCx + Math.cos(arc.pdfStart) * arc.pdfR,
+      arc.pdfCy + Math.sin(arc.pdfStart) * arc.pdfR,
+      islandDepth,
+      sx,
+      sz,
+    )
+    const endPt = pdfToIsland(
+      arc.pdfCx + Math.cos(arc.pdfEnd) * arc.pdfR,
+      arc.pdfCy + Math.sin(arc.pdfEnd) * arc.pdfR,
+      islandDepth,
+      sx,
+      sz,
+    )
+    return {
+      x: center.x,
+      z: center.z,
+      radius: arc.pdfR * ((sx + sz) / 2),
+      start: Math.atan2(startPt.z - center.z, startPt.x - center.x),
+      end: Math.atan2(endPt.z - center.z, endPt.x - center.x),
     }
   })
 }
@@ -457,8 +492,10 @@ export function buildIslandScene(draft: PlanSheetDraft): IslandSceneModel {
 
   const furniture: IslandFurniture[] = []
   const labels: IslandLabel[] = []
+  const arcs: IslandArc[] = []
   if (usePlan) {
     const { sx, sz } = pdfScale(spanW, spanD)
+    arcs.push(...arcsFromPlan(spanD, sx, sz))
     for (const item of VIV_ISLAND_FURNITURE) {
       const placed = furnitureFromPlan(item, spanD, sx, sz)
       if (placed) furniture.push(placed)
@@ -490,6 +527,7 @@ export function buildIslandScene(draft: PlanSheetDraft): IslandSceneModel {
     wallThickness,
     booths,
     walls,
+    arcs,
     furniture,
     labels,
     pending: [...new Set(pending)],

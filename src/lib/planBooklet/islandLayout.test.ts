@@ -63,6 +63,31 @@ describe('îlot VIV Asia — cotes lues seulement', () => {
     expect(scene.labels.some((l) => /NUTRI/i.test(l.name))).toBe(true)
     expect(scene.furniture.some((f) => f.kind === 'pod')).toBe(true)
     expect(scene.furniture.some((f) => f.kind === 'stool')).toBe(true)
+    expect(scene.arcs.length).toBeGreaterThan(0)
+    const rails = scene.walls.filter(
+      (wall) => wall.depth > scene.islandDepth * 0.85 && wall.width < 20,
+    )
+    expect(rails.length).toBeGreaterThanOrEqual(2)
+    const tables = scene.furniture.filter((f) => f.kind === 'table-round')
+    expect(tables).toHaveLength(8)
+    for (const table of tables) {
+      const chairs = scene.furniture.filter(
+        (f) =>
+          f.kind === 'chair' &&
+          Math.hypot(f.x - table.x, f.z - table.z) < 90,
+      )
+      expect(chairs).toHaveLength(3)
+    }
+    const squares = scene.furniture.filter((f) => f.kind === 'pod')
+    expect(squares).toHaveLength(4)
+    for (const table of squares) {
+      const chairs = scene.furniture.filter(
+        (f) =>
+          f.kind === 'chair' &&
+          Math.hypot(f.x - table.x, f.z - table.z) < 110,
+      )
+      expect(chairs).toHaveLength(2)
+    }
     const idenaLabel = scene.labels.find((l) => l.isIdena)
     const phodeLabel = scene.labels.find((l) => /PHODE/i.test(l.name))
     const mgLabel = scene.labels.find((l) => /MG2MIX/i.test(l.name))

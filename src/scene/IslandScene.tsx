@@ -3,6 +3,7 @@ import { OrbitControls, OrthographicCamera, Text } from '@react-three/drei'
 import { useLayoutEffect } from 'react'
 import type { OrthographicCamera as OrthoCam } from 'three'
 import type {
+  IslandArc,
   IslandFurniture,
   IslandSceneModel,
   IslandWall,
@@ -133,8 +134,8 @@ function ChairGlyph({ item }: { item: IslandFurniture }) {
 }
 
 function StorageGlyph({ item }: { item: IslandFurniture }) {
-  const w = Math.max(item.width, 62)
-  const d = Math.max(item.depth, 58)
+  const w = Math.max(item.width, 58)
+  const d = Math.max(item.depth, 72)
   return (
     <group position={[item.x, 3, item.z]}>
       <mesh rotation={[-Math.PI / 2, 0, 0]}>
@@ -142,11 +143,58 @@ function StorageGlyph({ item }: { item: IslandFurniture }) {
         <meshBasicMaterial color="#ffffff" toneMapped={false} />
       </mesh>
       <RectOutline width={w} depth={d} color={INK} />
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-w * 0.18, 0.45, -d * 0.16]}>
-        <planeGeometry args={[w * 0.38, d * 0.38]} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.45, -d * 0.28]}>
+        <planeGeometry args={[w * 0.72, d * 0.32]} />
         <meshBasicMaterial color="#9ec4e0" toneMapped={false} />
       </mesh>
     </group>
+  )
+}
+
+function SquareTableGlyph({ item }: { item: IslandFurniture }) {
+  const w = Math.max(item.width, 64)
+  const d = Math.max(item.depth, 64)
+  return (
+    <group position={[item.x, 3, item.z]}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[w, d]} />
+        <meshBasicMaterial color="#ffffff" toneMapped={false} />
+      </mesh>
+      <RectOutline width={w} depth={d} color={INK} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.45, 0]}>
+        <planeGeometry args={[16, 16]} />
+        <meshBasicMaterial color="#5b7c99" toneMapped={false} />
+      </mesh>
+    </group>
+  )
+}
+
+function PlanArc({ arc }: { arc: IslandArc }) {
+  const steps = 28
+  let delta = arc.end - arc.start
+  while (delta <= -Math.PI) delta += Math.PI * 2
+  while (delta > Math.PI) delta -= Math.PI * 2
+  const marks = Array.from({ length: steps }, (_, index) => {
+    const t = index / (steps - 1)
+    const angle = arc.start + delta * t
+    return {
+      x: arc.x + Math.cos(angle) * arc.radius,
+      z: arc.z + Math.sin(angle) * arc.radius,
+    }
+  })
+  return (
+    <>
+      {marks.map((mark, index) => (
+        <mesh
+          key={`arc-${index}`}
+          rotation={[-Math.PI / 2, 0, 0]}
+          position={[mark.x, 4.2, mark.z]}
+        >
+          <planeGeometry args={[5.5, 5.5]} />
+          <meshBasicMaterial color="#3a3a3a" toneMapped={false} />
+        </mesh>
+      ))}
+    </>
   )
 }
 
@@ -183,29 +231,57 @@ function FurnitureGlyph({ item }: { item: IslandFurniture }) {
     )
   }
   if (item.kind === 'storage') return <StorageGlyph item={item} />
-  if (item.kind === 'pod') {
+  if (item.kind === 'pod') return <SquareTableGlyph item={item} />
+  if (item.kind === 'counter') {
+    const orange = item.depth > item.width * 1.3 || item.width > item.depth * 1.6
+    return (
+      <FlatRect
+        item={{ ...item, rotation: 0 }}
+        fill={orange ? '#e39a3c' : '#f4c27a'}
+        edge="#8a5a22"
+      />
+    )
+  }
+  if (item.kind === 'screen') {
     return (
       <FlatRect
         item={{
           ...item,
-          width: Math.max(item.width, 58),
-          depth: Math.max(item.depth, 58),
+          width: Math.max(item.width, 36),
+          depth: Math.max(item.depth, 16),
+          rotation: 0,
         }}
-        fill="#ffffff"
+        fill="#3c4043"
+        edge="#202124"
+      />
+    )
+  }
+  if (item.kind === 'fridge') {
+    return (
+      <FlatRect
+        item={{
+          ...item,
+          width: Math.max(item.width, 42),
+          depth: Math.max(item.depth, 36),
+          rotation: 0,
+        }}
+        fill="#e8eef4"
         edge={INK}
       />
     )
   }
-  if (item.kind === 'counter') {
-    return <FlatRect item={{ ...item, rotation: 0 }} fill="#f4c27a" edge="#8a5a22" />
-  }
-  if (item.kind === 'fridge') {
-    return <FlatRect item={{ ...item, rotation: 0 }} fill="#e8eef4" edge={INK} />
-  }
-  if (item.kind === 'screen') {
-    return <FlatRect item={{ ...item, rotation: 0 }} fill="#3c4043" edge="#202124" />
-  }
-  return <FlatRect item={{ ...item, rotation: 0 }} fill="#dadce0" edge={INK} />
+  return (
+    <FlatRect
+      item={{
+        ...item,
+        width: Math.max(item.width, 22),
+        depth: Math.max(item.depth, 22),
+        rotation: 0,
+      }}
+      fill="#dadce0"
+      edge={INK}
+    />
+  )
 }
 
 function IslandBorder({
@@ -272,14 +348,25 @@ function IslandModel({ model }: { model: IslandSceneModel }) {
             >
               <planeGeometry
                 args={[
-                  Math.max(wall.width, 7),
-                  Math.max(wall.depth, 7),
+                  wall.width < wall.depth
+                    ? Math.max(wall.width, 10)
+                    : wall.width < 170
+                      ? wall.width
+                      : Math.max(wall.width, 16),
+                  wall.depth < wall.width
+                    ? wall.width < 170
+                      ? Math.max(wall.depth, 5)
+                      : Math.max(wall.depth, 16)
+                    : Math.max(wall.depth, 10),
                 ]}
               />
-              <meshBasicMaterial color="#3f3428" toneMapped={false} />
+              <meshBasicMaterial color="#1c1c1c" toneMapped={false} />
             </mesh>
           ))
         : null}
+      {(model.arcs ?? []).map((arc, index) => (
+        <PlanArc key={`arc-${index}`} arc={arc} />
+      ))}
       {model.furniture.map((item, index) => (
         <FurnitureGlyph key={`furn-${index}`} item={item} />
       ))}
@@ -317,7 +404,7 @@ function TopCamera({
 
   useLayoutEffect(() => {
     const cam = camera as OrthoCam
-    const padX = 210
+    const padX = 260
     const padZ = 70
     const zoom = Math.min(
       size.width / (islandWidth + padX * 2),

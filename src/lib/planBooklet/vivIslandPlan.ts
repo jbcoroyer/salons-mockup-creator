@@ -12,6 +12,13 @@ export const VIV_ISLAND_PDF = {
 } as const
 
 export type VivPlanWall = { pdfX: number; pdfY: number; pdfW: number; pdfD: number }
+export type VivPlanArc = {
+  pdfCx: number
+  pdfCy: number
+  pdfR: number
+  pdfStart: number
+  pdfEnd: number
+}
 export type VivPlanFurniture = {
   kind:
     | 'table-round'
@@ -39,181 +46,154 @@ export type VivPlanLabel = {
   isIdena: boolean
 }
 
+/** Allée : deux traits relevés sur le dessin, calés ensuite sur les cotes d’îlot. */
+const AISLE_LEFT = 406.6
+const AISLE_RIGHT = 453.7
+const AISLE_RAIL = 3.4
+
 export const VIV_ISLAND_WALLS: VivPlanWall[] = [
-  {
-    "pdfX": 430.2,
-    "pdfY": 295.2,
-    "pdfW": 3.1,
-    "pdfD": 292.6
-  },
-  {
-    "pdfX": 430.2,
-    "pdfY": 735.9,
-    "pdfW": 3.1,
-    "pdfD": 254.8
-  },
-  {
-    "pdfX": 411.1,
-    "pdfY": 283.9,
-    "pdfW": 41.2,
-    "pdfD": 11.3
-  },
-  {
-    "pdfX": 411.1,
-    "pdfY": 990.7,
-    "pdfW": 41.2,
-    "pdfD": 11.3
-  },
-  {
-    "pdfX": 338,
-    "pdfY": 433.6,
-    "pdfW": 92.2,
-    "pdfD": 3
-  },
-  {
-    "pdfX": 433.3,
-    "pdfY": 433.6,
-    "pdfW": 92.2,
-    "pdfD": 3
-  },
-  {
-    "pdfX": 338,
-    "pdfY": 584.8,
-    "pdfW": 92.2,
-    "pdfD": 3
-  },
-  {
-    "pdfX": 433.3,
-    "pdfY": 584.8,
-    "pdfW": 92.2,
-    "pdfD": 3
-  },
-  {
-    "pdfX": 338,
-    "pdfY": 811.5,
-    "pdfW": 92.2,
-    "pdfD": 3
-  },
-  {
-    "pdfX": 433.3,
-    "pdfY": 849.3,
-    "pdfW": 92.2,
-    "pdfD": 3
-  },
-  {
-    "pdfX": 433.3,
-    "pdfY": 735.9,
-    "pdfW": 92.2,
-    "pdfD": 3.1
-  },
-  {
-    "pdfX": 375.4,
-    "pdfY": 735.9,
-    "pdfW": 54.8,
-    "pdfD": 3.1
-  },
-  {
-    "pdfX": 374.5,
-    "pdfY": 739,
-    "pdfW": 4.9,
-    "pdfD": 37.7
-  }
+  { pdfX: AISLE_LEFT, pdfY: 296.4, pdfW: AISLE_RAIL, pdfD: 693.2 },
+  { pdfX: AISLE_RIGHT, pdfY: 296.4, pdfW: AISLE_RAIL, pdfD: 693.2 },
+  { pdfX: AISLE_LEFT, pdfY: 991.0, pdfW: AISLE_RIGHT + AISLE_RAIL - AISLE_LEFT, pdfD: 1.6 },
+  { pdfX: AISLE_LEFT, pdfY: 995.4, pdfW: AISLE_RIGHT + AISLE_RAIL - AISLE_LEFT, pdfD: 1.6 },
+  { pdfX: AISLE_LEFT, pdfY: 999.2, pdfW: AISLE_RIGHT + AISLE_RAIL - AISLE_LEFT, pdfD: 1.8 },
+  { pdfX: AISLE_LEFT, pdfY: 285.0, pdfW: AISLE_RIGHT + AISLE_RAIL - AISLE_LEFT, pdfD: 1.8 },
+  { pdfX: AISLE_LEFT, pdfY: 288.8, pdfW: AISLE_RIGHT + AISLE_RAIL - AISLE_LEFT, pdfD: 1.6 },
+  { pdfX: AISLE_LEFT, pdfY: 293.2, pdfW: AISLE_RIGHT + AISLE_RAIL - AISLE_LEFT, pdfD: 1.6 },
+  { pdfX: 338.0, pdfY: 811.5, pdfW: AISLE_LEFT - 338.0, pdfD: 3.2 },
+  { pdfX: AISLE_RIGHT + AISLE_RAIL, pdfY: 849.3, pdfW: 525.5 - (AISLE_RIGHT + AISLE_RAIL), pdfD: 3.2 },
+  { pdfX: 375.4, pdfY: 735.9, pdfW: AISLE_LEFT - 375.4, pdfD: 3.2 },
+  { pdfX: AISLE_RIGHT + AISLE_RAIL, pdfY: 735.9, pdfW: 525.5 - (AISLE_RIGHT + AISLE_RAIL), pdfD: 3.2 },
+  { pdfX: 338.0, pdfY: 584.8, pdfW: AISLE_LEFT - 338.0, pdfD: 3.2 },
+  { pdfX: AISLE_RIGHT + AISLE_RAIL, pdfY: 584.8, pdfW: 525.5 - (AISLE_RIGHT + AISLE_RAIL), pdfD: 3.2 },
+  { pdfX: 338.0, pdfY: 433.6, pdfW: AISLE_LEFT - 338.0, pdfD: 3.2 },
+  { pdfX: AISLE_RIGHT + AISLE_RAIL, pdfY: 433.6, pdfW: 525.5 - (AISLE_RIGHT + AISLE_RAIL), pdfD: 3.2 },
+  { pdfX: 375.4, pdfY: 739.0, pdfW: 3.0, pdfD: 72.5 },
+  { pdfX: 407.2, pdfY: 739.0, pdfW: 3.0, pdfD: 72.5 },
+  { pdfX: 375.4, pdfY: 811.5, pdfW: 34.8, pdfD: 3.0 },
+  { pdfX: 375.4, pdfY: 735.9, pdfW: 34.8, pdfD: 3.0 },
+  { pdfX: 340.3, pdfY: 774.3, pdfW: 35.1, pdfD: 2.4 },
+  { pdfX: 374.5, pdfY: 739.0, pdfW: 4.9, pdfD: 37.7 },
 ]
 
+/** Cloison courbe de Business France, quart de cercle lu sur le PDF. */
+export const VIV_ISLAND_ARCS: VivPlanArc[] = [
+  {
+    pdfCx: 375.4,
+    pdfCy: 774.8,
+    pdfR: 35.1,
+    pdfStart: Math.PI,
+    pdfEnd: Math.PI * 1.5,
+  },
+]
+
+function roundTable(
+  pdfX: number,
+  pdfY: number,
+  chairs: Array<[number, number]>,
+): VivPlanFurniture[] {
+  return [
+    { kind: 'table-round', pdfX, pdfY, pdfW: 30.2, pdfD: 30.2 },
+    ...chairs.map(([cx, cy]) => ({
+      kind: 'chair' as const,
+      pdfX: cx,
+      pdfY: cy,
+      pdfW: 17,
+      pdfD: 19,
+      faceX: pdfX,
+      faceY: pdfY,
+    })),
+  ]
+}
+
 export const VIV_ISLAND_FURNITURE: VivPlanFurniture[] = [
-  { kind: 'table-round', pdfX: 472.7, pdfY: 770.2, pdfW: 30.2, pdfD: 30.2 },
-  { kind: 'chair', pdfX: 453.9, pdfY: 760, pdfW: 17, pdfD: 19, faceX: 472.7, faceY: 770.2 },
-  { kind: 'chair', pdfX: 491, pdfY: 760, pdfW: 17, pdfD: 19, faceX: 472.7, faceY: 770.2 },
-  { kind: 'chair', pdfX: 472.4, pdfY: 792, pdfW: 17, pdfD: 19, faceX: 472.7, faceY: 770.2 },
-  { kind: 'chair', pdfX: 467.6, pdfY: 794.1, pdfW: 17, pdfD: 19, faceX: 472.7, faceY: 770.2 },
-  { kind: 'table-round', pdfX: 391.1, pdfY: 533.2, pdfW: 30.2, pdfD: 30.2 },
-  { kind: 'chair', pdfX: 409.6, pdfY: 523, pdfW: 17, pdfD: 19, faceX: 391.1, faceY: 533.2 },
-  { kind: 'chair', pdfX: 372.5, pdfY: 523, pdfW: 17, pdfD: 19, faceX: 391.1, faceY: 533.2 },
-  { kind: 'chair', pdfX: 391, pdfY: 555, pdfW: 17, pdfD: 19, faceX: 391.1, faceY: 533.2 },
-  { kind: 'chair', pdfX: 395.9, pdfY: 510.7, pdfW: 17, pdfD: 19, faceX: 391.1, faceY: 533.2 },
-  { kind: 'table-round', pdfX: 472.7, pdfY: 467.9, pdfW: 30.2, pdfD: 30.2 },
-  { kind: 'chair', pdfX: 453.9, pdfY: 457.6, pdfW: 17, pdfD: 19, faceX: 472.7, faceY: 467.9 },
-  { kind: 'chair', pdfX: 491, pdfY: 457.6, pdfW: 17, pdfD: 19, faceX: 472.7, faceY: 467.9 },
-  { kind: 'chair', pdfX: 472.4, pdfY: 489.6, pdfW: 17, pdfD: 19, faceX: 472.7, faceY: 467.9 },
-  { kind: 'table-round', pdfX: 391.1, pdfY: 385.9, pdfW: 30.2, pdfD: 30.2 },
-  { kind: 'chair', pdfX: 409.6, pdfY: 375.7, pdfW: 17, pdfD: 19, faceX: 391.1, faceY: 385.9 },
-  { kind: 'chair', pdfX: 372.5, pdfY: 375.7, pdfW: 17, pdfD: 19, faceX: 391.1, faceY: 385.9 },
-  { kind: 'chair', pdfX: 391, pdfY: 407.7, pdfW: 17, pdfD: 19, faceX: 391.1, faceY: 385.9 },
-  { kind: 'chair', pdfX: 395.9, pdfY: 359.5, pdfW: 17, pdfD: 19, faceX: 391.1, faceY: 385.9 },
-  { kind: 'table-round', pdfX: 472.7, pdfY: 385.9, pdfW: 30.2, pdfD: 30.2 },
-  { kind: 'chair', pdfX: 453.9, pdfY: 375.7, pdfW: 17, pdfD: 19, faceX: 472.7, faceY: 385.9 },
-  { kind: 'chair', pdfX: 491, pdfY: 375.7, pdfW: 17, pdfD: 19, faceX: 472.7, faceY: 385.9 },
-  { kind: 'chair', pdfX: 472.4, pdfY: 407.7, pdfW: 17, pdfD: 19, faceX: 472.7, faceY: 385.9 },
-  { kind: 'chair', pdfX: 467.6, pdfY: 359.5, pdfW: 17, pdfD: 19, faceX: 472.7, faceY: 385.9 },
-  { kind: 'table-round', pdfX: 391.1, pdfY: 851.4, pdfW: 30.2, pdfD: 30.2 },
-  { kind: 'chair', pdfX: 409.6, pdfY: 841.2, pdfW: 17, pdfD: 19, faceX: 391.1, faceY: 851.4 },
-  { kind: 'chair', pdfX: 372.5, pdfY: 841.2, pdfW: 17, pdfD: 19, faceX: 391.1, faceY: 851.4 },
-  { kind: 'chair', pdfX: 391, pdfY: 873.2, pdfW: 17, pdfD: 19, faceX: 391.1, faceY: 851.4 },
-  { kind: 'table-round', pdfX: 472.7, pdfY: 883.6, pdfW: 30.2, pdfD: 30.2 },
-  { kind: 'chair', pdfX: 453.9, pdfY: 873.4, pdfW: 17, pdfD: 19, faceX: 472.7, faceY: 883.6 },
-  { kind: 'chair', pdfX: 491, pdfY: 873.4, pdfW: 17, pdfD: 19, faceX: 472.7, faceY: 883.6 },
-  { kind: 'chair', pdfX: 472.4, pdfY: 905.4, pdfW: 17, pdfD: 19, faceX: 472.7, faceY: 883.6 },
-  { kind: 'table-round', pdfX: 391.1, pdfY: 939.9, pdfW: 30.2, pdfD: 30.2 },
-  { kind: 'chair', pdfX: 409.6, pdfY: 929.7, pdfW: 17, pdfD: 19, faceX: 391.1, faceY: 939.9 },
-  { kind: 'chair', pdfX: 372.5, pdfY: 929.7, pdfW: 17, pdfD: 19, faceX: 391.1, faceY: 939.9 },
-  { kind: 'chair', pdfX: 395.9, pdfY: 933.2, pdfW: 17, pdfD: 19, faceX: 391.1, faceY: 939.9 },
-  { kind: 'chair', pdfX: 391, pdfY: 961.7, pdfW: 17, pdfD: 19, faceX: 391.1, faceY: 939.9 },
-  { kind: 'table-snack', pdfX: 400.3, pdfY: 635.1, pdfW: 22.6, pdfD: 22.6 },
-  { kind: 'table-snack', pdfX: 457.8, pdfY: 672.1, pdfW: 22.6, pdfD: 22.6 },
-  { kind: 'stool', pdfX: 554.9, pdfY: 795.4, pdfW: 13.3, pdfD: 13.3 },
-  { kind: 'stool', pdfX: 322, pdfY: 699.4, pdfW: 13.3, pdfD: 13.3 },
-  { kind: 'stool', pdfX: 322, pdfY: 623.9, pdfW: 13.3, pdfD: 13.3 },
-  { kind: 'stool', pdfX: 541.5, pdfY: 699.9, pdfW: 13.3, pdfD: 13.3 },
-  { kind: 'stool', pdfX: 541.5, pdfY: 624.3, pdfW: 13.3, pdfD: 13.3 },
-  { kind: 'stool', pdfX: 419.9, pdfY: 646.7, pdfW: 13.3, pdfD: 13.3 },
-  { kind: 'stool', pdfX: 380.8, pdfY: 646.2, pdfW: 13.3, pdfD: 13.3 },
-  { kind: 'stool', pdfX: 400.8, pdfY: 612.7, pdfW: 13.3, pdfD: 13.3 },
-  { kind: 'stool', pdfX: 319.8, pdfY: 775, pdfW: 13.3, pdfD: 13.3 },
-  { kind: 'stool', pdfX: 319.8, pdfY: 794, pdfW: 13.3, pdfD: 13.3 },
-  { kind: 'stool', pdfX: 477.4, pdfY: 683.7, pdfW: 13.3, pdfD: 13.3 },
-  { kind: 'stool', pdfX: 438.3, pdfY: 683.1, pdfW: 13.3, pdfD: 13.3 },
-  { kind: 'stool', pdfX: 458.3, pdfY: 649.6, pdfW: 13.3, pdfD: 13.3 },
-  { kind: 'stool', pdfX: 440, pdfY: 724.5, pdfW: 13.6, pdfD: 13.6 },
+  ...roundTable(391.1, 939.9, [
+    [409.6, 929.7],
+    [372.5, 929.7],
+    [391.0, 961.7],
+  ]),
+  ...roundTable(391.1, 851.4, [
+    [409.6, 841.2],
+    [372.5, 841.2],
+    [391.0, 873.2],
+  ]),
+  ...roundTable(472.7, 883.6, [
+    [453.9, 873.4],
+    [491.0, 873.4],
+    [472.4, 905.4],
+  ]),
+  ...roundTable(472.7, 770.2, [
+    [453.9, 760.0],
+    [491.0, 760.0],
+    [472.4, 792.0],
+  ]),
+  ...roundTable(391.1, 533.2, [
+    [409.6, 523.0],
+    [372.5, 523.0],
+    [391.0, 555.0],
+  ]),
+  ...roundTable(472.7, 467.9, [
+    [453.9, 457.6],
+    [491.0, 457.6],
+    [472.4, 489.6],
+  ]),
+  ...roundTable(391.1, 385.9, [
+    [409.6, 375.7],
+    [372.5, 375.7],
+    [391.0, 407.7],
+  ]),
+  ...roundTable(472.7, 385.9, [
+    [453.9, 375.7],
+    [491.0, 375.7],
+    [472.4, 407.7],
+  ]),
+  { kind: 'storage', pdfX: 294.7, pdfY: 978.0, pdfW: 22.0, pdfD: 28.0 },
+  { kind: 'storage', pdfX: 294.7, pdfY: 866.0, pdfW: 22.0, pdfD: 28.0 },
+  { kind: 'storage', pdfX: 294.7, pdfY: 467.2, pdfW: 22.0, pdfD: 28.0 },
+  { kind: 'storage', pdfX: 294.7, pdfY: 297.1, pdfW: 22.0, pdfD: 28.0 },
+  { kind: 'storage', pdfX: 569.0, pdfY: 988.8, pdfW: 22.0, pdfD: 28.0 },
+  { kind: 'storage', pdfX: 569.0, pdfY: 818.7, pdfW: 22.0, pdfD: 28.0 },
+  { kind: 'storage', pdfX: 569.0, pdfY: 554.1, pdfW: 22.0, pdfD: 28.0 },
+  { kind: 'storage', pdfX: 569.0, pdfY: 319.8, pdfW: 22.0, pdfD: 28.0 },
   { kind: 'stool', pdfX: 308.7, pdfY: 989.4, pdfW: 13.3, pdfD: 13.3 },
+  { kind: 'stool', pdfX: 308.7, pdfY: 876.0, pdfW: 13.3, pdfD: 13.3 },
+  { kind: 'stool', pdfX: 308.7, pdfY: 490.5, pdfW: 13.3, pdfD: 13.3 },
+  { kind: 'stool', pdfX: 308.7, pdfY: 320.4, pdfW: 13.3, pdfD: 13.3 },
   { kind: 'stool', pdfX: 554.9, pdfY: 965.6, pdfW: 13.3, pdfD: 13.3 },
+  { kind: 'stool', pdfX: 554.9, pdfY: 795.4, pdfW: 13.3, pdfD: 13.3 },
   { kind: 'stool', pdfX: 554.9, pdfY: 530.9, pdfW: 13.3, pdfD: 13.3 },
   { kind: 'stool', pdfX: 554.9, pdfY: 296.6, pdfW: 13.3, pdfD: 13.3 },
-  { kind: 'stool', pdfX: 308.7, pdfY: 320.4, pdfW: 13.3, pdfD: 13.3 },
-  { kind: 'stool', pdfX: 308.7, pdfY: 490.5, pdfW: 13.3, pdfD: 13.3 },
-  { kind: 'stool', pdfX: 308.7, pdfY: 876, pdfW: 13.3, pdfD: 13.3 },
-  { kind: 'bin', pdfX: 496.4, pdfY: 778.8, pdfW: 11.3, pdfD: 11.3 },
-  { kind: 'bin', pdfX: 324, pdfY: 683.8, pdfW: 11.3, pdfD: 11.3 },
-  { kind: 'bin', pdfX: 324, pdfY: 608.2, pdfW: 11.3, pdfD: 11.3 },
-  { kind: 'bin', pdfX: 367.1, pdfY: 541.8, pdfW: 11.3, pdfD: 11.3 },
-  { kind: 'bin', pdfX: 496.4, pdfY: 476.4, pdfW: 11.3, pdfD: 11.3 },
-  { kind: 'bin', pdfX: 362.4, pdfY: 792.8, pdfW: 11.3, pdfD: 11.3 },
-  { kind: 'bin', pdfX: 367.1, pdfY: 394.5, pdfW: 11.3, pdfD: 11.3 },
-  { kind: 'bin', pdfX: 496.4, pdfY: 394.5, pdfW: 11.3, pdfD: 11.3 },
-  { kind: 'bin', pdfX: 367.1, pdfY: 860, pdfW: 11.3, pdfD: 11.3 },
-  { kind: 'bin', pdfX: 496.4, pdfY: 892.2, pdfW: 11.3, pdfD: 11.3 },
-  { kind: 'bin', pdfX: 539.6, pdfY: 715.5, pdfW: 11.3, pdfD: 11.3 },
-  { kind: 'bin', pdfX: 539.6, pdfY: 639.9, pdfW: 11.3, pdfD: 11.3 },
-  { kind: 'bin', pdfX: 382.8, pdfY: 722.7, pdfW: 11.3, pdfD: 11.3 },
-  { kind: 'bin', pdfX: 367.1, pdfY: 948.5, pdfW: 11.3, pdfD: 11.3 },
-  { kind: 'storage', pdfX: 294.7, pdfY: 966.1, pdfW: 28.3, pdfD: 26.5 },
-  { kind: 'storage', pdfX: 294.7, pdfY: 852.7, pdfW: 28.3, pdfD: 26.5 },
-  { kind: 'storage', pdfX: 294.7, pdfY: 467.2, pdfW: 28.3, pdfD: 26.5 },
-  { kind: 'storage', pdfX: 294.7, pdfY: 297.1, pdfW: 28.3, pdfD: 26.5 },
-  { kind: 'storage', pdfX: 568.8, pdfY: 988.8, pdfW: 28.4, pdfD: 26.5 },
-  { kind: 'storage', pdfX: 568.8, pdfY: 818.7, pdfW: 28.4, pdfD: 26.5 },
-  { kind: 'storage', pdfX: 568.8, pdfY: 554.1, pdfW: 28.4, pdfD: 26.5 },
-  { kind: 'storage', pdfX: 568.8, pdfY: 319.8, pdfW: 28.4, pdfD: 26.5 },
   { kind: 'pod', pdfX: 293.8, pdfY: 698.7, pdfW: 26.5, pdfD: 28.3 },
   { kind: 'pod', pdfX: 293.8, pdfY: 623.1, pdfW: 26.5, pdfD: 28.4 },
   { kind: 'pod', pdfX: 569.7, pdfY: 700.5, pdfW: 26.5, pdfD: 28.4 },
-  { kind: 'pod', pdfX: 569.7, pdfY: 625, pdfW: 26.5, pdfD: 28.3 },
-  { kind: 'counter', pdfX: 293.5, pdfY: 784.7, pdfW: 24.7, pdfD: 37.8 },
-  { kind: 'fridge', pdfX: 420.1, pdfY: 792, pdfW: 20.2, pdfD: 38.9 },
-  { kind: 'fridge', pdfX: 357.9, pdfY: 757.3, pdfW: 35.2, pdfD: 34 },
-  { kind: 'counter', pdfX: 418.6, pdfY: 723.2, pdfW: 22.7, pdfD: 22.7 },
-  { kind: 'screen', pdfX: 344.6, pdfY: 580.3, pdfW: 18, pdfD: 4 },
-  { kind: 'screen', pdfX: 371.1, pdfY: 593.6, pdfW: 18, pdfD: 4 },
-  { kind: 'screen', pdfX: 439.4, pdfY: 601.4, pdfW: 16, pdfD: 4 },
+  { kind: 'pod', pdfX: 569.7, pdfY: 625.0, pdfW: 26.5, pdfD: 28.3 },
+  { kind: 'chair', pdfX: 322.0, pdfY: 699.4, pdfW: 14, pdfD: 14, faceX: 293.8, faceY: 698.7 },
+  { kind: 'chair', pdfX: 324.0, pdfY: 683.8, pdfW: 14, pdfD: 14, faceX: 293.8, faceY: 698.7 },
+  { kind: 'chair', pdfX: 322.0, pdfY: 623.9, pdfW: 14, pdfD: 14, faceX: 293.8, faceY: 623.1 },
+  { kind: 'chair', pdfX: 324.0, pdfY: 608.2, pdfW: 14, pdfD: 14, faceX: 293.8, faceY: 623.1 },
+  { kind: 'chair', pdfX: 541.5, pdfY: 699.9, pdfW: 14, pdfD: 14, faceX: 569.7, faceY: 700.5 },
+  { kind: 'chair', pdfX: 539.6, pdfY: 715.5, pdfW: 14, pdfD: 14, faceX: 569.7, faceY: 700.5 },
+  { kind: 'chair', pdfX: 541.5, pdfY: 624.3, pdfW: 14, pdfD: 14, faceX: 569.7, faceY: 625.0 },
+  { kind: 'chair', pdfX: 539.6, pdfY: 639.9, pdfW: 14, pdfD: 14, faceX: 569.7, faceY: 625.0 },
+  { kind: 'counter', pdfX: 293.5, pdfY: 784.7, pdfW: 18.0, pdfD: 37.8 },
+  { kind: 'chair', pdfX: 319.8, pdfY: 775.0, pdfW: 13.3, pdfD: 13.3, faceX: 293.5, faceY: 784.7 },
+  { kind: 'chair', pdfX: 319.8, pdfY: 794.0, pdfW: 13.3, pdfD: 13.3, faceX: 293.5, faceY: 784.7 },
+  { kind: 'fridge', pdfX: 392.0, pdfY: 792.0, pdfW: 16.0, pdfD: 28.0 },
+  { kind: 'fridge', pdfX: 357.9, pdfY: 757.3, pdfW: 28.0, pdfD: 22.0 },
+  { kind: 'counter', pdfX: 418.6, pdfY: 723.2, pdfW: 22.7, pdfD: 16.0 },
+  { kind: 'screen', pdfX: 392.0, pdfY: 748.0, pdfW: 16.0, pdfD: 10.0 },
+  { kind: 'db', pdfX: 404.0, pdfY: 748.0, pdfW: 10.0, pdfD: 10.0 },
+  { kind: 'table-snack', pdfX: 400.3, pdfY: 635.1, pdfW: 22.6, pdfD: 22.6 },
+  { kind: 'table-snack', pdfX: 457.8, pdfY: 672.1, pdfW: 22.6, pdfD: 22.6 },
+  { kind: 'stool', pdfX: 419.9, pdfY: 646.7, pdfW: 13.3, pdfD: 13.3 },
+  { kind: 'stool', pdfX: 380.8, pdfY: 646.2, pdfW: 13.3, pdfD: 13.3 },
+  { kind: 'stool', pdfX: 400.8, pdfY: 612.7, pdfW: 13.3, pdfD: 13.3 },
+  { kind: 'stool', pdfX: 477.4, pdfY: 683.7, pdfW: 13.3, pdfD: 13.3 },
+  { kind: 'stool', pdfX: 438.3, pdfY: 683.1, pdfW: 13.3, pdfD: 13.3 },
+  { kind: 'stool', pdfX: 458.3, pdfY: 649.6, pdfW: 13.3, pdfD: 13.3 },
+  { kind: 'counter', pdfX: 431.8, pdfY: 588.6, pdfW: 28.0, pdfD: 8.0 },
+  { kind: 'screen', pdfX: 344.6, pdfY: 580.3, pdfW: 18, pdfD: 6 },
+  { kind: 'screen', pdfX: 439.4, pdfY: 601.4, pdfW: 16, pdfD: 6 },
   { kind: 'db', pdfX: 431.8, pdfY: 289.7, pdfW: 11.2, pdfD: 6.6 },
 ]
 
