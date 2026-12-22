@@ -10,9 +10,13 @@ import type {
 } from '@/lib/planBooklet/islandLayout'
 
 const FONT = '/fonts/fascia.ttf'
-const WOOD = '#6f5438'
+const WOOD = '#6a4e34'
 const FLOOR = '#f4f5f6'
 const SEAT = '#d9dde2'
+
+function WoodMaterial() {
+  return <meshStandardMaterial color={WOOD} roughness={0.86} metalness={0} />
+}
 
 function WoodWall({
   wall,
@@ -21,20 +25,81 @@ function WoodWall({
   wall: IslandWall
   height: number
 }) {
-  const wallHeight = wall.low ? 4 : height
+  if (wall.low) {
+    return (
+      <mesh
+        position={[wall.x + wall.width / 2, 2, wall.z + wall.depth / 2]}
+        receiveShadow
+      >
+        <boxGeometry args={[wall.width, 4, wall.depth]} />
+        <WoodMaterial />
+      </mesh>
+    )
+  }
+
+  if (wall.depth > wall.width) {
+    return (
+      <mesh
+        position={[
+          wall.x + wall.width / 2,
+          height / 2,
+          wall.z + wall.depth / 2,
+        ]}
+        receiveShadow
+      >
+        <boxGeometry args={[wall.width, height, wall.depth]} />
+        <WoodMaterial />
+      </mesh>
+    )
+  }
+
+  const alongX = wall.width >= wall.depth
+  const length = alongX ? wall.width : wall.depth
+  const thickness = Math.max(alongX ? wall.depth : wall.width, 8)
+  const posts = Math.max(2, Math.round(length / 180) + 1)
+  const beam = 10
+
   return (
-    <mesh
-      position={[
-        wall.x + wall.width / 2,
-        wallHeight / 2,
-        wall.z + wall.depth / 2,
-      ]}
-      castShadow={false}
-      receiveShadow
-    >
-      <boxGeometry args={[wall.width, wallHeight, wall.depth]} />
-      <meshStandardMaterial color={WOOD} roughness={0.86} metalness={0} />
-    </mesh>
+    <group>
+      <mesh
+        position={[wall.x + wall.width / 2, 2, wall.z + wall.depth / 2]}
+        receiveShadow
+      >
+        <boxGeometry args={[wall.width, 4, wall.depth]} />
+        <WoodMaterial />
+      </mesh>
+      <mesh
+        position={[
+          wall.x + wall.width / 2,
+          height - beam / 2,
+          wall.z + wall.depth / 2,
+        ]}
+      >
+        <boxGeometry
+          args={
+            alongX
+              ? [wall.width, beam, thickness]
+              : [thickness, beam, wall.depth]
+          }
+        />
+        <WoodMaterial />
+      </mesh>
+      {Array.from({ length: posts }, (_, index) => {
+        const t = index / (posts - 1)
+        const x = alongX
+          ? wall.x + thickness / 2 + t * Math.max(wall.width - thickness, 0)
+          : wall.x + wall.width / 2
+        const z = alongX
+          ? wall.z + wall.depth / 2
+          : wall.z + thickness / 2 + t * Math.max(wall.depth - thickness, 0)
+        return (
+          <mesh key={`post-${index}`} position={[x, height / 2, z]}>
+            <boxGeometry args={[thickness, height, thickness]} />
+            <WoodMaterial />
+          </mesh>
+        )
+      })}
+    </group>
   )
 }
 
@@ -80,16 +145,26 @@ function ArcWall({ arc, height }: { arc: IslandArc; height: number }) {
   return (
     <>
       {segments.map((segment, index) => (
-        <mesh
+        <group
           key={`arc-wall-${index}`}
-          position={[segment.x, height / 2, segment.z]}
+          position={[segment.x, 0, segment.z]}
           rotation={[0, segment.rotation, 0]}
-          castShadow
-          receiveShadow
         >
-          <boxGeometry args={[8, height, segment.length + 1]} />
-          <meshStandardMaterial color={WOOD} roughness={0.86} metalness={0} />
-        </mesh>
+          <mesh position={[0, 2, 0]} receiveShadow>
+            <boxGeometry args={[8, 4, segment.length + 1]} />
+            <WoodMaterial />
+          </mesh>
+          <mesh position={[0, height - 5, 0]}>
+            <boxGeometry args={[8, 10, segment.length + 1]} />
+            <WoodMaterial />
+          </mesh>
+          {index === 0 || index === 8 ? (
+            <mesh position={[0, height / 2, 0]}>
+              <boxGeometry args={[8, height, 8]} />
+              <WoodMaterial />
+            </mesh>
+          ) : null}
+        </group>
       ))}
     </>
   )
@@ -107,8 +182,8 @@ function RoundTable({ item, radius }: { item: IslandFurniture; radius: number })
         <meshStandardMaterial color="#3f444a" roughness={0.8} metalness={0} />
       </mesh>
       <mesh position={[0, 36, 0]} castShadow>
-        <cylinderGeometry args={[4.5, 6, 72, 12]} />
-        <meshStandardMaterial color="#8d939a" roughness={0.6} metalness={0} />
+        <cylinderGeometry args={[6, 8, 72, 12]} />
+        <meshStandardMaterial color="#5c636a" roughness={0.6} metalness={0} />
       </mesh>
     </group>
   )
@@ -136,8 +211,8 @@ function SquareTable({ item }: { item: IslandFurniture }) {
         ] as const
       ).map(([x, z]) => (
         <mesh key={`${x}-${z}`} position={[x, 36, z]} castShadow>
-          <boxGeometry args={[4, 72, 4]} />
-          <meshStandardMaterial color="#8d939a" roughness={0.6} metalness={0} />
+          <boxGeometry args={[6, 72, 6]} />
+          <meshStandardMaterial color="#5c636a" roughness={0.6} metalness={0} />
         </mesh>
       ))}
     </group>
@@ -164,8 +239,8 @@ function Chair({ item }: { item: IslandFurniture }) {
         ] as const
       ).map(([x, z]) => (
         <mesh key={`${x}-${z}`} position={[x, 21, z]} castShadow>
-          <boxGeometry args={[4, 42, 4]} />
-          <meshStandardMaterial color="#6b7178" roughness={0.7} metalness={0} />
+          <boxGeometry args={[6, 42, 6]} />
+          <meshStandardMaterial color="#3f454c" roughness={0.7} metalness={0} />
         </mesh>
       ))}
     </group>
@@ -180,8 +255,8 @@ function Stool({ item }: { item: IslandFurniture }) {
         <meshStandardMaterial color={SEAT} roughness={0.75} metalness={0} />
       </mesh>
       <mesh position={[0, 34, 0]} castShadow>
-        <cylinderGeometry args={[3, 4, 66, 10]} />
-        <meshStandardMaterial color="#6b7178" roughness={0.7} metalness={0} />
+        <cylinderGeometry args={[4.5, 5.5, 66, 10]} />
+        <meshStandardMaterial color="#3f454c" roughness={0.7} metalness={0} />
       </mesh>
     </group>
   )
@@ -359,11 +434,11 @@ function PerspectiveRig({
 
   useLayoutEffect(() => {
     const cam = camera as PerspCam
-    cam.fov = 10.4
-    cam.position.set(0, islandDepth * 7.4, islandDepth * 0.03)
-    cam.near = 40
-    cam.far = 50000
-    cam.lookAt(0, 0, 0)
+    cam.fov = 31
+    cam.position.set(islandWidth * 0.1, 2680, islandDepth * 1.5)
+    cam.near = 20
+    cam.far = 30000
+    cam.lookAt(0, 80, 0)
     cam.updateProjectionMatrix()
   }, [camera, islandDepth, islandWidth])
 
@@ -408,7 +483,7 @@ export function IslandScene({ model }: { model: IslandSceneModel }) {
         makeDefault
         enableDamping
         enableRotate
-        target={[0, 20, 0]}
+        target={[0, 80, 0]}
         minDistance={900}
         maxDistance={40000}
         maxPolarAngle={Math.PI / 2.05}
