@@ -264,6 +264,7 @@ function furnitureFromPlan(
 function wallsFromPlan(
   islandWidth: number,
   islandDepth: number,
+  thickness: number,
 ): IslandWall[] {
   const { sx, sz } = pdfScale(islandWidth, islandDepth)
   return VIV_ISLAND_WALLS.map((wall) => {
@@ -274,13 +275,25 @@ function wallsFromPlan(
       sx,
       sz,
     )
-    const width = wall.pdfW * sx
-    const depth = wall.pdfD * sz
+    const rawW = wall.pdfW * sx
+    const rawD = wall.pdfD * sz
+    const z0 = southWest.z - rawD
+    if (rawW <= rawD) {
+      const cx = southWest.x + rawW / 2
+      return {
+        x: cx - thickness / 2,
+        z: z0,
+        width: thickness,
+        depth: rawD,
+        low: wall.low,
+      }
+    }
+    const cz = z0 + rawD / 2
     return {
       x: southWest.x,
-      z: southWest.z - depth,
-      width,
-      depth,
+      z: cz - thickness / 2,
+      width: rawW,
+      depth: thickness,
       low: wall.low,
     }
   })
@@ -488,7 +501,7 @@ export function buildIslandScene(draft: PlanSheetDraft): IslandSceneModel {
   const walls =
     wallThickness && wallThickness > 0
       ? usePlan
-        ? wallsFromPlan(spanW, spanD)
+        ? wallsFromPlan(spanW, spanD, wallThickness)
         : wallsFromBooths(booths, spanD, wallThickness)
       : []
 

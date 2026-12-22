@@ -60,8 +60,6 @@ const AISLE_RAIL = 3.4
 export const VIV_ISLAND_WALLS: VivPlanWall[] = [
   { pdfX: AISLE_LEFT, pdfY: 296.4, pdfW: AISLE_RAIL, pdfD: 693.2 },
   { pdfX: AISLE_RIGHT, pdfY: 296.4, pdfW: AISLE_RAIL, pdfD: 693.2 },
-  { pdfX: AISLE_LEFT, pdfY: 993.4, pdfW: AISLE_RIGHT + AISLE_RAIL - AISLE_LEFT, pdfD: 3.0 },
-  { pdfX: AISLE_LEFT, pdfY: 286.6, pdfW: AISLE_RIGHT + AISLE_RAIL - AISLE_LEFT, pdfD: 3.0 },
   { pdfX: 338.0, pdfY: 811.5, pdfW: AISLE_LEFT - 338.0, pdfD: 3.2 },
   { pdfX: AISLE_RIGHT + AISLE_RAIL, pdfY: 849.3, pdfW: 525.5 - (AISLE_RIGHT + AISLE_RAIL), pdfD: 3.2 },
   { pdfX: 375.4, pdfY: 735.9, pdfW: AISLE_LEFT - 375.4, pdfD: 3.2 },

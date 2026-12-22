@@ -361,7 +361,7 @@ function PerspectiveRig({
   useLayoutEffect(() => {
     const cam = camera as PerspCam
     cam.fov = 32
-    cam.position.set(40, 2360, islandDepth * 1.52)
+    cam.position.set(-islandWidth * 0.575, 1620, islandDepth * 1.305)
     cam.near = 20
     cam.far = 30000
     cam.lookAt(0, 80, 0)
