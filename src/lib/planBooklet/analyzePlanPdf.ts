@@ -10,6 +10,7 @@ import type {
   PlanPdfPage,
   PlanTextItem,
 } from '@/lib/planBooklet/types'
+import { extractIslandLayout } from '@/lib/planBooklet/extractIsland'
 
 const IDENA_RE = /idena|法国伊迪纳/i
 const AREA_RE = /(\d+(?:[.,]\d+)?)\s*m\s*[²2]/i
@@ -703,6 +704,7 @@ export function analyzePlanDocument(doc: PlanPdfDocument): PlanAnalysis {
   const idenaMatches = textExtractable ? findIdenaMatches(doc) : []
   const usable = usableMatches(idenaMatches)
   const sheet = usable.length > 0 ? buildSheet(doc, idenaMatches) : null
+  const island = usable.length > 0 ? extractIslandLayout(doc) : null
 
   return {
     fileName: doc.fileName,
@@ -716,6 +718,7 @@ export function analyzePlanDocument(doc: PlanPdfDocument): PlanAnalysis {
     idenaFound: usable.length > 0,
     idenaMatches: usable,
     sheet,
+    island,
     warnings: buildWarnings(doc, kind, salon, idenaMatches),
   }
 }

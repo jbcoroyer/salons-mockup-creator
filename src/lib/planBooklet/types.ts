@@ -44,6 +44,29 @@ export type PlanNeighbor = {
   standNumber?: string
 }
 
+/** Stand lu sur l’îlot : cotes seulement si elles sont écrites à côté. */
+export type IslandBoothRead = {
+  name: string
+  isIdena: boolean
+  areaM2: string | null
+  /** Largeur écrite, unité encore celle du plan. */
+  width: string | null
+  /** Profondeur écrite. */
+  depth: string | null
+  pdfX: number
+  pdfY: number
+}
+
+export type IslandLayoutRead = {
+  code: string | null
+  page: number
+  width: string | null
+  depth: string | null
+  partitionHeight: PlanField
+  partitionThickness: PlanField
+  booths: IslandBoothRead[]
+}
+
 export type IdenaStandSheet = {
   companyName: string
   hall: PlanField
@@ -80,5 +103,7 @@ export type PlanAnalysis = {
   idenaFound: boolean
   idenaMatches: IdenaMatch[]
   sheet: IdenaStandSheet | null
+  /** Îlot du stand, ou null si le plan ne permet pas de le lire. */
+  island: IslandLayoutRead | null
   warnings: string[]
 }
