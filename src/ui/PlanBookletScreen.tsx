@@ -4,13 +4,22 @@ import {
   FolderOpen,
   Loader2,
   MapPinned,
+  Plus,
+  RotateCcw,
+  Trash2,
 } from 'lucide-react'
 import { useCallback, useRef, useState, type DragEvent } from 'react'
 import {
   analyzePlanDocument,
+  draftFromAnalysis,
+  editDraftField,
   extractPlanPdf,
+  missingLabelsFromDraft,
+  newNeighborId,
+  type DraftField,
+  type DraftNeighbor,
   type PlanAnalysis,
-  type PlanField,
+  type PlanSheetDraft,
 } from '@/lib/planBooklet'
 
 type Props = {
@@ -25,47 +34,65 @@ function isPdfFile(file: File): boolean {
   )
 }
 
-/** Affiche un nom lu en capitales de plan de façon plus lisible, sans changer le texte. */
-function displayName(raw: string): string {
-  if (raw !== raw.toUpperCase() || !/[A-ZÀ-Ÿ]/.test(raw)) return raw
-  return raw
-    .toLowerCase()
-    .replace(/(^|[\s&'-])([a-zà-ÿ])/g, (_, sep: string, ch: string) => sep + ch.toUpperCase())
-}
-
-function FieldValue({ field }: { field: PlanField }) {
-  if (field.status === 'a-confirmer' || !field.value) {
+function OriginBadge({ field }: { field: DraftField }) {
+  if (!field.value.trim()) {
     return (
-      <span className="inline-flex items-center rounded-[var(--radius-pill)] bg-[var(--warning-soft)] px-2 py-0.5 text-[12px] font-medium text-[var(--warning)]">
+      <span className="shrink-0 rounded-[var(--radius-pill)] bg-[var(--warning-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--warning)]">
         à confirmer
       </span>
     )
   }
+  if (field.origin === 'modifie') {
+    return (
+      <span className="shrink-0 rounded-[var(--radius-pill)] bg-[var(--accent-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--accent-text)]">
+        modifié
+      </span>
+    )
+  }
   return (
-    <span className="text-[14px] font-medium text-[var(--text)]">{field.value}</span>
+    <span className="shrink-0 text-[11px] font-medium text-[var(--text-muted)]">
+      lu
+    </span>
   )
 }
 
-function FieldRow({
+function EditableRow({
+  id,
   label,
   field,
+  onChange,
 }: {
+  id: string
   label: string
-  field: PlanField
+  field: DraftField
+  onChange: (next: string) => void
 }) {
+  const empty = !field.value.trim()
   return (
-    <div className="flex items-start justify-between gap-4 border-b border-[var(--border)]/70 py-1.5 last:border-b-0">
-      <span className="text-[13px] text-[var(--text-muted)]">{label}</span>
-      <div className="text-right">
-        <FieldValue field={field} />
-      </div>
+    <div className="grid grid-cols-1 items-center gap-1.5 border-b border-[var(--border)]/70 py-2 last:border-b-0 sm:grid-cols-[minmax(8.5rem,11rem)_1fr_auto] sm:gap-3">
+      <label htmlFor={id} className="text-[13px] text-[var(--text-muted)]">
+        {label}
+      </label>
+      <input
+        id={id}
+        type="text"
+        className={[
+          'field-input w-full text-[14px]',
+          empty ? 'border-[var(--warning-border)] bg-[var(--warning-soft)]/40' : '',
+        ].join(' ')}
+        value={field.value}
+        placeholder="à confirmer"
+        autoComplete="off"
+        onChange={(e) => onChange(e.target.value)}
+      />
+      <OriginBadge field={field} />
     </div>
   )
 }
 
 /**
- * Étape 1 carnet de plan : déposer un PDF, identifier le salon, fiche IDENA.
- * Aucune modélisation 3D.
+ * Étape 1 carnet de plan : déposer un PDF, identifier le salon, fiche IDENA
+ * éditable. Aucune modélisation 3D. Aucune cote inventée.
  */
 export function PlanBookletScreen({ onBackToHub }: Props) {
   const inputRef = useRef<HTMLInputElement>(null)
@@ -73,6 +100,12 @@ export function PlanBookletScreen({ onBackToHub }: Props) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [analysis, setAnalysis] = useState<PlanAnalysis | null>(null)
+  const [draft, setDraft] = useState<PlanSheetDraft | null>(null)
+
+  const applyAnalysis = (next: PlanAnalysis | null) => {
+    setAnalysis(next)
+    setDraft(next ? draftFromAnalysis(next) : null)
+  }
 
   const readFile = useCallback(async (file: File) => {
     if (!isPdfFile(file)) {
@@ -84,12 +117,14 @@ export function PlanBookletScreen({ onBackToHub }: Props) {
     try {
       const buffer = await file.arrayBuffer()
       const extracted = await extractPlanPdf(buffer, file.name)
-      setAnalysis(analyzePlanDocument(extracted))
+      const next = analyzePlanDocument(extracted)
+      setAnalysis(next)
+      setDraft(draftFromAnalysis(next))
     } catch (err) {
       const message =
         err instanceof Error ? err.message : 'Lecture du PDF impossible.'
       setError(message)
-      setAnalysis(null)
+      applyAnalysis(null)
     } finally {
       setBusy(false)
     }
@@ -101,6 +136,31 @@ export function PlanBookletScreen({ onBackToHub }: Props) {
     const file = e.dataTransfer.files[0]
     if (file) void readFile(file)
   }
+
+  const patch = (key: keyof Omit<PlanSheetDraft, 'neighbors'>, next: string) => {
+    setDraft((cur) => {
+      if (!cur) return cur
+      return { ...cur, [key]: editDraftField(cur[key], next) }
+    })
+  }
+
+  const patchNeighbor = (
+    id: string,
+    key: keyof Omit<DraftNeighbor, 'id'>,
+    next: string,
+  ) => {
+    setDraft((cur) => {
+      if (!cur) return cur
+      return {
+        ...cur,
+        neighbors: cur.neighbors.map((n) =>
+          n.id === id ? { ...n, [key]: next } : n,
+        ),
+      }
+    })
+  }
+
+  const missing = draft ? missingLabelsFromDraft(draft) : []
 
   return (
     <div className="relative flex h-full min-h-0 flex-col overflow-auto bg-[var(--bg-app)]">
@@ -137,20 +197,31 @@ export function PlanBookletScreen({ onBackToHub }: Props) {
             Carnet de plan
           </p>
           <p className="mt-0.5 hidden truncate text-[12px] leading-snug text-[var(--text-muted)] sm:block">
-            Lire le PDF, trouver IDENA, afficher la fiche — sans 3D
+            Lire le PDF, corriger la fiche IDENA — sans 3D
           </p>
         </div>
         {analysis ? (
-          <button
-            type="button"
-            className="btn btn-outlined ml-auto gap-2"
-            onClick={() => {
-              setAnalysis(null)
-              setError(null)
-            }}
-          >
-            Autre PDF
-          </button>
+          <div className="ml-auto flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              className="btn btn-outlined gap-2"
+              title="Rétablir les valeurs lues dans le PDF"
+              onClick={() => analysis && setDraft(draftFromAnalysis(analysis))}
+            >
+              <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.85} aria-hidden />
+              <span className="hidden sm:inline">Rétablir la lecture</span>
+            </button>
+            <button
+              type="button"
+              className="btn btn-outlined gap-2"
+              onClick={() => {
+                applyAnalysis(null)
+                setError(null)
+              }}
+            >
+              Autre PDF
+            </button>
+          </div>
         ) : null}
       </header>
 
@@ -164,7 +235,7 @@ export function PlanBookletScreen({ onBackToHub }: Props) {
           onDrop(e)
         }}
       >
-        {!analysis ? (
+        {!analysis || !draft ? (
           <>
             <section className="flex flex-col gap-2">
               <h1 className="text-[1.75rem] font-semibold tracking-tight text-[var(--text)]">
@@ -172,8 +243,7 @@ export function PlanBookletScreen({ onBackToHub }: Props) {
               </h1>
               <p className="max-w-xl text-[14px] leading-relaxed text-[var(--text-muted)]">
                 Glissez le carnet ou le plan du salon. L’outil lit ce qui est
-                écrit : salon, année, hall, puis la fiche IDENA. Rien n’est
-                inventé.
+                écrit, puis vous pouvez corriger la fiche. Rien n’est inventé.
               </p>
             </section>
 
@@ -238,6 +308,10 @@ export function PlanBookletScreen({ onBackToHub }: Props) {
                 {analysis.pageCount} page{analysis.pageCount > 1 ? 's' : ''} ·{' '}
                 {analysis.kindLabel}
               </p>
+              <p className="text-[13px] leading-relaxed text-[var(--text-muted)]">
+                Les champs sont modifiables. Un champ vide reste à confirmer :
+                aucune cote n’est ajoutée toute seule.
+              </p>
             </section>
 
             {analysis.warnings.length > 0 ? (
@@ -257,13 +331,28 @@ export function PlanBookletScreen({ onBackToHub }: Props) {
               <h2 className="mb-1 text-[15px] font-semibold text-[var(--text)]">
                 Document
               </h2>
-              <FieldRow label="Salon" field={analysis.salon} />
-              <FieldRow label="Année" field={analysis.year} />
-              <FieldRow label="Hall écrit" field={analysis.hall} />
+              <EditableRow
+                id="fiche-salon"
+                label="Salon"
+                field={draft.salon}
+                onChange={(v) => patch('salon', v)}
+              />
+              <EditableRow
+                id="fiche-annee"
+                label="Année"
+                field={draft.year}
+                onChange={(v) => patch('year', v)}
+              />
+              <EditableRow
+                id="fiche-hall-doc"
+                label="Hall écrit"
+                field={draft.hallDoc}
+                onChange={(v) => patch('hallDoc', v)}
+              />
             </section>
 
             <section className="rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--bg-panel-elevated)] px-5 py-3.5 shadow-[var(--shadow-card)]">
-              <div className="mb-3 flex items-center gap-2">
+              <div className="mb-2 flex items-center gap-2">
                 <MapPinned
                   className="h-4 w-4 text-[var(--accent)]"
                   strokeWidth={1.85}
@@ -274,96 +363,185 @@ export function PlanBookletScreen({ onBackToHub }: Props) {
                 </h2>
               </div>
 
-              {!analysis.idenaFound || !analysis.sheet ? (
-                <p className="text-[13px] leading-relaxed text-[var(--text-muted)]">
+              {!analysis.idenaFound ? (
+                <p className="mb-2 text-[13px] leading-relaxed text-[var(--text-muted)]">
                   {analysis.kind === 'scan'
-                    ? 'IDENA n’a pas pu être lu : le PDF est un scan. Les informations restent à confirmer.'
-                    : 'IDENA n’apparaît pas dans le texte de ce PDF.'}
+                    ? 'IDENA n’a pas pu être lu : le PDF est un scan. Vous pouvez saisir la fiche à la main.'
+                    : 'IDENA n’apparaît pas dans le texte de ce PDF. Vous pouvez saisir la fiche à la main.'}
                 </p>
-              ) : (
-                <>
-                  <FieldRow
-                    label="Nom lu"
-                    field={{
-                      value: analysis.sheet.companyName,
-                      status: 'lu',
-                    }}
-                  />
-                  <FieldRow label="Hall du stand" field={analysis.sheet.hall} />
-                  <FieldRow
-                    label="Îlot / emplacement"
-                    field={analysis.sheet.islandOrStand}
-                  />
-                  <FieldRow
-                    label="Numéro de stand"
-                    field={analysis.sheet.standNumber}
-                  />
-                  <FieldRow label="Surface" field={analysis.sheet.areaM2} />
-                  <FieldRow
-                    label="Cotes lues"
-                    field={analysis.sheet.dimensions}
-                  />
-                  <FieldRow
-                    label="Unité des cotes"
-                    field={analysis.sheet.dimensionUnit}
-                  />
-                  <FieldRow
-                    label="Côtés ouverts"
-                    field={analysis.sheet.openSides}
-                  />
-                  <FieldRow
-                    label="Hauteur de hall"
-                    field={analysis.sheet.hallHeight}
-                  />
-                  <FieldRow
-                    label="Hauteur de pavillon"
-                    field={analysis.sheet.pavilionHeight}
-                  />
+              ) : analysis.sheet ? (
+                <p className="mb-1 text-[13px] text-[var(--text-muted)]">
+                  Nom lu :{' '}
+                  <span className="font-medium text-[var(--text)]">
+                    {analysis.sheet.companyName}
+                  </span>
+                </p>
+              ) : null}
 
-                  <div className="mt-4">
-                    <p className="mb-2 text-[13px] text-[var(--text-muted)]">
-                      Voisins
-                    </p>
-                    {analysis.sheet.neighborsStatus === 'a-confirmer' ||
-                    analysis.sheet.neighbors.length === 0 ? (
-                      <span className="inline-flex items-center rounded-[var(--radius-pill)] bg-[var(--warning-soft)] px-2 py-0.5 text-[12px] font-medium text-[var(--warning)]">
-                        à confirmer
-                      </span>
-                    ) : (
-                      <ul className="flex flex-col gap-1.5">
-                        {analysis.sheet.neighbors.map((n) => (
-                          <li
-                            key={`${n.name}-${n.standNumber ?? ''}`}
-                            className="text-[14px] text-[var(--text)]"
-                          >
-                            {displayName(n.name)}
-                            {n.relation ? (
-                              <span className="text-[var(--text-muted)]">
-                                {' '}
-                                · {n.relation}
-                              </span>
-                            ) : null}
-                            {n.standNumber ? (
-                              <span className="text-[var(--text-muted)]">
-                                {' '}
-                                · {n.standNumber}
-                              </span>
-                            ) : null}
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-                </>
-              )}
+              <EditableRow
+                id="fiche-hall-stand"
+                label="Hall du stand"
+                field={draft.hallStand}
+                onChange={(v) => patch('hallStand', v)}
+              />
+              <EditableRow
+                id="fiche-ilot"
+                label="Îlot / emplacement"
+                field={draft.island}
+                onChange={(v) => patch('island', v)}
+              />
+              <EditableRow
+                id="fiche-numero"
+                label="Numéro de stand"
+                field={draft.standNumber}
+                onChange={(v) => patch('standNumber', v)}
+              />
+              <EditableRow
+                id="fiche-surface"
+                label="Surface"
+                field={draft.area}
+                onChange={(v) => patch('area', v)}
+              />
+              <EditableRow
+                id="fiche-cotes"
+                label="Cotes"
+                field={draft.dimensions}
+                onChange={(v) => patch('dimensions', v)}
+              />
+              <EditableRow
+                id="fiche-unite"
+                label="Unité des cotes"
+                field={draft.unit}
+                onChange={(v) => patch('unit', v)}
+              />
+              <EditableRow
+                id="fiche-ouverts"
+                label="Côtés ouverts"
+                field={draft.openSides}
+                onChange={(v) => patch('openSides', v)}
+              />
+              <EditableRow
+                id="fiche-haut-hall"
+                label="Hauteur de hall"
+                field={draft.hallHeight}
+                onChange={(v) => patch('hallHeight', v)}
+              />
+              <EditableRow
+                id="fiche-haut-pavillon"
+                label="Hauteur de pavillon"
+                field={draft.pavilionHeight}
+                onChange={(v) => patch('pavilionHeight', v)}
+              />
+
+              <div className="mt-4">
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <p className="text-[13px] text-[var(--text-muted)]">Voisins</p>
+                  <button
+                    type="button"
+                    className="btn btn-outlined gap-1.5 !min-h-8 !px-3 !text-[12px]"
+                    onClick={() =>
+                      setDraft((cur) =>
+                        cur
+                          ? {
+                              ...cur,
+                              neighbors: [
+                                ...cur.neighbors,
+                                {
+                                  id: newNeighborId(),
+                                  name: '',
+                                  relation: '',
+                                  standNumber: '',
+                                },
+                              ],
+                            }
+                          : cur,
+                      )
+                    }
+                  >
+                    <Plus className="h-3.5 w-3.5" aria-hidden />
+                    Ajouter
+                  </button>
+                </div>
+
+                {draft.neighbors.length === 0 ? (
+                  <p className="rounded-[var(--radius-md)] bg-[var(--warning-soft)] px-3 py-2 text-[12px] font-medium text-[var(--warning)]">
+                    Voisins à confirmer — ajoutez-les s’ils sont lisibles.
+                  </p>
+                ) : (
+                  <ul className="flex flex-col gap-2">
+                    {draft.neighbors.map((n, i) => (
+                      <li
+                        key={n.id}
+                        className="grid grid-cols-1 gap-2 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--bg-app)] p-2.5 sm:grid-cols-[1fr_8rem_6.5rem_auto]"
+                      >
+                        <input
+                          type="text"
+                          className="field-input w-full text-[13px]"
+                          aria-label={`Nom du voisin ${i + 1}`}
+                          placeholder="Nom du voisin"
+                          value={n.name}
+                          onChange={(e) =>
+                            patchNeighbor(n.id, 'name', e.target.value)
+                          }
+                        />
+                        <input
+                          type="text"
+                          className="field-input w-full text-[13px]"
+                          aria-label={`Position du voisin ${i + 1}`}
+                          placeholder="Position"
+                          value={n.relation}
+                          onChange={(e) =>
+                            patchNeighbor(n.id, 'relation', e.target.value)
+                          }
+                        />
+                        <input
+                          type="text"
+                          className="field-input w-full text-[13px]"
+                          aria-label={`N° du voisin ${i + 1}`}
+                          placeholder="N°"
+                          value={n.standNumber}
+                          onChange={(e) =>
+                            patchNeighbor(n.id, 'standNumber', e.target.value)
+                          }
+                        />
+                        <button
+                          type="button"
+                          className="btn-icon"
+                          title="Retirer ce voisin"
+                          aria-label={`Retirer le voisin ${i + 1}`}
+                          onClick={() =>
+                            setDraft((cur) =>
+                              cur
+                                ? {
+                                    ...cur,
+                                    neighbors: cur.neighbors.filter(
+                                      (x) => x.id !== n.id,
+                                    ),
+                                  }
+                                : cur,
+                            )
+                          }
+                        >
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
             </section>
 
-            {analysis.sheet && analysis.sheet.missingLabels.length > 0 ? (
+            {missing.length > 0 ? (
               <p className="text-[13px] leading-relaxed text-[var(--text-muted)]">
-                Champs à confirmer : {analysis.sheet.missingLabels.join(', ')}.
-                Aucune cote manquante n’a été complétée.
+                Champs à confirmer : {missing.join(', ')}. Aucune cote
+                manquante n’a été complétée.
               </p>
-            ) : null}
+            ) : (
+              <p className="text-[13px] leading-relaxed text-[var(--text-muted)]">
+                Tous les champs de la fiche ont une valeur. Vous pouvez encore
+                les modifier.
+              </p>
+            )}
           </>
         )}
 
