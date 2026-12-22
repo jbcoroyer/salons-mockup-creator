@@ -25,25 +25,23 @@ function WoodWall({
   wall: IslandWall
   height: number
 }) {
-  const wallHeight = wall.low ? 4 : height
   return (
     <mesh
       position={[
         wall.x + wall.width / 2,
-        wallHeight / 2,
+        height / 2,
         wall.z + wall.depth / 2,
       ]}
       castShadow={false}
       receiveShadow
     >
-      <boxGeometry args={[wall.width, wallHeight, wall.depth]} />
+      <boxGeometry args={[wall.width, height, wall.depth]} />
       <WoodMaterial />
     </mesh>
   )
 }
 
 function WallCap({ wall, height }: { wall: IslandWall; height: number }) {
-  if (wall.low) return null
   return (
     <mesh
       rotation={[-Math.PI / 2, 0, 0]}
@@ -54,7 +52,7 @@ function WallCap({ wall, height }: { wall: IslandWall; height: number }) {
       ]}
     >
       <planeGeometry args={[wall.width, wall.depth]} />
-      <meshBasicMaterial color="#4a3424" toneMapped={false} />
+      <meshBasicMaterial color="#d2b48c" toneMapped={false} />
     </mesh>
   )
 }
@@ -362,11 +360,11 @@ function PerspectiveRig({
 
   useLayoutEffect(() => {
     const cam = camera as PerspCam
-    cam.fov = 27
-    cam.position.set(0, 4320, islandDepth * 1.42)
+    cam.fov = 32
+    cam.position.set(40, 2360, islandDepth * 1.52)
     cam.near = 20
     cam.far = 30000
-    cam.lookAt(0, 50, 0)
+    cam.lookAt(0, 80, 0)
     cam.updateProjectionMatrix()
   }, [camera, islandDepth, islandWidth])
 
@@ -411,7 +409,7 @@ export function IslandScene({ model }: { model: IslandSceneModel }) {
         makeDefault
         enableDamping
         enableRotate
-        target={[0, 50, 0]}
+        target={[0, 80, 0]}
         minDistance={900}
         maxDistance={40000}
         maxPolarAngle={Math.PI / 2.05}
