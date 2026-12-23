@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Text } from '@react-three/drei'
 import { getShowPreset, type OpenSide, type Wall } from '@/presets'
 import { useEditorStore } from '@/store/editorStore'
+import { useFurnitureSurfaceMaps } from './pbrTextures'
 
 /**
  * Partie haute d’après guide VIV Asia 2027 § signalétique :
@@ -212,6 +213,7 @@ function WallCornice({
   aisleGap?: number
 }) {
   const { length, midX, midZ, rotationY } = wallPose(wall)
+  const maps = useFurnitureSurfaceMaps()
   if (length < 1) return null
   const aisle = aisleLocalSign(wall.side)
   const depth = wall.thickness + (aisleGap > 0 ? aisleGap + 4 : 0)
@@ -222,10 +224,14 @@ function WallCornice({
       <mesh position={[localX, wall.height + height / 2, 0]} castShadow receiveShadow>
         <boxGeometry args={[depth, height, length]} />
         <meshStandardMaterial
+          map={maps.laminate.map}
+          roughnessMap={maps.laminate.roughnessMap}
+          normalMap={maps.laminate.normalMap}
+          normalScale={maps.laminate.normalScale}
           color="#c4c0b6"
-          roughness={0.58}
-          metalness={0.08}
-          envMapIntensity={0.4}
+          roughness={0.52}
+          metalness={0.1}
+          envMapIntensity={0.42}
         />
       </mesh>
     </group>
@@ -248,6 +254,7 @@ function FranceFascia({
   companyName: string
 }) {
   const { length, midX, midZ, rotationY } = wallPose(wall)
+  const maps = useFurnitureSurfaceMaps()
   if (length < 1) return null
 
   const aisle = aisleLocalSign(wall.side)
@@ -266,13 +273,19 @@ function FranceFascia({
     <group position={[midX, 0, midZ]} rotation={[0, rotationY, 0]}>
       <mesh position={[fasciaLocalX, fasciaY, 0]} castShadow receiveShadow>
         <boxGeometry args={[fasciaDepth, fasciaH, fasciaLen]} />
-        <meshStandardMaterial
+        <meshPhysicalMaterial
+          map={maps.laminate.map}
+          roughnessMap={maps.laminate.roughnessMap}
+          normalMap={maps.laminate.normalMap}
+          normalScale={maps.laminate.normalScale}
           color="#f4f5f7"
           emissive="#e8ecf2"
           emissiveIntensity={0.04}
-          roughness={0.38}
-          metalness={0.08}
-          envMapIntensity={0.45}
+          roughness={0.34}
+          metalness={0.06}
+          envMapIntensity={0.48}
+          clearcoat={0.22}
+          clearcoatRoughness={0.4}
         />
       </mesh>
 

@@ -250,9 +250,15 @@ export function PlacedItemMesh({ item, wall }: Props) {
           >
             <planeGeometry args={[visualW, visualH]} />
             {map ? (
-              <meshBasicMaterial
+              <meshStandardMaterial
                 map={map}
-                toneMapped={false}
+                roughness={isScreen ? 0.22 : isLightbox ? 0.42 : 0.76}
+                metalness={isScreen ? 0.08 : 0}
+                envMapIntensity={isScreen ? 0.35 : 0.12}
+                emissive={isScreen || isLightbox ? '#ffffff' : '#000000'}
+                emissiveMap={isScreen || isLightbox ? map : undefined}
+                emissiveIntensity={isScreen ? 0.42 : isLightbox ? 0.28 : 0}
+                toneMapped
                 side={THREE.FrontSide}
               />
             ) : (

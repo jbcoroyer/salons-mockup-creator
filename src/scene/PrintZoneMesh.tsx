@@ -154,11 +154,14 @@ export function PrintZoneMesh({ wall, zone }: Props) {
         }}
         onPointerOut={() => setHover(false)}
         castShadow
+        receiveShadow
       >
         {map ? (
-          <meshBasicMaterial
+          <meshStandardMaterial
             map={map}
-            toneMapped={false}
+            roughness={0.78}
+            metalness={0}
+            envMapIntensity={0.12}
             side={THREE.FrontSide}
           />
         ) : (

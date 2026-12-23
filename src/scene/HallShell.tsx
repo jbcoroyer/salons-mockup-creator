@@ -1,12 +1,11 @@
 import { useGLTF } from '@react-three/drei'
-import { useLayoutEffect, useMemo, useRef } from 'react'
+import { useLayoutEffect, useMemo } from 'react'
 import {
   Plane,
   Vector3,
   type Mesh,
   type MeshStandardMaterial,
   type Object3D,
-  type SpotLight,
 } from 'three'
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js'
 
@@ -84,8 +83,8 @@ function prepareWarehouse(root: Object3D, roofClipYCm: number) {
         m.emissiveIntensity = 2.6
         m.toneMapped = false
       } else {
-        m.roughness = Math.max(m.roughness ?? 0.5, 0.55)
-        m.envMapIntensity = Math.min(m.envMapIntensity ?? 0.5, 0.25)
+        m.roughness = Math.max(m.roughness ?? 0.5, 0.58)
+        m.envMapIntensity = Math.min(m.envMapIntensity ?? 0.5, 0.32)
       }
       return m
     })
@@ -109,55 +108,8 @@ function nativeToWorld(
   ]
 }
 
-function AimedSpot({
-  position,
-  target,
-  intensity,
-  angle = 0.9,
-  penumbra = 0.75,
-  distance = 1200,
-  color = '#b8c8dc',
-}: {
-  position: [number, number, number]
-  target: [number, number, number]
-  intensity: number
-  angle?: number
-  penumbra?: number
-  distance?: number
-  color?: string
-}) {
-  const lightRef = useRef<SpotLight>(null)
-  const targetRef = useRef<Object3D>(null)
-
-  useLayoutEffect(() => {
-    const light = lightRef.current
-    const tgt = targetRef.current
-    if (!light || !tgt) return
-    light.target = tgt
-    tgt.updateMatrixWorld(true)
-    light.updateMatrixWorld(true)
-  })
-
-  return (
-    <>
-      <spotLight
-        ref={lightRef}
-        position={position}
-        intensity={intensity}
-        angle={angle}
-        penumbra={penumbra}
-        distance={distance}
-        decay={1.7}
-        color={color}
-        castShadow={false}
-      />
-      <object3D ref={targetRef} position={target} />
-    </>
-  )
-}
-
 /**
- * Lumières LED plafond — équilibre : lisible sans brûler le sol.
+ * Lumières LED plafond — bandes area light seulement (hall calme).
  */
 function WarehouseCeilingLights({ scale: s }: { scale: number }) {
   useLayoutEffect(() => {
@@ -169,38 +121,22 @@ function WarehouseCeilingLights({ scale: s }: { scale: number }) {
     const stripW = Math.max(22, 0.45 * s)
     return WAREHOUSE_LED_STRIPS_Z.map((z, i) => {
       const mid = nativeToWorld(8, LED_Y - 0.06, z, s)
-      const floor: [number, number, number] = [mid[0], 0, mid[2]]
-      // 2 points / bande (moins de fill sol qu’avant surexpo)
-      const xs = [LED_X0 + 2.2, LED_X1 - 2.2]
-      const points = xs.map((x) => nativeToWorld(x, LED_Y - 0.1, z, s))
-      return { i, mid, floor, points, stripLen, stripW }
+      return { i, mid, stripLen, stripW }
     })
   }, [s])
 
   return (
     <group>
-      {fixtures.map(({ i, mid, floor, points, stripLen, stripW }) => (
-        <group key={`led-${i}`}>
-          <rectAreaLight
-            position={mid}
-            width={stripLen}
-            height={stripW}
-            intensity={22}
-            color="#d0dce8"
-            rotation={[-Math.PI / 2, 0, 0]}
-          />
-          {points.map((p, j) => (
-            <pointLight
-              key={j}
-              position={p}
-              intensity={85}
-              distance={1200}
-              decay={1.55}
-              color="#b8c6d8"
-            />
-          ))}
-          <AimedSpot position={mid} target={floor} intensity={42} distance={1100} />
-        </group>
+      {fixtures.map(({ i, mid, stripLen, stripW }) => (
+        <rectAreaLight
+          key={`led-${i}`}
+          position={mid}
+          width={stripLen}
+          height={stripW}
+          intensity={16}
+          color="#d0dce8"
+          rotation={[-Math.PI / 2, 0, 0]}
+        />
       ))}
     </group>
   )
@@ -237,24 +173,17 @@ export function HallShell() {
 
       <pointLight
         position={[0, 720, -520]}
-        intensity={220}
+        intensity={90}
         distance={2600}
         decay={1.45}
         color="#9eacc0"
       />
       <pointLight
         position={[480, 640, 360]}
-        intensity={150}
+        intensity={55}
         distance={2100}
         decay={1.5}
         color="#8fa0b4"
-      />
-      <pointLight
-        position={[-400, 600, 240]}
-        intensity={120}
-        distance={1800}
-        decay={1.5}
-        color="#8898ac"
       />
     </>
   )

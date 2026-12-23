@@ -10,7 +10,7 @@ import { isGizmoPointerTarget } from '@/lib/gizmoInteraction'
 import { useEditorStore } from '@/store/editorStore'
 import { PrintZoneMesh } from './PrintZoneMesh'
 import { WallPlacedItems } from './PlacedItemMesh'
-import { useWallPbrMaps } from './pbrTextures'
+import { useWallPbrMaps, wallUsesWoodMaps } from './pbrTextures'
 
 type WallMeshProps = {
   wall: Wall
@@ -32,7 +32,11 @@ export function WallMesh({ wall }: WallMeshProps) {
   useCursor(localHover)
 
   const length = wallLength(wall)
-  const maps = useWallPbrMaps(Math.max(length, 1), wall.height)
+  const maps = useWallPbrMaps(
+    Math.max(length, 1),
+    wall.height,
+    wall.material as WallMaterial,
+  )
   useEffect(() => {
     registerWallMesh(wall.id, meshRef.current)
     return () => registerWallMesh(wall.id, null)
@@ -45,9 +49,19 @@ export function WallMesh({ wall }: WallMeshProps) {
   const midX = (x0 + x1) / 2
   const midZ = (z0 + z1) / 2
   const rotationY = wallRotationY(wall)
+  const wood = wallUsesWoodMaps(wall.material as WallMaterial)
   const base = wallMaterialColor(wall.material as WallMaterial)
-  // Teinte cool-neutral (évite le warm / jaune sur le bois)
-  const color = selected ? '#c4b8a8' : localHover ? '#d8d2c8' : base
+  const color = wood
+    ? selected
+      ? '#c4b8a8'
+      : localHover
+        ? '#d8d2c8'
+        : base
+    : selected
+      ? '#d3e3fd'
+      : localHover
+        ? '#e8f0fe'
+        : base
 
   const onPointerDown = (e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation()
@@ -96,9 +110,9 @@ export function WallMesh({ wall }: WallMeshProps) {
           normalMap={maps.normalMap}
           normalScale={maps.normalScale}
           color={color}
-          roughness={0.78}
+          roughness={wood ? 0.74 : 0.62}
           metalness={0.02}
-          envMapIntensity={0.28}
+          envMapIntensity={wood ? 0.38 : 0.22}
           emissive={highlighted ? '#4a4844' : '#000000'}
           emissiveIntensity={selected ? 0.05 : localHover ? 0.025 : 0}
         />

@@ -51,6 +51,7 @@ function AimedSpot({
   angle,
   color,
   distance,
+  castShadow = false,
 }: {
   position: [number, number, number]
   targetLocal: [number, number, number]
@@ -58,6 +59,7 @@ function AimedSpot({
   angle: number
   color: string
   distance: number
+  castShadow?: boolean
 }) {
   const lightRef = useRef<ThreeSpotLight>(null)
   const targetRef = useRef<Object3D>(null)
@@ -82,7 +84,10 @@ function AimedSpot({
         distance={distance}
         decay={1.05}
         color={color}
-        castShadow={false}
+        castShadow={castShadow}
+        shadow-mapSize={castShadow ? [1024, 1024] : undefined}
+        shadow-bias={-0.00018}
+        shadow-normalBias={0.55}
       />
       <object3D ref={targetRef} position={targetLocal} />
     </>
@@ -189,7 +194,13 @@ function FixtureVisual({
   )
 }
 
-function LightPiece({ item }: { item: PlacedLight }) {
+function LightPiece({
+  item,
+  castShadow = false,
+}: {
+  item: PlacedLight
+  castShadow?: boolean
+}) {
   const selected = useEditorStore((s) => s.selectedLightId === item.id)
   const selectLight = useEditorStore((s) => s.selectLight)
   const moveSelectedLight = useEditorStore((s) => s.moveSelectedLight)
@@ -349,8 +360,9 @@ function LightPiece({ item }: { item: PlacedLight }) {
             angle={beamRad}
             color={color}
             distance={spotDistance}
+            castShadow={castShadow}
           />
-          {intensityPct > 0 ? (
+          {selected && intensityPct > 0 ? (
             <BeamCone
               angle={beamRad}
               length={coneLen}
@@ -398,10 +410,34 @@ function LightPiece({ item }: { item: PlacedLight }) {
 /** Lumières placées par l’utilisateur (onglet Lumières). */
 export function StandUserLights() {
   const lights = useEditorStore((s) => s.stand.lights ?? EMPTY)
+  const selectedLightId = useEditorStore((s) => s.selectedLightId)
+  const shadowIds = (() => {
+    const spots = lights.filter((it) => {
+      const cat = getCatalogLight(it.catalogId)
+      return (
+        cat &&
+        (cat.kind === 'spot' || cat.kind === 'wash' || cat.kind === 'recessed')
+      )
+    })
+    const ids: string[] = []
+    if (selectedLightId && spots.some((s) => s.id === selectedLightId)) {
+      ids.push(selectedLightId)
+    }
+    for (const s of spots) {
+      if (ids.length >= 2) break
+      if (!ids.includes(s.id)) ids.push(s.id)
+    }
+    return new Set(ids)
+  })()
+
   return (
     <group>
       {lights.map((it) => (
-        <LightPiece key={it.id} item={it} />
+        <LightPiece
+          key={it.id}
+          item={it}
+          castShadow={shadowIds.has(it.id)}
+        />
       ))}
     </group>
   )
